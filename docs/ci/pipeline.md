@@ -118,6 +118,9 @@ commits the regenerated gallery to the branch. See
 - `update-visual-baselines.yml`, `update-perf-baseline.yml`: mint baselines in
   the pinned image when a commit message asks.
 - `analytics-report.yml`: the PostHog report.
+- `preview-deploy.yml`: a Vercel preview on request, for a pull request with
+  the **preview** label or a branch named by hand (CONTRIBUTING.md,
+  "Previews").
 - `codeql.yml`: a weekly CodeQL run on `main` (Mondays), so new queries
   reach code that has not changed.
 - `screenshot-approval-reaper.yml`: cancels drift-check runs parked on a closed
@@ -135,6 +138,8 @@ flowchart LR
     Tag --> Deploy["deploy-production.yml<br/>vercel build --prod, checks version.json,<br/>attaches the web build zip"]
 ```
 
-Vercel builds a preview for every branch; production deploys only from a
-release tag. The rules for change notes, version levels and the release PR
+Vercel builds previews only for `staging`, `release/` branches and the
+`preview/` branches that `preview-deploy.yml` makes on request (the
+**preview** label on a pull request, or a run by hand); production deploys
+only from a release tag. The rules for change notes, version levels and the release PR
 are in [CONTRIBUTING.md](../../CONTRIBUTING.md) → Versioning.

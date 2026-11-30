@@ -1,8 +1,9 @@
 name: Deploy production
 
 # Deploys production from a release tag (#1882). Vercel's git integration no
-# longer deploys `main` (vercel.json `git.deploymentEnabled`); it still builds
-# the previews for every other branch. Production moves only here:
+# longer deploys `main` (vercel.json `git.deploymentEnabled`); it builds
+# previews only for staging, release/ branches and requested preview/ branches
+# (scripts/vercel-ignore-build.sh). Production moves only here:
 #
 # - release-tag.yml dispatches this run when a release PR merges, with the
 #   app tag (v<x.y.z>) it just created. A tag created with the workflow token

@@ -18,6 +18,9 @@
 # VERCEL_ENV=production against the release tag's commit and deploys only when
 # it exits 1, so this production branch is still the release gate.
 #
+# A preview is skipped unless its branch is staging, release/ or preview/ (see
+# the preview gate below).
+#
 # A deploy is skipped when every changed file is one that never reaches the
 # deployed app or the build checks that gate it. The engine package comes
 # from npm (package.json), so a change to it is a package file change.
@@ -88,6 +91,27 @@ if [ "${1:-}" = "--classify" ]; then
     if affects_deploy "$path"; then echo "build $path"; else echo "skip $path"; fi
   done
   exit 0
+fi
+
+# Previews build on request (owner, 2026-11-30). Vercel's git integration
+# builds a preview only for `staging` (main's mirror, staging-mirror.yml), a
+# release/ branch (release validation) and a preview/ branch, which
+# preview-deploy.yml points at a pull request's head while the pull request
+# carries the `preview` label, or at a branch when someone runs it by hand.
+# A requested preview always builds; staging and release/ go on to the path
+# diff below. Every other branch skips: CI tests it either way.
+if [ "${VERCEL_ENV:-}" = "preview" ]; then
+  case "${VERCEL_GIT_COMMIT_REF:-}" in
+    staging | release/*) ;;
+    preview/*)
+      echo "vercel-ignore-build: ${VERCEL_GIT_COMMIT_REF} is a requested preview; building."
+      exit 1
+      ;;
+    *)
+      echo "vercel-ignore-build: previews are on request; skipping ${VERCEL_GIT_COMMIT_REF:-this branch}. Add the preview label to its pull request, or run Preview deploy, to get one."
+      exit 0
+      ;;
+  esac
 fi
 
 # The pending change notes whose app level is not `none`, one path per

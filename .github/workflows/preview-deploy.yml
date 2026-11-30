@@ -1,0 +1,131 @@
+name: Preview deploy
+
+# Vercel builds a preview only on request (owner, 2026-11-30). Its git
+# integration still sees every push, but scripts/vercel-ignore-build.sh skips
+# a preview unless the branch is `staging` (main's mirror), a release/ branch
+# or a preview/ branch. This workflow makes the preview/ branches:
+#
+# - A pull request with the `preview` label: adding the label points
+#   preview/pr-<number> at the pull request's head, and every later push while
+#   the label stays moves it again, so Vercel builds each push. Removing the
+#   label or closing the pull request deletes the branch.
+# - By hand: Actions > Preview deploy > Run workflow, with a branch name,
+#   points preview/branch-<branch, with "/" as "-"> at that branch's tip
+#   once. These branches stay until someone deletes them.
+#
+# A release/ pull request already gets its preview from its own branch, so the
+# label does nothing there.
+#
+# Vercel posts the preview link as the "Vercel" status on the commit, so it
+# shows in the pull request's checks, and keeps a stable address for the
+# branch: verticopolis-git-preview-pr-<number>-maniator.vercel.app. Previews
+# sit behind Vercel's login like every other one.
+#
+# The push uses the workflow token, which starts no other workflow; Vercel's
+# GitHub app still sees it, as it does for staging-mirror.yml. The job only
+# checks out the commit and pushes it: it runs no code from the pull request,
+# and a pull request from a fork gets no preview (its token cannot push here).
+# CI, the screenshot checks and production are untouched.
+
+on:
+  pull_request:
+    types: [labeled, unlabeled, synchronize, reopened, closed]
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Branch to preview (its current tip)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  point:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.action != 'closed' &&
+      github.event.action != 'unlabeled' &&
+      contains(github.event.pull_request.labels.*.name, 'preview') &&
+      !startsWith(github.event.pull_request.head.ref, 'release/') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'preview'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # The newest run that does work wins. The group sits on the jobs, so a run
+    # whose jobs skip (another label, say) never cancels one that points or
+    # removes; a later remove still cancels an earlier point.
+    concurrency:
+      group: preview-deploy-${{ github.event.pull_request.number || inputs.branch }}
+      cancel-in-progress: true
+    permissions:
+      contents: write
+    steps:
+      - name: Choose the preview branch
+        id: target
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          set -euo pipefail
+          if [ -n "$PR" ]; then
+            echo "ref=$HEAD_SHA" >> "$GITHUB_OUTPUT"
+            echo "name=preview/pr-$PR" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! printf '%s' "$BRANCH" | grep -Eq '^[A-Za-z0-9._/-]+$' || [ "${BRANCH#preview/}" != "$BRANCH" ]; then
+            echo "::error::$BRANCH is not a branch name this workflow previews."
+            exit 1
+          fi
+          echo "ref=refs/heads/$BRANCH" >> "$GITHUB_OUTPUT"
+          echo "name=preview/branch-$(printf '%s' "$BRANCH" | tr '/' '-')" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.target.outputs.ref }}
+          fetch-depth: 1
+
+      - name: Point the preview branch at the commit
+        env:
+          NAME: ${{ steps.target.outputs.name }}
+        run: |
+          set -euo pipefail
+          sha="$(git rev-parse HEAD)"
+          git push --force origin "${sha}:refs/heads/${NAME}"
+          slug="$(printf '%s' "$NAME" | tr '/' '-')"
+          {
+            echo "Pointed \`$NAME\` at \`$sha\`; Vercel builds it as a preview."
+            echo ""
+            echo "Address once it is ready: https://verticopolis-git-${slug}-maniator.vercel.app (behind Vercel's login)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  remove:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action == 'closed' ||
+      (github.event.action == 'unlabeled' && github.event.label.name == 'preview'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # The newest run that does work wins. The group sits on the jobs, so a run
+    # whose jobs skip (another label, say) never cancels one that points or
+    # removes; a later remove still cancels an earlier point.
+    concurrency:
+      group: preview-deploy-${{ github.event.pull_request.number || inputs.branch }}
+      cancel-in-progress: true
+    permissions:
+      contents: write
+    steps:
+      - name: Delete the pull request's preview branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NAME: preview/pr-${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          if gh api "repos/$GH_REPO/git/ref/heads/$NAME" > /dev/null 2>&1; then
+            gh api -X DELETE "repos/$GH_REPO/git/refs/heads/$NAME"
+            echo "Deleted $NAME." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No $NAME to delete." >> "$GITHUB_STEP_SUMMARY"
+          fi

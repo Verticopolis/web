@@ -138,12 +138,14 @@ describe.skipIf(process.platform === "win32")("scripts/vercel-ignore-build.sh", 
 
     /** A repo whose first commit holds `before`, and a second that applies
      *  `after` (a null value deletes the file). Returns the script's exit
-     *  code, with the first commit as Vercel's previous deploy. */
+     *  code, with the first commit as Vercel's previous deploy. A preview
+     *  builds from `branch`, staging unless a test names another. */
     function exitCode(
       before: Record<string, string>,
       after: Record<string, string | null>,
       previous: "sha" | "none" = "sha",
       vercelEnv = "",
+      branch = "staging",
     ): number | null {
       const root = mkdtempSync(join(tmpdir(), "vc-ignore-build-"));
       roots.push(root);
@@ -163,7 +165,12 @@ describe.skipIf(process.platform === "win32")("scripts/vercel-ignore-build.sh", 
       write(before);
       const first = git(root, "rev-parse", "HEAD");
       write(after);
-      const env = { ...process.env, VERCEL_ENV: vercelEnv, VERCEL_GIT_PREVIOUS_SHA: previous === "sha" ? first : "" };
+      const env = {
+        ...process.env,
+        VERCEL_ENV: vercelEnv,
+        VERCEL_GIT_COMMIT_REF: branch,
+        VERCEL_GIT_PREVIOUS_SHA: previous === "sha" ? first : "",
+      };
       return spawnSync("bash", [SCRIPT], { cwd: root, env, encoding: "utf8" }).status;
     }
 
@@ -190,6 +197,30 @@ describe.skipIf(process.platform === "win32")("scripts/vercel-ignore-build.sh", 
 
     it("builds when a commit deletes a built file", () => {
       expect(exitCode(base, { "src/a.ts": null })).toBe(1);
+    });
+
+    describe("previews on request", () => {
+      it("skips a preview of an ordinary branch, however much of the app changed", () => {
+        expect(exitCode(base, { "src/a.ts": "b" }, "sha", "preview", "claude/project-thread-abc")).toBe(0);
+        expect(exitCode(base, { "src/a.ts": "b", ...bump("2.1.0") }, "none", "preview", "feature/x")).toBe(0);
+        expect(exitCode(base, { "src/a.ts": "b" }, "sha", "preview", "")).toBe(0);
+      });
+
+      it("always builds a requested preview/ branch, even for a docs-only change", () => {
+        expect(exitCode(base, { "docs/a.md": "b" }, "sha", "preview", "preview/pr-12")).toBe(1);
+        expect(exitCode(base, { "src/a.ts": "b" }, "none", "preview", "preview/claude-project-thread-abc")).toBe(1);
+      });
+
+      it("runs the path diff for staging and release/ previews", () => {
+        expect(exitCode(base, { "src/a.ts": "b" }, "sha", "preview", "staging")).toBe(1);
+        expect(exitCode(base, { "docs/a.md": "b" }, "sha", "preview", "staging")).toBe(0);
+        expect(exitCode(base, { "src/a.ts": "b" }, "sha", "preview", "release/4.17.5")).toBe(1);
+        expect(exitCode(base, { "docs/a.md": "b" }, "sha", "preview", "release/4.17.5")).toBe(0);
+      });
+
+      it("leaves production to its own gate whatever the branch", () => {
+        expect(exitCode(base, { "src/a.ts": "b", ...bump("2.1.0") }, "sha", "production", "main")).toBe(1);
+      });
     });
 
     describe("the production hold for pending change notes", () => {

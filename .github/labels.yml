@@ -18,6 +18,7 @@
 #   state       — where it is in triage
 #   area        - which subsystem it touches (an issue may carry more than one)
 #   contributor — signals aimed at people looking for something to work on
+#   deploy      - asks for something to be deployed (preview-deploy.yml)
 #
 # Adding AREA labels:
 #   Add a new area label only once a subsystem has ~3+ open issues, so the
@@ -140,3 +141,8 @@ labels:
   - name: help wanted
     color: "008672"
     description: Maintainer would welcome help on this
+
+  # --- deploy ---
+  - name: preview
+    color: "0e8a16"
+    description: Build a Vercel preview of this pull request on every push (preview-deploy.yml)

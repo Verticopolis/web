@@ -576,7 +576,8 @@ release merge: a push to `main` whose commit leaves the app version as its
 parent had it is skipped, even with no note pending.
 
 **Production deploys from the release tag.** Vercel's git integration builds
-previews only (`vercel.json` turns it off for `main`). When `release-tag.yml`
+previews only (`vercel.json` turns it off for `main`), and only the ones
+listed under "Previews" below. When `release-tag.yml`
 tags a release merge it dispatches **Deploy production**
 (`.github/workflows/deploy-production.yml`) with the `v<version>` tag. That run checks
 the tag is a release on `main`, runs the gate above against its commit, builds
@@ -608,6 +609,32 @@ the `production` environment and fails, naming the missing one, without them.
 project's `staging` environment (team members only, no service worker, and
 its own saves). `staging` is a mirror: never commit to it or open a pull
 request from it, since the next push to `main` overwrites it.
+
+**Previews.** Vercel builds a preview only on request (owner, 2026-11-30), so
+an ordinary push to a pull request or a `claude/` branch builds none. CI,
+the screenshot checks and every other test run on each push as before:
+testing and deploying are separate. `scripts/vercel-ignore-build.sh` lets a
+preview build for three kinds of branch:
+
+- `staging`, main's mirror (above), when its push changes something that
+  reaches the deployed app.
+- A `release/` branch, the same way, so a release PR still gets its preview.
+- A `preview/` branch, always. `.github/workflows/preview-deploy.yml` makes
+  them. To get a preview of a pull request, add the **preview** label: the
+  workflow points `preview/pr-<number>` at the pull request's head, and moves
+  it on every later push while the label stays. Vercel's link shows as the
+  "Vercel" status in the pull request's checks, and the address stays
+  `https://verticopolis-git-preview-pr-<number>-maniator.vercel.app` (behind
+  Vercel's login). Remove the label, or close the pull request, to stop the
+  builds and delete the branch. For a branch with no pull request, run
+  **Preview deploy** from the Actions tab with the branch name; it builds that
+  branch's tip once, at `preview/branch-<branch, with "/" as "-">` (delete
+  that branch when you are done with it). A `release/` pull request already
+  builds its own preview, so the label does nothing there.
+
+Ask for a preview when a change needs a look in a real deployment (visual or
+gameplay testing on a phone, a reviewer's play-through). The pinned-container
+screenshots and the e2e suites never need one.
 
 **Cutting the release.** Run the **Cut release** workflow (`release-pr.yml`)
 from the Actions tab, with an app version such as `3.0.0` for a headline
