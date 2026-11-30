@@ -25,6 +25,10 @@ prompt already tells players it is an engine update and shows the new version.
 Entries below 1.51.1 were curated from the commit history after the fact, so they
 are documentation only: no build that a client fetches carries them.
 
+## 4.17.4
+
+- In the desktop build, the title music carries on from where it was playing as the game opens, instead of starting over.
+
 ## 4.17.3
 
 - The mute button on the title screen works every time. Before, it could stop working (with an error) once the version line had named the engine.
