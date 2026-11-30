@@ -854,3 +854,11 @@ you agree to license your code contributions under MIT and any asset
 contributions under CC BY 4.0. It is an unofficial homage to SimTower (1994),
 ships no original-game assets, and is not affiliated with Maxis / OPeNBooK /
 Vivarium.
+
+Every build lists the open-source packages it ships, with their licenses. The
+game's `third-party-notices.txt` is written after `npm run build` by
+`scripts/gen-third-party-notices.ts`, and the manual's
+`help/third-party-notices.txt` after the manual's build by
+`scripts/gen-help-notices.ts` (its rules are in `src/build/helpNotices.ts`). A
+license off the allowlist, or a shipped file neither can attribute, fails the
+build.

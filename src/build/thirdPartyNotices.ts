@@ -475,12 +475,12 @@ function byParts(pa: string[], pb: string[]): number {
 }
 
 /**
- * The notices file: a short header, then one block per package. The same
+ * The notices file: a header naming `subject`, then one block per package. The same
  * package at two versions keeps both blocks; the same name and version from
  * two directories (a nested duplicate) is listed once. A Rust crate is
  * labeled as one, so it never merges with an npm package of the same name.
  */
-export function renderNotices(packages: readonly NoticePackage[]): string {
+export function renderNotices(packages: readonly NoticePackage[], subject = "Verticopolis"): string {
   const seen = new Set<string>();
   const unique = [...packages]
     .sort(
@@ -497,7 +497,7 @@ export function renderNotices(packages: readonly NoticePackage[]): string {
   const header = [
     "Verticopolis: third-party software notices",
     "",
-    "This build of Verticopolis includes the open-source packages below.",
+    `This build of ${subject} includes the open-source packages below.`,
     "Each is listed with its version, its license and the license and notice",
     "files its authors ship with it. Verticopolis's own code is under the",
     "license in the LICENSE file of https://github.com/Verticopolis/web.",
