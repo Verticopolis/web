@@ -34,7 +34,7 @@ import { groupDigits } from "@verticopolis/components/windows/format";
  * `data-field` attributes stay as markers that tests and tooling read.
  *
  * The mobile diagnostics block folds in the card's diagnostic lines (the
- * engine's facts worded by `game/portUnitDiagnostics.ts`, shared with the
+ * engine's facts worded by the components' `windows/problemLines`, shared with the
  * desktop inspector card). The caller builds those lines on mobile only and
  * hands them over as `diag`; the block renders only when there is at least
  * one line.

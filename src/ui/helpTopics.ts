@@ -1,6 +1,7 @@
 /**
  * Where each problem the game names has its answer in the manual (#2036).
- * The room card's problem lines (src/game/portUnitDiagnostics.ts) and the
+ * The room card's problem lines (the components' `windows/problemLines`,
+ * linked in src/game/portUnitDiagnostics.ts) and the
  * Tower Statistics problem rows (src/ui/templates/stats.ts) each carry a small
  * Help link to one of these pages, and a press opens it the way the Help menu
  * does (src/ui/uiHelp.ts openHelpTopic): a new tab, with the tower paused
@@ -57,31 +58,4 @@ export const HELP_TOPIC_LABEL: Readonly<Record<HelpTopic, string>> = {
 /** True when `code` names a topic (an own key, so "constructor" never does). */
 export function isHelpTopic(code: string | undefined): code is HelpTopic {
   return code !== undefined && Object.prototype.hasOwnProperty.call(HELP_TOPIC_PATH, code);
-}
-
-/**
- * The topic for a gripe the engine named (`cause`, a vacate reason) and, for
- * a traffic gripe, what jammed (`binding`). Undefined for a cause the manual
- * has no single page for.
- */
-export function gripeTopic(cause: string, binding?: string): HelpTopic | undefined {
-  switch (cause) {
-    case "rent":
-      return "rent";
-    case "noise":
-      return "noise";
-    case "congestion":
-      return binding === "walkways" || binding === "stairs" || binding === "escalator"
-        ? "walkwayWaits"
-        : "elevatorWaits";
-    case "unmetDemand":
-      return "shops";
-    case "trash":
-      return "recycling";
-    case "parking":
-    case "homeParking":
-      return "parking";
-    default:
-      return undefined;
-  }
 }

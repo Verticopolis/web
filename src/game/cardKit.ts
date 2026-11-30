@@ -1,6 +1,5 @@
 import type { TemplateResult } from "lit-html";
 import { type Catalog } from "@verticopolis/engine/catalog/catalogTypes";
-import { findCatalogFacility } from "@verticopolis/components/render/catalogIndex";
 import type { ElevatorSchedule } from "@verticopolis/engine/model/engineTypes";
 import type { BatchRentOptions, BatchRentResult, BatchTarget } from "@verticopolis/engine/model/engineTypes";
 import type { FacilityKind, UnitState } from "@verticopolis/engine/model/types";
@@ -11,9 +10,9 @@ import { scheduleFromSlots } from "@verticopolis/engine/port/scheduleSlots";
 import type { EnginePort } from "@verticopolis/engine/port/enginePort";
 import type { ViewReader } from "@verticopolis/engine/port/viewReader";
 import { transportLoadLines } from "./cardLines";
-import { recyclingLinesOf } from "./recyclingDiagnostics";
-import { createPortUnitParts, joinParts, type PortUnitParts, type SupplementalLines } from "./portUnitDiagnostics";
-import { portServiceSections } from "./portServiceDiagnostics";
+import { joinProblemParts, type ProblemParts } from "@verticopolis/components/windows/problemLines";
+import { recyclingLines, serviceSections, type RecyclingFacts } from "@verticopolis/components/windows/serviceLines";
+import { createPortUnitParts } from "./portUnitDiagnostics";
 
 /**
  * Shared card data for the inspector and editor, read from the engine port:
@@ -25,7 +24,7 @@ export interface CardKit {
   readonly cards: Cards;
   catalog(): Catalog;
   readonly diagnostics: {
-    unit(id: number, fresh?: boolean): TemplateResult[];
+    unit(id: number, fresh?: boolean): readonly TemplateResult[];
     invalidate(): void;
     transport(id: number): TemplateResult[];
   };
@@ -53,12 +52,15 @@ export const BATCH_COUNTERS = [
   "clampedHigh",
 ] as const satisfies readonly (keyof BatchRentResult)[];
 
+/** A `recyclingCard()` read as the card kit's facts: the population the
+ *  centers serve, what they process, the bins' fill and the verdict. */
+function recyclingCardOf(card: ArrayLike<number>): RecyclingFacts {
+  return { population: card[0], capacity: card[1], fill: card[2], demandMet: card[3] === 1 };
+}
+
 /** The states a room does no work in: `isOperational`'s complement (a runtime
  *  import of the engine is off limits to this file; a test pins the two). */
 export const INERT_STATES: ReadonlySet<UnitState> = new Set<UnitState>(["construction", "fire", "gutted"]);
-
-/** A unit with no service facts adds no lines. */
-const NO_SERVICE_LINES: SupplementalLines = Object.freeze({ lines: [], trailing: [] });
 
 export function createCardKit(app: { readonly enginePort: EnginePort; readonly reader: ViewReader }): CardKit {
   const port = app.enginePort;
@@ -67,11 +69,11 @@ export function createCardKit(app: { readonly enginePort: EnginePort; readonly r
   const tenantParts = createPortUnitParts(
     port,
     () => catalogOf(app).rules,
+    () => catalogOf(app),
     (id) => {
       const facts = port.serviceDiagnostics(id);
-      return facts ? portServiceSections(facts, catalogOf(app).rules.advisesFixes) : NO_SERVICE_LINES;
+      return facts ? serviceSections(facts, catalogOf(app).rules.advisesFixes) : null;
     },
-    (kind) => findCatalogFacility(catalogOf(app), kind as FacilityKind)?.name,
   );
   // The editor's 160ms UI refresh must not run the Rust engine's full
   // congestion attribution each time. This keeps only the last unit's
@@ -79,8 +81,8 @@ export function createCardKit(app: { readonly enginePort: EnginePort; readonly r
   // per-revision contract as the inspector's demand memo, plus the current
   // unit card, population and stars. A user command explicitly requests a
   // fresh reading; a notice countdown stays live, minute by minute.
-  let diagnosticCache: { id: number; key: string; parts: PortUnitParts } | undefined;
-  const portUnitLines = (id: number, fresh = false): TemplateResult[] => {
+  let diagnosticCache: { id: number; key: string; parts: ProblemParts } | undefined;
+  const portUnitLines = (id: number, fresh = false): readonly TemplateResult[] => {
     const u = cards.unit(id);
     if (!u) {
       diagnosticCache = undefined;
@@ -111,23 +113,23 @@ export function createCardKit(app: { readonly enginePort: EnginePort; readonly r
     // advice and above any gripe or notice.
     const recycling =
       u.kind === "recycling" && !INERT_STATES.has(u.state)
-        ? () => recyclingLinesOf(port.recyclingCard(), catalogOf(app).rules.advisesFixes)
+        ? () => recyclingLines(recyclingCardOf(port.recyclingCard()), catalogOf(app).rules.advisesFixes)
         : undefined;
     // The notice deadline counts down minute by minute while the key moves
     // hourly, so a card with a notice is read whole each time. Only a
     // hand-edited save can put a recycling center on notice.
     if (u.state === "vacating") {
       diagnosticCache = undefined;
-      return joinParts(tenantParts(id), recycling);
+      return joinProblemParts(tenantParts(id), recycling);
     }
-    let parts: PortUnitParts;
+    let parts: ProblemParts;
     if (!fresh && diagnosticCache?.id === id && diagnosticCache.key === key) {
       parts = diagnosticCache.parts;
     } else {
       parts = tenantParts(id);
       diagnosticCache = { id, key, parts };
     }
-    return joinParts(parts, recycling);
+    return joinProblemParts(parts, recycling);
   };
   return {
     cards,

@@ -258,7 +258,7 @@ export function expectRealLines(g: CardTextGolden): void {
 
 /** A card's parts as the text a player reads, one entry per line. A problem
  *  line's Help link (#2036) is left out: it points at the manual and says no
- *  more than "Help", and src/game/portUnitDiagnostics.test.ts holds which
+ *  more than "Help", and the components' problemLines tests hold which
  *  lines carry one. */
 export const textOf = (parts: readonly unknown[]): string[] =>
   parts

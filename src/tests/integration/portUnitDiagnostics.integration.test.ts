@@ -6,6 +6,7 @@ import { hasWasmPackage, wasm } from "../conformance/wasmEngine";
 import { createPortUnitDiagnostics } from "../../game/portUnitDiagnostics";
 import { readCatalog } from "@verticopolis/engine/binding/catalog";
 import { CONFORMANCE_ROOT } from "../packagePaths";
+import { renderToFragment } from "../../ui/testing/litTestUtils";
 
 /**
  * The inspector's unit diagnostics, rendered by the production adapter from
@@ -28,14 +29,17 @@ describe.skipIf(!hasWasmPackage())("the unit diagnostics adapter on the Rust eng
     freed.push(rust);
     const saved = readFileSync(resolve(FIXTURES, "split-tower-4.vctower"), "utf8");
     expect(rust.loadVctower(saved)[0]).toBe(1);
-    const diagnostic = createPortUnitDiagnostics(rust, () => readCatalog(wasm(), "modern").rules);
+    const catalog = readCatalog(wasm(), "modern");
+    const diagnostic = createPortUnitDiagnostics(
+      rust,
+      () => catalog.rules,
+      () => catalog,
+    );
     const ids = (JSON.parse(rust.serialize()) as { units: { id: number }[] }).units.map((u) => u.id);
     const gripes = ids
       .map((id) =>
         diagnostic(id)
-          .map((line) =>
-            line.strings.map((part, i) => part + (i < line.values.length ? String(line.values[i]) : "")).join(""),
-          )
+          .map((line) => (renderToFragment(line).textContent ?? "").trim())
           .join("\n"),
       )
       .filter((text) => text.includes("Main gripe:"));
@@ -52,20 +56,15 @@ describe.skipIf(!hasWasmPackage())("the unit diagnostics adapter on the Rust eng
     const catalog = JSON.parse(wasm().catalog!("modern")) as {
       facilities: { key: string; name: string; halo: unknown }[];
     };
-    const names = new Map(catalog.facilities.map((f) => [f.key, f.name]));
+    const modern = readCatalog(wasm(), "modern");
     const diagnostic = createPortUnitDiagnostics(
       rust,
-      () => readCatalog(wasm(), "modern").rules,
-      undefined,
-      (kind) => names.get(kind),
+      () => modern.rules,
+      () => modern,
     );
     const ids = (JSON.parse(rust.serialize()) as { units: { id: number }[] }).units.map((u) => u.id);
     const helped = ids
-      .flatMap((id) =>
-        diagnostic(id).map((line) =>
-          line.strings.map((part, i) => part + (i < line.values.length ? String(line.values[i]) : "")).join(""),
-        ),
-      )
+      .flatMap((id) => diagnostic(id).map((line) => (renderToFragment(line).textContent ?? "").trim()))
       .filter((text) => text.includes("Helped by a nearby"));
     const lifts = catalog.facilities
       .filter((f) => (f.halo as { effect?: string } | null)?.effect === "lift")
