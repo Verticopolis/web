@@ -25,6 +25,11 @@ prompt already tells players it is an engine update and shows the new version.
 Entries below 1.51.1 were curated from the commit history after the fact, so they
 are documentation only: no build that a client fetches carries them.
 
+## 4.17.5
+
+- The Player's Manual now lists the open-source software it is built with, and each one's license, linked from its front page.
+- Nothing changes in play. A room's card lists the same problems as before, now worded by the shared components package.
+
 ## 4.17.4
 
 - In the desktop build, the title music carries on from where it was playing as the game opens, instead of starting over.
