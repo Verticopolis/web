@@ -13,7 +13,7 @@ import { groupDigits } from "@verticopolis/components/windows/format";
  * The card kit's unit and shaft lines over a mock port: the engine facts it
  * reads, the lines it makes of them and when it reads them again. The facts
  * on the Rust engine are decoded in `portReader.integration.test.ts`; the
- * lines' wording in `portUnitDiagnostics.test.ts`.
+ * lines' wording in the components' `windows/problemLines`.
  */
 
 const CENTER = 11;

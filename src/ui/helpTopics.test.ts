@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { HELP_PAGES_DIR } from "../build/helpMarkdown";
-import { HELP_TOPIC_LABEL, HELP_TOPIC_PATH, gripeTopic, isHelpTopic, type HelpTopic } from "./helpTopics";
+import { HELP_TOPIC_LABEL, HELP_TOPIC_PATH, isHelpTopic, type HelpTopic } from "./helpTopics";
 
 const pagesDir = resolve(__dirname, "../..", HELP_PAGES_DIR);
 
@@ -53,19 +53,5 @@ describe("the problem lines' help topics", () => {
     expect(isHelpTopic("parking")).toBe(true);
     expect(isHelpTopic("constructor")).toBe(false);
     expect(isHelpTopic(undefined)).toBe(false);
-  });
-
-  it("sends each gripe the engine names to its page", () => {
-    expect(gripeTopic("rent")).toBe("rent");
-    expect(gripeTopic("noise")).toBe("noise");
-    expect(gripeTopic("unmetDemand")).toBe("shops");
-    expect(gripeTopic("trash")).toBe("recycling");
-    expect(gripeTopic("parking")).toBe("parking");
-    expect(gripeTopic("homeParking")).toBe("parking");
-    expect(gripeTopic("congestion", "elevator")).toBe("elevatorWaits");
-    expect(gripeTopic("congestion", "none")).toBe("elevatorWaits");
-    for (const binding of ["walkways", "stairs", "escalator"])
-      expect(gripeTopic("congestion", binding)).toBe("walkwayWaits");
-    expect(gripeTopic("relocation")).toBeUndefined();
   });
 });
