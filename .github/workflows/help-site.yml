@@ -22,6 +22,11 @@ on:
       - "package.json"
       - "package-lock.json"
       - "scripts/engine-install.ts"
+      - "scripts/gen-help-notices.ts"
+      - "scripts/help-notices.ts"
+      - "scripts/license-files.ts"
+      - "src/build/helpNotices.ts"
+      - "src/build/thirdPartyNotices.ts"
       - ".github/workflows/help-site.yml"
 
 permissions:
@@ -63,6 +68,17 @@ jobs:
 
       - name: Build the site
         run: npm run build --prefix help-site
+
+      # The manual lists the open-source packages it ships (scripts/gen-help-notices.ts),
+      # and the sourcemaps that step reads do not ship.
+      - name: Check the third-party notices
+        run: |
+          notices=dist/help/third-party-notices.txt
+          test -s "$notices" || { echo "::error::the manual ships no third-party notices"; exit 1; }
+          for pkg in astro @astrojs/starlight pagefind; do
+            grep -q "^$pkg@" "$notices" || { echo "::error::the manual's notices do not list $pkg"; exit 1; }
+          done
+          if find dist/help -name '*.map' | grep -q .; then echo "::error::the manual ships sourcemaps"; exit 1; fi
 
       # Every page is there, only the front page draws the title screen
       # (Starlight shows the hero only where a page's front matter sets one),

@@ -15,7 +15,7 @@
 // worker leaves /help/ alone; the manual has its own (dist/help/sw.js, written
 // after the build by scripts/manual-worker.ts), which saves it for offline
 // reading.
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { execSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,6 +24,7 @@ import starlight from "@astrojs/starlight";
 import { satteri } from "@astrojs/markdown-satteri";
 import { GITHUB } from "./site.mjs";
 import { isDesktopBuild } from "../src/build/desktopBuild.ts";
+import { HELP_STYLESHEET_RECORD, stylesheetPackageDir } from "../src/build/helpNotices.ts";
 import {
   HELP_BASE,
   OLD_ANCHORS,
@@ -52,6 +53,44 @@ try {
     .trim();
 } catch {
   // Outside a checkout the build still works; the SHA reads "unknown".
+}
+
+/**
+ * What the manual's third-party notices need from its build
+ * (scripts/gen-help-notices.ts, src/build/helpNotices.ts): hidden sourcemaps,
+ * which list the packages in each script and which that step reads and then
+ * removes, and a record of the package stylesheets the build loaded, since
+ * Vite writes no CSS sourcemap.
+ * @returns {import("astro").AstroIntegration}
+ */
+function noticesRecord() {
+  /** @type {Set<string>} */
+  const stylesheets = new Set();
+  return {
+    name: "verticopolis-notices-record",
+    hooks: {
+      "astro:config:setup": ({ updateConfig }) => {
+        updateConfig({
+          vite: {
+            build: { sourcemap: "hidden" },
+            plugins: [
+              {
+                name: "verticopolis-package-stylesheets",
+                enforce: "pre",
+                transform(_code, id) {
+                  const dir = stylesheetPackageDir(id);
+                  if (dir) stylesheets.add(dir);
+                },
+              },
+            ],
+          },
+        });
+      },
+      "astro:build:done": ({ dir }) => {
+        writeFileSync(join(fileURLToPath(dir), HELP_STYLESHEET_RECORD), JSON.stringify([...stylesheets].sort()));
+      },
+    },
+  };
 }
 
 export default defineConfig({
@@ -120,5 +159,6 @@ export default defineConfig({
       ],
       sidebar: sidebarFor(desktop),
     }),
+    noticesRecord(),
   ],
 });
