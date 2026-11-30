@@ -6,6 +6,9 @@ import { dirname, join, resolve } from "node:path";
 import {
   HELP_NOTICES_FILE,
   HELP_STYLESHEET_RECORD,
+  PAGEFIND_BUNDLE,
+  RUST_STD_NAME,
+  RUST_STD_RECORD,
   isImportOnlyChunk,
   stylesheetPackageDir,
   unmappedPackages,
@@ -82,6 +85,14 @@ function fixture(): { root: string; dist: string; lookup: string[] } {
   put(join(dist, "pagefind", "pagefind-ui.js"), "(()=>{})()");
   put(join(dist, "pagefind", "wasm.en.pagefind"), "\0asm");
   put(join(dist, HELP_STYLESHEET_RECORD), JSON.stringify([cssPkg.replace(/\\/g, "/")]));
+  // What Pagefind's prebuilt files carry: texts kept in the repository, and the Rust library's from the engine's record.
+  for (const b of PAGEFIND_BUNDLE.packages) {
+    if (b.file) put(join(root, PAGEFIND_BUNDLE.dir, b.file), `${b.name} bundled license text`);
+  }
+  put(
+    join(root, RUST_STD_RECORD),
+    JSON.stringify({ crates: [{ name: RUST_STD_NAME, version: "1.97.0", licenseText: "Rust std notices" }] }),
+  );
   return { root, dist, lookup: [site, game] };
 }
 
@@ -110,7 +121,13 @@ describe("the manual's notices step", () => {
     expect(r.stderr).toBe("");
     expect(r.status).toBe(0);
     const notices = r.notices ?? "";
-    expect(notices).toContain("Packages: 10");
+    expect(notices).toContain(`Packages: ${10 + PAGEFIND_BUNDLE.packages.length}`);
+    // Everything Pagefind's prebuilt files carry from other projects is listed.
+    for (const b of PAGEFIND_BUNDLE.packages)
+      expect(notices).toContain(`${b.name}@${b.version}\nLicense: ${b.license}`);
+    expect(notices).toContain("svelte bundled license text");
+    expect(notices).toContain("minicbor bundled license text");
+    expect(notices).toContain("Rust std notices");
     expect(notices).toContain("This build of the Verticopolis Player's Manual includes");
     for (const name of [
       "astro@1.0.0",
@@ -165,6 +182,26 @@ describe("the manual's notices step", () => {
     const f = fixture();
     pkg(f.lookup[0], "@pagefind/default-ui", { version: "1.7.0", text: null });
     expect(failure(f)).toMatch(/@pagefind\/default-ui@1\.7\.0: its license comes from pagefind/);
+  });
+
+  it("fails on a Pagefind version whose bundle nobody has checked", () => {
+    const f = fixture();
+    const pagefind = pkg(f.lookup[0], "pagefind", { version: "1.7.0", text: null });
+    put(join(pagefind, "LICENSE", "LICENSE"), "Pagefind MIT license");
+    pkg(f.lookup[0], "@pagefind/default-ui", { version: "1.7.0", text: null });
+    expect(failure(f)).toMatch(/pagefind@1\.7\.0: what its prebuilt files bundle was checked for 1\.6\.0/);
+  });
+
+  it("fails when a bundled project's license text is missing", () => {
+    const f = fixture();
+    rmSync(join(f.root, PAGEFIND_BUNDLE.dir, "svelte-4.2.20.txt"));
+    expect(failure(f)).toMatch(/svelte@4\.2\.20 \(in Pagefind\): no license text/);
+  });
+
+  it("fails when the engine's record has no Rust standard library notices", () => {
+    const f = fixture();
+    put(join(f.root, RUST_STD_RECORD), JSON.stringify({ crates: [] }));
+    expect(failure(f)).toMatch(/Rust standard library@nightly \(in Pagefind\): no license text in src\/public\/engine/);
   });
 
   it("fails on a package whose license is not on the allowlist", () => {

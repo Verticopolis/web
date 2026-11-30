@@ -30,6 +30,9 @@ import {
   HELP_NOTICES_FILE,
   HELP_NOTICES_SUBJECT,
   HELP_STYLESHEET_RECORD,
+  PAGEFIND_BUNDLE,
+  RUST_STD_NAME,
+  RUST_STD_RECORD,
   unmappedPackages,
   virtualSourcePackage,
 } from "../src/build/helpNotices.ts";
@@ -71,6 +74,48 @@ function readManifest(
     return typeof parsed === "object" && parsed !== null ? parsed : null;
   } catch {
     return null;
+  }
+}
+
+/** The Rust standard library's notices, from the engine's record of its crates. */
+function rustStdText(root: string): string | null {
+  try {
+    const record = JSON.parse(readFileSync(join(root, RUST_STD_RECORD), "utf8")) as { crates?: unknown };
+    const std = Array.isArray(record.crates)
+      ? (record.crates as { name?: unknown; licenseText?: unknown }[]).find((c) => c.name === RUST_STD_NAME)
+      : undefined;
+    return typeof std?.licenseText === "string" && std.licenseText.trim() !== "" ? std.licenseText : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Adds what Pagefind's prebuilt files carry from other projects (`PAGEFIND_BUNDLE`), for the version it was checked at. */
+function pagefindBundle(version: string | undefined, root: string, problems: string[], out: NoticePackage[]): void {
+  if (version !== PAGEFIND_BUNDLE.version) {
+    problems.push(
+      `pagefind@${version}: what its prebuilt files bundle was checked for ${PAGEFIND_BUNDLE.version} (PAGEFIND_BUNDLE in src/build/helpNotices.ts); check the new version's bundle and update the table and its texts`,
+    );
+    return;
+  }
+  for (const b of PAGEFIND_BUNDLE.packages) {
+    let licenseText: string | null;
+    if (b.file === null) licenseText = rustStdText(root);
+    else {
+      try {
+        licenseText = readFileSync(join(root, PAGEFIND_BUNDLE.dir, b.file), "utf8");
+      } catch {
+        licenseText = null;
+      }
+    }
+    if (licenseText === null || licenseText.trim() === "") {
+      const from = b.file === null ? RUST_STD_RECORD : `${PAGEFIND_BUNDLE.dir}/${b.file}`;
+      problems.push(`${b.name}@${b.version} (in Pagefind): no license text in ${from}`);
+      continue;
+    }
+    const problem = noticeProblem({ ...b, licenseText, hasLicenseFile: true });
+    if (problem) problems.push(problem);
+    else out.push({ name: b.name, version: b.version, license: b.license, licenseText });
   }
 }
 
@@ -169,6 +214,7 @@ export function writeHelpNotices({ dist, root, lookup }: HelpNoticesOptions): nu
     const problem = noticeProblem(pkg);
     if (problem) problems.push(problem);
     else packages.push({ name, version: version!, license: pkg.license!, licenseText: read.licenseText });
+    if (name === "pagefind") pagefindBundle(version, root, problems, packages);
   }
 
   if (problems.length > 0) throw new Error(problems.join("; "));

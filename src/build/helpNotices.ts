@@ -74,6 +74,86 @@ export const HELP_UNMAPPED: readonly UnmappedRule[] = [
   },
 ];
 
+/** One project whose code Pagefind's prebuilt files carry, with its license text kept in the repository. */
+export interface PagefindBundled {
+  name: string;
+  version: string;
+  /** SPDX expression. */
+  license: string;
+  /** The license text's file, in `PAGEFIND_BUNDLE.dir`; null for the Rust standard library, read from the engine's record. */
+  file: string | null;
+}
+
+/**
+ * What Pagefind's prebuilt files (`pagefind/`) carry from other projects, none
+ * of which is installed here, so their notices are kept in the repository. It
+ * holds for one Pagefind version: a different `pagefind` fails the step until
+ * a person checks the new version's bundle and updates this table and its
+ * texts. Taken from Pagefind 1.6.0's sources: the WASM is `pagefind_web`
+ * (`cargo tree -e normal,no-proc-macro --target wasm32-unknown-unknown
+ * --all-features` over its Cargo.lock), built with the Rust standard library
+ * (`-Z build-std`); the UI scripts bundle the npm packages in the UI
+ * projects' lockfiles (Svelte in the default UI; bcp-47 and its helpers in
+ * all three; adequate-little-templates in the component UI), and the
+ * highlighter bundles mark.js. The stemmers are code Snowball generates, with
+ * its runtime, under Snowball's license.
+ */
+export const PAGEFIND_BUNDLE: { version: string; dir: string; packages: readonly PagefindBundled[] } = {
+  version: "1.6.0",
+  dir: "help-site/notices/pagefind-1.6.0",
+  packages: [
+    {
+      name: "adequate-little-templates",
+      version: "1.0.2",
+      license: "MIT",
+      file: "adequate-little-templates-1.0.2.txt",
+    },
+    { name: "bcp-47", version: "2.1.2", license: "MIT", file: "bcp-47-2.1.2.txt" },
+    { name: "bit-set", version: "0.11.1", license: "Apache-2.0 OR MIT", file: "bit-set-0.11.1.txt" },
+    { name: "bit-vec", version: "0.10.1", license: "Apache-2.0 OR MIT", file: "bit-vec-0.10.1.txt" },
+    { name: "cfg-if", version: "1.0.4", license: "MIT OR Apache-2.0", file: "cfg-if-1.0.4.txt" },
+    { name: "hifijson", version: "0.5.0", license: "MIT", file: "hifijson-0.5.0.txt" },
+    { name: "is-alphabetical", version: "2.0.1", license: "MIT", file: "is-alphabetical-2.0.1.txt" },
+    { name: "is-alphanumerical", version: "2.0.1", license: "MIT", file: "is-alphanumerical-2.0.1.txt" },
+    { name: "is-decimal", version: "2.0.1", license: "MIT", file: "is-decimal-2.0.1.txt" },
+    { name: "mark.js", version: "8.11.1", license: "MIT", file: "mark.js-8.11.1.txt" },
+    { name: "minicbor", version: "2.3.1", license: "BlueOak-1.0.0", file: "minicbor-2.3.1.txt" },
+    { name: "once_cell", version: "1.21.4", license: "MIT OR Apache-2.0", file: "once_cell-1.21.4.txt" },
+    { name: "pagefind_stem", version: "1.0.0", license: "MIT", file: "pagefind_stem-1.0.0.txt" },
+    {
+      name: "Rust standard library",
+      version: "nightly",
+      license: "(MIT OR Apache-2.0) AND Unicode-3.0 AND Zlib",
+      file: null,
+    },
+    { name: "Snowball", version: "3.0.0", license: "BSD-3-Clause", file: "snowball-3.0.0.txt" },
+    { name: "svelte", version: "4.2.20", license: "MIT", file: "svelte-4.2.20.txt" },
+    {
+      name: "unicode-ident",
+      version: "1.0.24",
+      license: "(MIT OR Apache-2.0) AND Unicode-3.0",
+      file: "unicode-ident-1.0.24.txt",
+    },
+    { name: "wasm-bindgen", version: "0.2.129", license: "MIT OR Apache-2.0", file: "wasm-bindgen-0.2.129.txt" },
+    {
+      name: "wasm-bindgen-shared",
+      version: "0.2.129",
+      license: "MIT OR Apache-2.0",
+      file: "wasm-bindgen-shared-0.2.129.txt",
+    },
+    { name: "write-json", version: "0.1.4", license: "MIT OR Apache-2.0", file: "write-json-0.1.4.txt" },
+  ],
+};
+
+/**
+ * The engine's record of its crates (installed with the game), whose Rust
+ * standard library entry carries that library's license and copyright
+ * notices. Pagefind's toolchain is a different (nightly) release of the same
+ * library, so its notices come from there.
+ */
+export const RUST_STD_RECORD = "src/public/engine/THIRD-PARTY.json";
+export const RUST_STD_NAME = "Rust standard library";
+
 /**
  * Packages that ship no license file of their own, and the package of the
  * same project and version whose license covers them.

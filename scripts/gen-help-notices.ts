@@ -1,8 +1,9 @@
 /**
  * Writes the player's manual's third-party notices,
  * dist/help/third-party-notices.txt, after the manual's build (help-site's
- * `build` script runs it before scripts/manual-worker.ts, so the manual's
- * offline worker saves the notices too). See scripts/help-notices.ts.
+ * `build` script runs it before scripts/manual-worker.ts, so the sourcemaps
+ * and the stylesheet record it removes are gone before the manual's offline
+ * worker lists the files it saves). See scripts/help-notices.ts.
  *
  *   node scripts/gen-help-notices.ts
  *
