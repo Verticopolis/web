@@ -626,9 +626,13 @@ preview build for three kinds of branch:
   since Vercel skips a commit it has already seen). The link shows as the
   "Preview" status in the pull request's checks, and the address stays
   `https://verticopolis-git-preview-pr-<number>-maniator.vercel.app` (behind
-  Vercel's login). A pull request opened before 2026-12-01 needs one push
-  before the label works. Remove the label, or close the pull request, to stop the
-  builds and delete the branch. For a branch with no pull request, run
+  Vercel's login). The status turns green once the branch is pushed, not
+  when the build finishes; a failed build shows on the preview branch's own
+  commit and in Vercel's dashboard. A branch that has not been rebased onto
+  main since the preview workflow landed (2026-11-30) gets no preview: the
+  label starts no run on its pull request, and Vercel runs that branch's own
+  older ignore script, which skips the build. Rebase it first. Remove the
+  label, or close the pull request, to stop the builds and delete the branch. For a branch with no pull request, run
   **Preview deploy** from the Actions tab with the branch name; it builds that
   branch's tip once, at `preview/branch-<branch, with "/" as "-">` (delete
   that branch when you are done with it). A `release/` pull request already
