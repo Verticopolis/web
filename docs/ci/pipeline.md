@@ -15,10 +15,7 @@ flowchart TD
     PR --> Other["Windows smoke · Help site<br/>PR template · Milestone"]
 
     Test --> Lane{"changes job:<br/>which lane?"}
-    Lane -->|full| Lint["lint and build: lint, typecheck, build,<br/>versions and change notes"]
-    Lane -->|full| Shards["test shards: unit + integration<br/>under coverage, four runners"]
-    Lint --> Fast["test: merges the shard reports,<br/>applies the coverage floors"]
-    Shards --> Fast
+    Lane -->|full| Fast["test: lint, typecheck, unit + integration<br/>under coverage, build, change notes"]
     Lane -->|full| E2E["e2e-serial: visual baselines, perf gate"]
     Lane -->|full| E2EG["e2e-general shards<br/>(split by measured time)"]
     Drift --> Shoot["shoot jobs: shards packed by render time,<br/>each shard rendered twice and byte-compared"]
@@ -40,12 +37,12 @@ branch rules.
   the engine and components) and `test.yml` always take the full lane, and so
   does a release branch. A
   skipped job still reports success, so every required check has a status.
-- **Unit tests.** Vitest splits the suites across four `test (shard N of 4)`
-  runners, each writing a blob report with its coverage. The required `test`
-  job merges them, applies the coverage floors from `vite.config.ts` to the
-  whole run, and fails when `lint and build` failed, so lint, typecheck, the
-  build and the change-note check run beside the shards instead of before
-  them.
+- **Unit tests.** The required `test` job runs lint, the format check,
+  typecheck, the whole unit and integration run under coverage (the floors in
+  `vite.config.ts`), the build and the change-note check on one runner. Each
+  check runs after a failed one too, so one red step never hides another. The
+  tests take about three minutes, under the browser suites' length, so a
+  split across runners would only add runner waits.
 - **The engine package.** `npm ci` installs it with the rest of the
   dependencies, at the versions `package.json` pins. Each browser job builds
   its own tooling app (about ten seconds), and the `changes` job reads the
@@ -68,12 +65,17 @@ branch rules.
 The Verticopolis organization's GitHub-hosted runners are shared by every
 repository in it, and only a fixed number of jobs run at once (20 on
 2026-11-20, measured from the jobs' start and end times). A push to a web pull
-request asks for about 40 jobs across Test CI, the drift check, CodeQL and the
-small checks, so on a busy day most of a run's wall time is spent waiting for
+request asked for 32 jobs across Test CI, the drift check, CodeQL and the
+small checks on 2026-12-01, and about 23 since the party round of that day
+(`_bmad-output/party-mode/ci-job-count-party-findings-2026-12-01.md`), so on a busy day most of a run's wall time is spent waiting for
 a runner rather than running. On 2026-11-20 one Test CI run took 22.8 minutes
 on the clock with about 7 minutes of work on its longest path; a quiet run of
 the same workflow took 9. Fewer stages of `needs` and fewer jobs per push keep
-that wait down.
+that wait down. The shard counts are sized so the slowest shard stays under
+the longest job a pull request already waits for, and both split tables
+(`src/tests/ci/e2eShardSeconds.json` and `SHARD_SECONDS` in
+`scripts/screenshot-shards.ts`) need refreshing when specs or scenes grow, or
+one shard runs long while the others idle.
 
 ### Screenshot drift check (`pr-drift-check.yml`)
 
