@@ -148,3 +148,23 @@ biggest single lever and leave it with him.
 Expected result: a push with a render change goes from 32 jobs to 23 (Test CI
 17 to 10, drift check 10 to 8), with no test, scene or check removed and no
 required check renamed, so no ruleset change.
+
+## The first run against the bars
+
+The pull request's own run (Test CI 46765571894, drift check 46765572035)
+missed both bars, so the fallbacks the round set apply:
+
+- The one `test` job took 3.8 min (lint 11 s, format 12 s, typecheck 19 s,
+  tests 161 s, build 7 s), under the browser suites, as planned.
+- The slowest e2e-general shard took 8.9 min (bar 7.2), with 7.9 min of
+  specs. overviewMap.spec.ts took 196 s against 120 s the run before, while
+  the suite as a whole took 1,626 s against 2,009 s: a spec file's time swings
+  by half from run to run.
+- The slowest shoot jobs took 9.2 min (bar 7.4). traffic-jump rendered in
+  270 s (138 s the run before) and misc in 244 s (123 s), while `features`
+  dropped from 368 s to 179 s.
+
+So the split tables now hold the mean of the measured runs instead of one
+run (or the lower of two), and the counts move to the fallbacks: seven
+e2e-general shards and six shoot jobs. A push with a render change asks for
+25 jobs instead of 32.

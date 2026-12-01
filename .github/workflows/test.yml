@@ -318,22 +318,24 @@ jobs:
   # project) on a tooling build. The `e2e-serial` job above runs the
   # serial project: pixel baselines, the perf gate and the engine-status specs.
   e2e-general:
-    # It runs in six shards on six runners, since one worker on one runner
-    # takes over half an hour (about 33 minutes of specs, December 2026).
-    # Eight shards ran about 4 to 6 minutes of specs each when the measured
-    # times went stale; with the times refreshed, six shards run about 5.6
-    # minutes each after under a minute of setup, under the screenshot drift
-    # check's length, and free two of the organization's 20 runners (party
-    # findings _bmad-output/party-mode/ci-job-count-party-findings-2026-12-01.md).
+    # It runs in seven shards on seven runners, since one worker on one runner
+    # takes about half an hour (27 to 33 minutes of specs, December 2026).
+    # Eight shards ran 4 to 6 minutes of specs each while the measured times
+    # were stale. Six shards were tried with the times refreshed and the
+    # slowest took 8.9 minutes, because a spec file's time can swing by half
+    # from one run to the next (overviewMap.spec.ts took 120 and 196 s), so
+    # seven keeps the slowest shard near the screenshot drift check's length
+    # and still frees a runner of the organization's 20 (party findings
+    # _bmad-output/party-mode/ci-job-count-party-findings-2026-12-01.md).
     # Each shard keeps one worker (see playwright.config.ts), so the specs
     # keep the timing they expect. The spec files are split by measured time
     # (scripts/e2e-shards.ts), not by Playwright's count-based --shard, which
     # put the slow specs together: two shards took about 7 minutes and the
     # third 3. Refresh src/tests/ci/e2eShardSeconds.json when a spec file is
     # added or grows, or the slowest shard sets the run's length. The
-    # e2e-general-result job below reports the six shards as one e2e-general
-    # check, which is required.
-    name: e2e-general (shard ${{ matrix.shard }} of 6)
+    # e2e-general-result job below reports the seven shards as one
+    # e2e-general check, which is required.
+    name: e2e-general (shard ${{ matrix.shard }} of 7)
     needs: changes
     # As the e2e-serial job: skipped only for a prose-only change.
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
@@ -342,7 +344,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7]
     permissions:
       contents: read
     container:
@@ -407,7 +409,7 @@ jobs:
           # The JSON goes to a file, so nothing a spec prints while it loads
           # can mix into it.
           PLAYWRIGHT_JSON_OUTPUT_NAME="$RUNNER_TEMP/suite-list.json" npx playwright test --project=chromium --grep-invert @perf --list --reporter=json
-          node scripts/e2e-shards.ts plan "$RUNNER_TEMP/suite-list.json" ${{ matrix.shard }} 6 "$RUNNER_TEMP/shard-files.txt"
+          node scripts/e2e-shards.ts plan "$RUNNER_TEMP/suite-list.json" ${{ matrix.shard }} 7 "$RUNNER_TEMP/shard-files.txt"
           if grep -qx 'milestones\.spec\.ts' "$RUNNER_TEMP/shard-files.txt"; then
             echo "here=true" >> "$GITHUB_OUTPUT"
           else
@@ -437,7 +439,7 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
 
-  # One check for the six browser-suite shards: green when every shard
+  # One check for the seven browser-suite shards: green when every shard
   # passed, or when the suite was skipped on purpose (a prose-only change);
   # red when a shard failed or was cancelled, or when the
   # shards were skipped because a job they need failed. It does not run when

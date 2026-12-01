@@ -248,34 +248,35 @@ export const SHARDS: Record<string, string[]> = {
 // small feature shards render in under a minute. Fifteen one-shard jobs made the
 // drift check alone queue 15 runners on every push (November 2026), so pull
 // requests waited minutes for a runner.
-export const SHOOT_JOBS = 5;
+export const SHOOT_JOBS = 6;
 
 // The render step's seconds per shard in CI, both legs and both builds
-// included (the lower of runs 46760463333 and 46758585744, since a busy runner
-// can double one). The packing places the slowest first, so a new or
+// included: the mean of runs 46758585744, 46760463333 and 46765572035, since
+// one shard's time can double from one run to the next (traffic-jump took 138
+// to 270 s). The packing places the slowest first, so a new or
 // unmeasured shard (counted at six seconds a scene) only moves the balance.
 // Refresh from a drift-check run's "Render" step times when a shard grows.
 export const SHARD_SECONDS: Record<string, number> = {
-  appearance: 70,
-  desk: 158,
-  "desk-help": 32,
+  appearance: 71,
+  desk: 138,
+  "desk-help": 30,
   "elevator-auto": 28,
-  engine: 70,
-  features: 368,
-  "fire-response": 51,
-  "front-doors": 28,
-  "linked-folder": 36,
-  lobbies: 79,
-  "map-card": 28,
-  misc: 123,
-  "not-found": 19,
-  "open-recent": 31,
-  "pocket-desk": 18,
-  "pocket-title": 24,
+  engine: 101,
+  features: 309,
+  "fire-response": 52,
+  "front-doors": 27,
+  "linked-folder": 44,
+  lobbies: 114,
+  "map-card": 40,
+  misc: 200,
+  "not-found": 21,
+  "open-recent": 42,
+  "pocket-desk": 22,
+  "pocket-title": 26,
   "previous-versions": 44,
-  showcase: 143,
-  "star-up": 36,
-  "traffic-jump": 138,
+  showcase: 158,
+  "star-up": 42,
+  "traffic-jump": 190,
 };
 
 /** The shards packed into {@link SHOOT_JOBS} jobs of about equal render time,
