@@ -130,22 +130,34 @@ jobs:
           [ "$(grep -c '^F ' "$list" || true)" -lt "$limit" ] || full "listing limit reached"
           node scripts/pr-lane.ts "$list" || full "classifier failed"
 
-  # Lint, typecheck, the build and the change-note check, beside the unit test
-  # shards instead of before them. The `test` job below reports this job's
-  # result with the shards', so `test` stays the one required check.
-  lint-build:
-    name: lint and build
+  # The required `test` check, in one job: lint, format, typecheck, the unit
+  # and integration suites under coverage (the floors in vite.config.ts apply
+  # to the whole run), the build and the change-note check. It used to run in
+  # six jobs (four test shards, a lint and build job, and a job that merged
+  # the shards' coverage), but the tests take about three minutes on one
+  # runner, under the e2e jobs' length, and every extra job waited for one of
+  # the organization's 20 runners (party findings
+  # _bmad-output/party-mode/ci-job-count-party-findings-2026-12-01.md). Each
+  # check runs after a failed one too, so one red step never hides another.
+  # The prose lane (docs, planning files and .changes notes) runs the build,
+  # the change-note check and only the unit project, without coverage: the
+  # guard tests that read those files are unit tests. The engine conformance
+  # suite runs in Verticopolis/engine, through the same binding.
+  test:
     needs: changes
+    # Even a failed classifier must not silently suppress this required check;
+    # its empty outputs run every step.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
 
     steps:
       - name: No test-relevant files changed
         if: ${{ needs.changes.outputs.tests == 'false' }}
-        run: echo "Only unrelated CI metadata/docs changed; lint and build skipped."
+        run: echo "Only unrelated CI metadata/docs changed; lint, tests and build skipped."
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
         if: ${{ needs.changes.outputs.tests != 'false' }}
 
       - name: Use Node.js (from .nvmrc)
@@ -156,81 +168,16 @@ jobs:
           cache: "npm"
 
       - name: Install dependencies
+        id: install
         if: ${{ needs.changes.outputs.tests != 'false' }}
-        run: npm ci
-
-      # Lint and typecheck read only TypeScript, which the prose lane leaves
-      # unchanged. An empty lane (a failed classifier) runs them.
-      - name: Lint
-        if: ${{ needs.changes.outputs.tests != 'false' && needs.changes.outputs.lane != 'prose' }}
-        run: npm run lint
-
-      # Prettier skips Markdown and JSON, so the prose lane cannot change its
-      # answer either.
-      - name: Format check
-        if: ${{ needs.changes.outputs.tests != 'false' && needs.changes.outputs.lane != 'prose' }}
-        run: npm run format:check
-
-      - name: Typecheck
-        if: ${{ needs.changes.outputs.tests != 'false' && needs.changes.outputs.lane != 'prose' }}
-        run: npm run typecheck
-
-      # This job only proves the bundle builds, so it opts out of the engine
-      # requirement scripts/verify-precache.ts puts on every build (the
-      # e2e-general job's player build covers the engine package). The build
-      # reads CHANGELOG.md, so the prose lane builds too.
-      - name: Build
-        if: ${{ needs.changes.outputs.tests != 'false' }}
-        run: npm run build
-        env:
-          VC_ALLOW_NO_ENGINE: "1"
-
-      # Versions move only in a release PR; a feature PR adds a .changes note
-      # instead (CONTRIBUTING.md "Versioning"). The checkout is the PR's merge
-      # commit, so its first parent is main as the PR would merge into it. It runs
-      # last and after a failed step too, so a missing note never hides a lint
-      # or build result.
-      - name: Versions and change notes
-        if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.tests != 'false' }}
-        env:
-          HEAD_REF: ${{ github.head_ref }}
-        run: |
-          git fetch --no-tags --quiet --depth=2 origin "$GITHUB_SHA"
-          node scripts/version-check.ts --base HEAD^1 --branch "$HEAD_REF"
-
-  # The unit and integration suites under coverage, split by Vitest across four
-  # runners (one runner took close to five minutes). Each shard writes a blob
-  # report with its coverage, and the `test` job merges them and applies the
-  # coverage floors in vite.config.ts to the whole run, so a shard turns its
-  # own floors off. The engine conformance suite runs in Verticopolis/engine,
-  # through the same binding.
-  test-shard:
-    name: test (shard ${{ matrix.shard }} of 4)
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.tests != 'false' && needs.changes.outputs.lane != 'prose' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4]
-
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Use Node.js (from .nvmrc)
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: ".nvmrc"
-          cache: "npm"
-
-      - name: Install dependencies
         run: npm ci
 
       # The engine's suites skip without the engine package, so a broken
       # install would pass them quietly. Fail instead. (Its files are the
       # ones src/tests/conformance/wasmEngine.ts checks.)
       - name: The engine package is installed
+        id: engine
+        if: ${{ steps.install.outcome == 'success' && needs.changes.outputs.lane != 'prose' }}
         run: |
           root=$(node -p "require('node:path').dirname(require.resolve('@verticopolis/engine/package.json'))")
           for f in verticopolis_engine.js verticopolis_engine_bg.wasm package.json; do
@@ -240,87 +187,56 @@ jobs:
             fi
           done
 
+      # Lint and typecheck read only TypeScript, which the prose lane leaves
+      # unchanged. An empty lane (a failed classifier) runs them.
+      - name: Lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.changes.outputs.lane != 'prose' }}
+        run: npm run lint
+
+      # Prettier skips Markdown and JSON, so the prose lane cannot change its
+      # answer either.
+      - name: Format check
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.changes.outputs.lane != 'prose' }}
+        run: npm run format:check
+
+      - name: Typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.changes.outputs.lane != 'prose' }}
+        run: npm run typecheck
+
       # VC_LOG_TEST_STARTS prints each test as it starts, so a run cut off by
       # its time limit inside a WASM call still names the test (#1152).
-      - name: Run tests
+      - name: Run tests under coverage
+        if: ${{ !cancelled() && steps.engine.outcome == 'success' }}
         env:
           VC_LOG_TEST_STARTS: "1"
-        run: >-
-          npx vitest run --coverage --shard=${{ matrix.shard }}/4 --reporter=default --reporter=blob
-          --coverage.reporter=text-summary
-          --coverage.thresholds.statements=0 --coverage.thresholds.lines=0
-          --coverage.thresholds.functions=0 --coverage.thresholds.branches=0
-
-      - name: Upload this shard's report
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: vitest-blob-${{ matrix.shard }}
-          path: .vitest-reports/
-          include-hidden-files: true
-          retention-days: 1
-          if-no-files-found: error
-
-  # The required `test` check: merges the shards' reports, applies the
-  # coverage floors to the whole run, and fails when lint and build failed.
-  # The prose lane (docs, planning files and .changes notes) runs only the
-  # unit project here, without coverage: the guard tests that read those files
-  # are unit tests.
-  test:
-    needs: [changes, lint-build, test-shard]
-    # Even a failed classifier must not silently suppress this required check.
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-
-    steps:
-      - name: Lint and build passed
-        env:
-          LINT_BUILD: ${{ needs.lint-build.result }}
-        run: |
-          echo "lint and build: $LINT_BUILD"
-          test "$LINT_BUILD" = success
-
-      - name: No test-relevant files changed
-        if: ${{ needs.changes.outputs.tests == 'false' }}
-        run: echo "Only unrelated CI metadata/docs changed; unit tests skipped."
-
-      - name: Every test shard passed
-        if: ${{ needs.changes.outputs.tests != 'false' && needs.changes.outputs.lane != 'prose' }}
-        env:
-          SHARDS: ${{ needs.test-shard.result }}
-        run: |
-          echo "test shards: $SHARDS"
-          test "$SHARDS" = success
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: ${{ needs.changes.outputs.tests != 'false' }}
-
-      - name: Use Node.js (from .nvmrc)
-        if: ${{ needs.changes.outputs.tests != 'false' }}
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: ".nvmrc"
-          cache: "npm"
-
-      - name: Install dependencies
-        if: ${{ needs.changes.outputs.tests != 'false' }}
-        run: npm ci
-
-      - name: Download the shards' reports
-        if: ${{ needs.changes.outputs.tests != 'false' && needs.changes.outputs.lane != 'prose' }}
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: vitest-blob-*
-          path: .vitest-reports
-          merge-multiple: true
-
-      - name: Merge the reports and check coverage
-        if: ${{ needs.changes.outputs.tests != 'false' && needs.changes.outputs.lane != 'prose' }}
-        run: npx vitest --merge-reports --coverage
+        run: npx vitest run --coverage
 
       - name: Unit tests (docs or notes only, no coverage)
-        if: ${{ needs.changes.outputs.tests != 'false' && needs.changes.outputs.lane == 'prose' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.changes.outputs.lane == 'prose' }}
         run: npx vitest run --project unit
+
+      # This job only proves the bundle builds, so it opts out of the engine
+      # requirement scripts/verify-precache.ts puts on every build (the
+      # e2e-general job's player build covers the engine package). The build
+      # reads CHANGELOG.md, so the prose lane builds too.
+      - name: Build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run build
+        env:
+          VC_ALLOW_NO_ENGINE: "1"
+
+      # Versions move only in a release PR; a feature PR adds a .changes note
+      # instead (CONTRIBUTING.md "Versioning"). The checkout is the PR's merge
+      # commit, so its first parent is main as the PR would merge into it. It runs
+      # last and after a failed step too, so a missing note never hides a lint,
+      # test or build result.
+      - name: Versions and change notes
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.checkout.outcome == 'success' }}
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          git fetch --no-tags --quiet --depth=2 origin "$GITHUB_SHA"
+          node scripts/version-check.ts --base HEAD^1 --branch "$HEAD_REF"
 
   # Tier-2 end-to-end smoke: drive the BUILT app in a real browser and prove the
   # TOWER win surfaces (the congratulations modal), plus the visual.spec.ts pixel
@@ -402,19 +318,22 @@ jobs:
   # project) on a tooling build. The `e2e-serial` job above runs the
   # serial project: pixel baselines, the perf gate and the engine-status specs.
   e2e-general:
-    # It runs in eight shards on eight runners, since one worker on one runner
-    # took 13 to 18 minutes, the longest job on a pull request. Four shards
-    # were enough until the suite grew from about 15 to about 28 minutes of
-    # specs (November 2026), when the slowest shard passed 10 minutes; six
-    # shards still took about 3.5 minutes each after a minute of setup, so
-    # e2e set the length of a pull request's run. Each shard
-    # keeps one worker (see playwright.config.ts), so the specs keep the timing
-    # they expect. The spec files are split by measured time
+    # It runs in six shards on six runners, since one worker on one runner
+    # takes over half an hour (about 33 minutes of specs, December 2026).
+    # Eight shards ran about 4 to 6 minutes of specs each when the measured
+    # times went stale; with the times refreshed, six shards run about 5.6
+    # minutes each after under a minute of setup, under the screenshot drift
+    # check's length, and free two of the organization's 20 runners (party
+    # findings _bmad-output/party-mode/ci-job-count-party-findings-2026-12-01.md).
+    # Each shard keeps one worker (see playwright.config.ts), so the specs
+    # keep the timing they expect. The spec files are split by measured time
     # (scripts/e2e-shards.ts), not by Playwright's count-based --shard, which
     # put the slow specs together: two shards took about 7 minutes and the
-    # third 3. The e2e-general-result job below reports the eight shards as one
-    # e2e-general check, which is required.
-    name: e2e-general (shard ${{ matrix.shard }} of 8)
+    # third 3. Refresh src/tests/ci/e2eShardSeconds.json when a spec file is
+    # added or grows, or the slowest shard sets the run's length. The
+    # e2e-general-result job below reports the six shards as one e2e-general
+    # check, which is required.
+    name: e2e-general (shard ${{ matrix.shard }} of 6)
     needs: changes
     # As the e2e-serial job: skipped only for a prose-only change.
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
@@ -423,7 +342,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6]
     permissions:
       contents: read
     container:
@@ -488,7 +407,7 @@ jobs:
           # The JSON goes to a file, so nothing a spec prints while it loads
           # can mix into it.
           PLAYWRIGHT_JSON_OUTPUT_NAME="$RUNNER_TEMP/suite-list.json" npx playwright test --project=chromium --grep-invert @perf --list --reporter=json
-          node scripts/e2e-shards.ts plan "$RUNNER_TEMP/suite-list.json" ${{ matrix.shard }} 8 "$RUNNER_TEMP/shard-files.txt"
+          node scripts/e2e-shards.ts plan "$RUNNER_TEMP/suite-list.json" ${{ matrix.shard }} 6 "$RUNNER_TEMP/shard-files.txt"
           if grep -qx 'milestones\.spec\.ts' "$RUNNER_TEMP/shard-files.txt"; then
             echo "here=true" >> "$GITHUB_OUTPUT"
           else
@@ -518,7 +437,7 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
 
-  # One check for the eight browser-suite shards: green when every shard
+  # One check for the six browser-suite shards: green when every shard
   # passed, or when the suite was skipped on purpose (a prose-only change);
   # red when a shard failed or was cancelled, or when the
   # shards were skipped because a job they need failed. It does not run when
