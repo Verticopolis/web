@@ -16,9 +16,13 @@ name: Preview deploy
 # A release/ pull request already gets its preview from its own branch, so the
 # label does nothing there.
 #
-# Vercel posts the preview link as the "Vercel" status on the commit, so it
-# shows in the pull request's checks, and keeps a stable address for the
-# branch: verticopolis-git-preview-pr-<number>-maniator.vercel.app. Previews
+# Vercel builds only a push that brings it a commit it has not seen: a new
+# branch pointed at a commit some other branch already built gets no
+# deployment. So the workflow pushes an empty commit on top of the chosen one
+# ("Preview of <sha>"), a new commit on every run, and Vercel builds that.
+# Vercel's own status lands on the empty commit, so for a pull request the
+# workflow posts a "Preview" status on the head with the branch's stable
+# address: verticopolis-git-preview-pr-<number>-maniator.vercel.app. Previews
 # sit behind Vercel's login like every other one.
 #
 # The push uses the workflow token, which starts no other workflow; Vercel's
@@ -59,6 +63,7 @@ jobs:
       cancel-in-progress: true
     permissions:
       contents: write
+      statuses: write
     steps:
       - name: Choose the preview branch
         id: target
@@ -88,15 +93,26 @@ jobs:
       - name: Point the preview branch at the commit
         env:
           NAME: ${{ steps.target.outputs.name }}
+          PR: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           sha="$(git rev-parse HEAD)"
-          git push --force origin "${sha}:refs/heads/${NAME}"
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898283+github-actions[bot]@users.noreply.github.com" \
+            commit --allow-empty --quiet --message "Preview of ${sha}"
+          git push --force origin "HEAD:refs/heads/${NAME}"
           slug="$(printf '%s' "$NAME" | tr '/' '-')"
+          address="https://verticopolis-git-${slug}-maniator.vercel.app"
+          if [ -n "$PR" ]; then
+            gh api "repos/$GH_REPO/statuses/$sha" -f state=success -f context=Preview \
+              -f target_url="$address" -f description="Vercel builds it; opens once ready" > /dev/null
+          fi
           {
-            echo "Pointed \`$NAME\` at \`$sha\`; Vercel builds it as a preview."
+            echo "Pointed \`$NAME\` at \`$sha\` (with an empty commit on top); Vercel builds it as a preview."
             echo ""
-            echo "Address once it is ready: https://verticopolis-git-${slug}-maniator.vercel.app (behind Vercel's login)."
+            echo "Address once it is ready: $address (behind Vercel's login)."
           } >> "$GITHUB_STEP_SUMMARY"
 
   remove:
