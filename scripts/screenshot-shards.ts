@@ -248,7 +248,7 @@ export const SHARDS: Record<string, string[]> = {
 // small feature shards render in under a minute. Fifteen one-shard jobs made the
 // drift check alone queue 15 runners on every push (November 2026), so pull
 // requests waited minutes for a runner.
-export const SHOOT_JOBS = 6;
+export const SHOOT_JOBS = 7;
 
 // The render step's seconds per shard in CI, both legs and both builds
 // included: the mean of runs 46758585744, 46760463333 and 46765572035, since

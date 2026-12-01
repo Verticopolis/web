@@ -66,7 +66,7 @@ The Verticopolis organization's GitHub-hosted runners are shared by every
 repository in it, and only a fixed number of jobs run at once (20 on
 2026-11-20, measured from the jobs' start and end times). A push to a web pull
 request asked for 32 jobs across Test CI, the drift check, CodeQL and the
-small checks on 2026-12-01, and about 25 since the party round of that day
+small checks on 2026-12-01, and about 26 since the party round of that day
 (`_bmad-output/party-mode/ci-job-count-party-findings-2026-12-01.md`), so on a busy day most of a run's wall time is spent waiting for
 a runner rather than running. On 2026-11-20 one Test CI run took 22.8 minutes
 on the clock with about 7 minutes of work on its longest path; a quiet run of

@@ -168,3 +168,14 @@ So the split tables now hold the mean of the measured runs instead of one
 run (or the lower of two), and the counts move to the fallbacks: seven
 e2e-general shards and six shoot jobs. A push with a render change asks for
 25 jobs instead of 32.
+
+## The second run
+
+On the second run (Test CI 46767628952, drift check 46767629008) seven
+e2e-general shards met the bar: 4.1 to 5.6 min, and Test CI took 6.1 min on
+the clock. Six shoot jobs missed it again: the slowest took 8.0 min, with
+showcase rendering in 261 s against 158 in the table. The round's ladder
+stopped at six, so the shoot jobs stay at today's seven, packed from the
+refreshed table. A push with a render change asks for 26 jobs instead of 32,
+and the drift check took 8.9 min on the clock against 10.3 before.
+Splitting the `features` shard is still the next lever for the drift check.
