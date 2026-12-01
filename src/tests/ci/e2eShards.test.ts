@@ -150,9 +150,9 @@ describe("e2eShardSeconds.json", () => {
     }
   });
 
-  it("splits into six shards within a tenth of each other", () => {
+  it("splits into seven shards within a tenth of each other", () => {
     const files = Object.keys(measured).map((file) => ({ file, tests: 1 }));
-    const shards = planShards(files, 6, measured);
+    const shards = planShards(files, 7, measured);
     const times = shards.map((shard) => shard.seconds);
     expect(Math.max(...times) / Math.min(...times)).toBeLessThan(1.1);
   });

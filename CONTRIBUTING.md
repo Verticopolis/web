@@ -65,9 +65,8 @@ npm run build       # production build must succeed
 
 `npm run test:coverage` (`vitest run --coverage`) is the **CI coverage gate**. It
 enforces the coverage floors described below and fails the build if any floor
-is breached. Run it locally when you touch measured code. CI splits the
-suites across four runners whose reports the `test` job merges before it
-applies the floors.
+is breached. Run it locally when you touch measured code. CI runs it in the
+`test` job, on one runner, with lint, typecheck and the build.
 
 Workflow YAML and test-runner configuration are configuration, not behavior.
 Do not create standalone test files, or add assertions to existing tests, that
@@ -168,9 +167,9 @@ Verticopolis has **two test tiers**:
     **The suites on the WASM engine.** `npm run test:wasm` runs the suites
     that start the Rust engine themselves (the save suites, the card-text
     golden, perf comparison) with the
-    engine package required. CI runs them in the four `test` shards with
-    every other suite: `npm ci` installs the engine package there, and a
-    step fails the shard when it is missing, so the engine suites never
+    engine package required. CI runs them in the `test` job with every
+    other suite: `npm ci` installs the engine package there, and a step
+    fails the job when it is missing, so the engine suites never
     skip quietly. The Rust
     workflow uses its own `on.push.paths` list to select PR engine jobs, so
     there is no second independent list or YAML snapshot test.
@@ -197,7 +196,7 @@ Verticopolis has **two test tiers**:
   `engineStatusRows`, `visual`, `perf`, `overviewMapPerf`) and runs with one worker, as
   the `e2e-serial` job; `chromium` holds the general browser regression suite,
   including `e2e/engineBoot.spec.ts` (boot, failures and offline start), and CI
-  runs it as the `e2e-general` job, in eight shards on eight runners. The spec
+  runs it as the `e2e-general` job, in seven shards on seven runners. The spec
   files are split by measured time (`scripts/e2e-shards.ts`, with the seconds
   in `src/tests/ci/e2eShardSeconds.json`); a new spec counts six seconds a test
   until the table is refreshed with `node scripts/e2e-shards.ts measure` over
@@ -387,7 +386,7 @@ Also excluded are non-product tooling entry points that are build/dev plumbing,
 not game logic: the gallery/preview pages (`src/gallery.ts`,
 `src/preview.ts`), the PWA bootstrap (`src/pwa.ts`), the harnesses' tower
 (`src/game/toolingTower.ts` and `toolingSim.ts`, which drive the Rust engine
-package; their tests run in the `test` shards,
+package; their tests run in the `test` job,
 and the e2e specs and the screenshot gallery drive them),
 plus the usual non-code (`*.d.ts`, `*.config.*`), fixtures (`*.fixture.ts`)
 and the tests themselves.
@@ -559,7 +558,7 @@ Rules for the release PR:
 - **Screenshots never change on a release branch.** Drift that shows up only
   there is a bug to fix on `main`, never something to approve on the release.
 
-CI's "Versions and change notes" step in the lint and build job (`npm run
+CI's "Versions and change notes" step in the `test` job (`npm run
 version:check` locally, after committing) holds both sides to this: a feature
 PR keeps every version line and changelog heading as `main` has them, keeps
 `main`'s pending notes and adds a note when it changes a deployed path. A
