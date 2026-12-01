@@ -622,10 +622,12 @@ preview build for three kinds of branch:
 - A `preview/` branch, always. `.github/workflows/preview-deploy.yml` makes
   them. To get a preview of a pull request, add the **preview** label: the
   workflow points `preview/pr-<number>` at the pull request's head, and moves
-  it on every later push while the label stays. Vercel's link shows as the
-  "Vercel" status in the pull request's checks, and the address stays
+  it on every later push while the label stays (with an empty commit on top,
+  since Vercel skips a commit it has already seen). The link shows as the
+  "Preview" status in the pull request's checks, and the address stays
   `https://verticopolis-git-preview-pr-<number>-maniator.vercel.app` (behind
-  Vercel's login). Remove the label, or close the pull request, to stop the
+  Vercel's login). A pull request opened before 2026-12-01 needs one push
+  before the label works. Remove the label, or close the pull request, to stop the
   builds and delete the branch. For a branch with no pull request, run
   **Preview deploy** from the Actions tab with the branch name; it builds that
   branch's tip once, at `preview/branch-<branch, with "/" as "-">` (delete
