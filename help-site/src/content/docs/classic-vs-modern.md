@@ -1,11 +1,11 @@
 ---
 title: Classic and Modern
-description: The two ways to play Verticopolis. Classic is the 1994 game as it was; Modern keeps it and adds what the original couldn't do. Every difference, side by side.
+description: The two ways to play Verticopolis. Classic plays by the 1994 game's rules; Modern keeps them and adds what the original couldn't do. Every difference, side by side.
 ---
 
 Every tower runs one of two sets of rules. You choose when you found the tower, and it keeps them for life. Want to try the other? Start a new tower; your old one stays in its save.
 
-**Classic** is SimTower as it was in 1994: the same rooms, the same prices, the same quirks, and the famously quick office money. Pick it if you know the original and want it back.
+**Classic** plays by SimTower's 1994 rules: the same rooms, the same prices, the same quirks, and the famously quick office money. The look is Verticopolis's own. Pick it if you know the original and want it back.
 
 **Modern** keeps everything Classic does and builds on it: new rooms, homes you rent, a gentler calendar, smarter elevator tools, and tenants whose moods have more shades. Pick it if you're new, or if you'd like something fresh from an old favorite.
 
@@ -98,4 +98,4 @@ The same tower under each set of rules. Modern's escalators climb through the of
 
 ## Keeping Classic honest
 
-Classic aims to match the 1994 game exactly. The few places it doesn't, on purpose or not yet, are on [Differences from the 1994 game](/help/differences/). If something else in a Classic tower behaves differently from the original, please [tell us](https://github.com/Verticopolis/web/issues/new/choose) so we can fix it. Ideas for Modern are welcome in [Discussions](https://github.com/Verticopolis/web/discussions).
+Classic follows the 1994 rules as closely as we can. The few places it doesn't, on purpose or not yet, are on [Differences from the 1994 game](/help/differences/). If something else in a Classic tower behaves differently from the original, please [tell us](https://github.com/Verticopolis/web/issues/new/choose) so we can fix it. Ideas for Modern are welcome in [Discussions](https://github.com/Verticopolis/web/discussions).

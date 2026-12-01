@@ -92,7 +92,7 @@ describe("the Classic and Modern summary", () => {
       if (phrase !== null)
         expect(summary, `the summary is missing the phrase for ${member}: "${phrase}"`).toContain(phrase);
     }
-    expect(summary).toContain("SimTower as it was in 1994");
+    expect(summary).toContain("plays by SimTower's 1994 rules");
   });
 
   it("stops before the site's pictures", () => {

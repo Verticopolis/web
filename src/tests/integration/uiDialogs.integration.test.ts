@@ -3132,7 +3132,7 @@ describe("Compare modal (showCompare) pauses the tower and restores speed", () =
     ui.showCompare();
     expect(dialog().open).toBe(true);
     expect(dialog().querySelector("h2")?.textContent).toContain("Classic vs Modern");
-    expect(dialog().textContent).toContain("SimTower as it was in 1994");
+    expect(dialog().textContent).toContain("plays by SimTower's 1994 rules");
   });
 
   it("pauses on open and restores the prior speed on Got it", () => {
