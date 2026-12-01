@@ -6,8 +6,8 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 /**
  * Every integration suite that needs the engine package must be on the
  * `test:wasm:host` list, so `npm run test:wasm` runs the whole engine subset
- * locally. CI's test shards run every suite with the package installed and
- * fail without it, so this list no longer decides what CI runs (it once did:
+ * locally. CI's `test` job runs every suite with the package installed and
+ * fails without it, so this list no longer decides what CI runs (it once did:
  * review of #2054 found the tall lobby suite skipped by every required job).
  * Vitest matches each list entry as a substring of a file's path.
  */

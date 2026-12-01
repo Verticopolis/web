@@ -65,9 +65,8 @@ npm run build       # production build must succeed
 
 `npm run test:coverage` (`vitest run --coverage`) is the **CI coverage gate**. It
 enforces the coverage floors described below and fails the build if any floor
-is breached. Run it locally when you touch measured code. CI splits the
-suites across four runners whose reports the `test` job merges before it
-applies the floors.
+is breached. Run it locally when you touch measured code. CI runs it in the
+`test` job, on one runner, with lint, typecheck and the build.
 
 Workflow YAML and test-runner configuration are configuration, not behavior.
 Do not create standalone test files, or add assertions to existing tests, that
