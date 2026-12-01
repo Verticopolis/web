@@ -51,7 +51,7 @@ export function newTowerTemplate(hasSave: boolean): ModalView {
              <input type="radio" name="nt-mode" value="classic" checked />
              <span class="nt-mode-body">
                <span class="nt-mode-name">Classic <span class="nt-badge">1994</span></span>
-               <span class="nt-mode-desc">The original game, pixel for pixel. Every condo houses a family of 3, and the 1994 economy runs untouched.</span>
+               <span class="nt-mode-desc">SimTower's rules, rule for rule. Every condo houses a family of 3, and the economy runs as it did in 1994.</span>
              </span>
            </label>
            <label class="nt-mode">

@@ -28,8 +28,8 @@ sprite is drawn in code.
 
 ## What's in it
 
-- **Two ways to play.** *Classic* is the 1994 game, rule for rule; *Modern*
-  keeps it and adds what the original couldn't do.
+- **Two ways to play.** *Classic* plays by SimTower's 1994 rules, rule for rule;
+  *Modern* keeps them and adds what the original couldn't do.
   ([Classic and Modern](https://help.verticopolis.com/classic-vs-modern/))
 - **Every room from the original**: offices, condos, hotels, shops and
   restaurants, the cinema and party hall, services, the metro and the Wedding

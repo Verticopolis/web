@@ -63,7 +63,7 @@ describe("newTowerTemplate structure and defaults", () => {
     expect(details.closest(".nt-modern-only")).toBeNull();
     expect(details.querySelector("summary")?.textContent?.trim()).toBe("Classic vs Modern: the full comparison");
     // A signature phrase from the shared body is present.
-    expect(details.textContent).toContain("SimTower as it was in 1994");
+    expect(details.textContent).toContain("plays by SimTower's 1994 rules");
     expect(details.textContent).toContain("Households of two to five");
   });
 
