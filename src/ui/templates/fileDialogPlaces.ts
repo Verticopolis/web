@@ -29,6 +29,9 @@ export interface PlacesView {
   readonly linked: LinkedView | null;
   /** This browser can link a folder. */
   readonly canLink: boolean;
+  /** This build offers folders at all; the desktop build doesn't, and the
+   *  menu then says nothing of linking one. */
+  readonly folders: boolean;
   /** "computer" on a desktop, "device" on a phone or tablet. */
   readonly where: "computer" | "device";
   readonly lookOpen: boolean;
@@ -52,6 +55,29 @@ function placeLabel(v: PlacesView, place: FilePlace): TemplateResult {
     : html`${folderIcon()}<span class="fd-look-name">My Towers</span><span class="fd-look-sub">in this browser</span>`;
 }
 
+/** The menu's linking items under a separator: link (or link another),
+ *  the Auto-save copy and unlink, or a quiet line where this browser can't
+ *  link a folder. */
+function linkItems(
+  v: PlacesView,
+  h: PlacesHandlers,
+  item: (label: TemplateResult, run: () => void, cls?: Record<string, boolean>, enabled?: boolean) => TemplateResult,
+): TemplateResult {
+  return html`<div class="fd-look-sep" role="separator"></div>
+          ${
+            v.canLink
+              ? html`${item(html`${linkFolderIcon()}<span>${v.linked ? "Link a different folder…" : `Link a folder on this ${v.where}…`}</span>`, h.link)}
+              ${v.linked ? mirrorItem(v.linked.mirror, v.busy, h.toggleMirror) : nothing}
+              ${v.linked ? item(html`<span class="fd-icon-pad"></span><span>Unlink "${v.linked.name}"</span><span class="fd-look-sub">its files stay</span>`, h.unlink) : nothing}`
+              : item(
+                  html`<span class="fd-icon-pad"></span><span>This browser can't link a folder</span>`,
+                  () => {},
+                  { quiet: true },
+                  false,
+                )
+          }`;
+}
+
 export function placesTemplate(v: PlacesView, h: PlacesHandlers): TemplateResult {
   const opening = v.mode === "open";
   const item = (label: TemplateResult, run: () => void, cls: Record<string, boolean> = {}, enabled = true) =>
@@ -72,19 +98,7 @@ export function placesTemplate(v: PlacesView, h: PlacesHandlers): TemplateResult
         ? html`<div class="fd-look-pop well" role="menu" aria-label=${opening ? "Look in" : "Save in"} @keydown=${h.lookKey}>
           ${item(placeLabel(v, "local"), () => h.choose("local"), { selected: v.place === "local" })}
           ${v.linked ? item(placeLabel(v, "linked"), () => h.choose("linked"), { selected: v.place === "linked" }) : nothing}
-          <div class="fd-look-sep" role="separator"></div>
-          ${
-            v.canLink
-              ? html`${item(html`${linkFolderIcon()}<span>${v.linked ? "Link a different folder…" : `Link a folder on this ${v.where}…`}</span>`, h.link)}
-              ${v.linked ? mirrorItem(v.linked.mirror, v.busy, h.toggleMirror) : nothing}
-              ${v.linked ? item(html`<span class="fd-icon-pad"></span><span>Unlink "${v.linked.name}"</span><span class="fd-look-sub">its files stay</span>`, h.unlink) : nothing}`
-              : item(
-                  html`<span class="fd-icon-pad"></span><span>This browser can't link a folder</span>`,
-                  () => {},
-                  { quiet: true },
-                  false,
-                )
-          }
+          ${v.folders ? linkItems(v, h, item) : nothing}
         </div>`
         : nothing
     }

@@ -34,6 +34,7 @@ const view = (over: Partial<FileDialogView> = {}): FileDialogView => ({
   place: "local",
   linked: null,
   canLink: false,
+  folders: true,
   canPickFolder: false,
   canVersions: false,
   where: "computer",
@@ -106,5 +107,20 @@ describe("the Open and Save As windows' text", () => {
     expect(el.querySelector(".fd-col-modified")!.textContent).toBe("Modified");
     expect(el.querySelector(".fd-primary")!.textContent).toBe("Save");
     expect(el.querySelector(".fd-where")!.textContent).toContain("Save in:");
+  });
+});
+
+describe("the Look in menu in a build without folders", () => {
+  it("says nothing of linking a folder", () => {
+    const el = draw(view({ lookOpen: true, folders: false }));
+    const menu = el.querySelector(".fd-look-pop")!;
+    expect(menu.textContent).toContain("My Towers");
+    expect(menu.textContent).not.toMatch(/folder/i);
+    expect(menu.querySelector(".fd-look-sep")).toBeNull();
+  });
+
+  it("keeps the quiet line where the build offers folders but the browser can't link one", () => {
+    const el = draw(view({ lookOpen: true, folders: true }));
+    expect(el.querySelector(".fd-look-pop")!.textContent).toContain("This browser can't link a folder");
   });
 });

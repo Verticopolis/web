@@ -6,6 +6,7 @@ import {
   type TowerFileEntry,
   type TowerFileKind,
 } from "./fileSpace";
+import { DESKTOP_BUILD } from "../deployTarget";
 
 /**
  * A folder on the player's own computer, linked to the Open and Save As
@@ -93,9 +94,18 @@ function changed(): void {
   for (const l of [...listeners]) l();
 }
 
+/** Whether this build offers folders at all. The desktop build keeps every
+ *  tower in its own storage, so its windows say nothing of a folder (owner,
+ *  2026-12-02). */
+export function foldersOffered(): boolean {
+  return !DESKTOP_BUILD;
+}
+
 /** Whether this browser can link a folder: a Chromium browser, on a secure
- *  page, in the top window (pickers are refused in a frame). */
+ *  page, in the top window (pickers are refused in a frame), in a build that
+ *  offers folders. */
 export function canLinkFolder(win: Window = window): boolean {
+  if (!foldersOffered()) return false;
   try {
     return (
       typeof (win as PickerWindow).showDirectoryPicker === "function" && win.isSecureContext && win.top === win.self

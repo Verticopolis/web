@@ -17,6 +17,11 @@ Where it is missing, the Open window offers **From a folder…** instead: an
 `<input webkitdirectory>` that copies the picked folder's towers into My
 Towers once (Safari 11.1+, Firefox 50+, iOS 18.4+).
 
+The desktop build (`src/build/desktopBuild.ts`) offers neither: its towers
+stay in the game's own storage, so `foldersOffered()` is false there, the
+Look in menu says nothing of a folder, and Open has no From a folder…
+(owner, 2026-12-02).
+
 ## How it behaves
 
 - My Towers stays the default. The linked
