@@ -33,3 +33,18 @@ describe("folders in the desktop build", () => {
     expect(canLinkFolder(chromium())).toBe(true);
   });
 });
+
+describe("a folder linked before the desktop build hid folders", () => {
+  it("is no folder at all there, so its tower is kept in My Towers", async () => {
+    const { linkedFolder } = await import("./linkedFolder");
+    localStorage.setItem("verticopolis-linked-folder", "Towers");
+    localStorage.setItem("verticopolis-linked-folder-link", "link-1");
+    deploy.desktop = true;
+    expect(linkedFolder.state()).toBeNull();
+    expect(linkedFolder.linkId()).toBeNull();
+    deploy.desktop = false;
+    expect(linkedFolder.state()).toEqual({ name: "Towers", access: "prompt" });
+    expect(linkedFolder.linkId()).toBe("link-1");
+    localStorage.clear();
+  });
+});

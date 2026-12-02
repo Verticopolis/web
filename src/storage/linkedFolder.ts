@@ -268,6 +268,8 @@ export const linkedFolder = {
   /** The linked folder, or null. One not read back yet this visit shows as
    *  waiting for the player's OK. */
   state(): LinkedFolderState | null {
+    // A build without folders has none, even one linked before it hid them.
+    if (!foldersOffered()) return null;
     if (linked) return { name: linked.handle.name, access: linked.access };
     const mark = readMark();
     return mark ? { name: mark, access: "prompt" } : null;
@@ -276,6 +278,9 @@ export const linkedFolder = {
   /** The current link's id, or null with nothing linked. A folder linked
    *  before links had ids gets one the first time it is asked. */
   linkId(): string | null {
+    // So a tower remembered from a folder linked before the build hid them
+    // is taken as a My Towers tower: it gets a file there and saves to it.
+    if (!foldersOffered()) return null;
     if (!linked && !readMark()) return null;
     return linkIdNow ?? storedLinkId();
   },
