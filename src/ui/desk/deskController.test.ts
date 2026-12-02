@@ -10,6 +10,7 @@ import { DESK_MINIMIZED_CLASS } from "@verticopolis/components/windows/desk/desk
 import { DESK_ANY_SCREEN_MQ, DESK_MQ } from "@verticopolis/components/windows/desk/deskScreen";
 import { DESK_CLASS, DESK_KEY, DeskController, deskActive, wireDesk } from "./deskController";
 import { deskManual } from "./deskHelpWindow";
+import { askShellExit, resetShellExit, SHELL_EXIT_ITEM, SHELL_EXIT_PATH } from "./shellExit";
 
 /** The page the desk works on: the game's own elements, in their usual places. */
 const PAGE = html`
@@ -75,6 +76,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  resetShellExit();
 });
 
 describe("DeskController", () => {
@@ -335,6 +337,26 @@ describe("DeskController", () => {
     const entries = doc.querySelectorAll(".desk-start-menu .mb-item, .desk-start-menu .mb-sep");
     const lines = [...entries].map((el) => (el.matches(".mb-sep") ? "-" : el.textContent?.trim()));
     expect(lines).toEqual(["New…", "Open…", "-", "Control Panel…"]);
+  });
+
+  it("adds Exit at the foot of the Start menu only once a desktop shell offers it, and a pick asks the shell", async () => {
+    const shell = vi.fn(async (_path: string, _init?: RequestInit) => ({ status: 204, ok: true }));
+    vi.stubGlobal("fetch", shell);
+    new DeskController(doc).start();
+    const lines = () =>
+      [...doc.querySelectorAll(".desk-start-menu .mb-item, .desk-start-menu .mb-sep")].map((el) =>
+        el.matches(".mb-sep") ? "-" : el.textContent?.trim(),
+      );
+    const start = doc.querySelector<HTMLElement>(".desk-start")!;
+    start.click();
+    expect(lines()).toEqual(["New…", "Open…", "-", "Control Panel…"]);
+    start.click();
+    await askShellExit(shell, true);
+    start.click();
+    expect(lines()).toEqual(["New…", "Open…", "-", "Control Panel…", "-", "Exit"]);
+    doc.querySelector<HTMLElement>(`.desk-start-menu [data-item="${SHELL_EXIT_ITEM}"]`)!.click();
+    expect(trackAppAction).toHaveBeenCalledWith("desk_start", SHELL_EXIT_ITEM);
+    await vi.waitFor(() => expect(shell).toHaveBeenLastCalledWith(SHELL_EXIT_PATH, { method: "POST" }));
   });
 
   it("leaves Screen Saver and Appearance to the Control Panel while it is up, and Options opens it", () => {

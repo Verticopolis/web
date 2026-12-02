@@ -54,7 +54,9 @@ tests.
   canvas never re-sizes while it waits on the taskbar.
 - A resize draws a dotted outline and sets the size once on release.
 - The taskbar has the Start button (New, Open, Control Panel; the same
-  on the title screen, and closing a tower belongs to its window, #2600), one button
+  on the title screen, and closing a tower belongs to its window, #2600; in
+  the desktop build, Exit under a line when the shell around the game offers
+  it, below), one button
   per open window (press to bring it up, press the front one to minimize it)
   and the tray (the monitor that opens the Control Panel, sound, clock).
   The Control Panel's Sounds icon reads Sounds: On or Off, and the tray's
@@ -84,7 +86,7 @@ tests.
   `_min` or `_restore` (`title` on the title screen); `desk_start_open` is the
   Start button opening its menu (`title` or `tower`) and `desk_start` a
   pick on it, detail the game menu item it ran (`btn-new`, `mb-import`,
-  `desk-control-panel`; up to 4.16 also `mb-close`, and before #2600
+  `desk-control-panel`, and `desk-shell-exit` in the desktop build; up to 4.16 also `mb-close`, and before #2600
   `btn-help`, `mb-screensaver`, `btn-settings` and `btn-about`); `desk_tray` is the tray's `display` or `sound`;
   `desk_win_menu_open` is a window menu opening from the `taskbar` or a
   `title_bar`, and `desk_win_menu` its pick, `<window>_<command>`;
@@ -92,6 +94,18 @@ tests.
   `sounds` or `settings`. The Window menu's picks are `menu_pick` events with `menu`
   `window` and `window_*` item codes. The title screen's own buttons are
   `title_pick` (`src/game/titlePicks.ts`).
+
+## Exit, for a desktop shell
+
+In the desktop build only, the game asks its own host once as it starts
+whether the shell around it has a screen of its own to go back to
+(`src/ui/desk/shellExit.ts`): a GET of `/api/exit` answered 204 means yes,
+and any other answer, or a failed request, means no. When it does, the Start
+menu ends with a line and **Exit**, over the title screen and a tower alike;
+picking it POSTs to the same path, and the shell closes the game the ordinary
+way, so the page's save on hiding runs first. The web build never asks, so
+its Start menu is unchanged; a shell that does not answer the path (it gets a
+404) shows no Exit either.
 
 ## Touchscreens and the pocket desk
 

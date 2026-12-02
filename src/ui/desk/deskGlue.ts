@@ -6,6 +6,7 @@ import type {
 import type { StartItem } from "@verticopolis/components/windows/desk/deskTaskbar";
 import { trackAppAction } from "../../analyticsActions";
 import { trackDeskClose } from "./deskAnalytics";
+import { leaveForShell, SHELL_EXIT_ITEM, shellExitOffered } from "./shellExit";
 
 /**
  * What the game puts on the 1994 desk the components package draws: the
@@ -22,17 +23,37 @@ export const CONTROL_PANEL_ITEM = "desk-control-panel";
  *  does exactly what its menu twin does. A null is a separator. It holds no
  *  command another menu holds: the manual and About live in Help, Settings
  *  in Options, the screen saver in the Control Panel, and closing the tower
- *  belongs to its window (#2600). */
+ *  belongs to its window (#2600). Exit, last, shows only when a desktop
+ *  shell offers it (shellExit.ts), and its separator goes with it. */
 const START_ITEMS: readonly (StartItem | null)[] = [
   { id: "btn-new", label: "New…" },
   { id: "mb-import", label: "Open…" },
   null,
   { id: CONTROL_PANEL_ITEM, label: "Control Panel…" },
+  null,
+  { id: SHELL_EXIT_ITEM, label: "Exit" },
 ];
 
 /** The menu's items, the same over the title screen and a tower. */
 export function startItems(): (StartItem | null)[] {
   return [...START_ITEMS];
+}
+
+/** Whether the Start menu shows `id` now: the Control Panel always, Exit
+ *  when the shell offers it, and the rest while their menu twin shows. */
+export function startItemShown(doc: Document, id: string): boolean {
+  if (id === CONTROL_PANEL_ITEM) return true;
+  if (id === SHELL_EXIT_ITEM) return shellExitOffered();
+  return doc.getElementById(id)?.hidden !== true;
+}
+
+/** Runs a Start menu pick and counts it: the Control Panel opens with
+ *  `openControl`, Exit asks the shell, and the rest click their menu twin. */
+export function runStartItem(doc: Document, id: string, openControl: () => void): void {
+  trackAppAction("desk_start", id);
+  if (id === CONTROL_PANEL_ITEM) openControl();
+  else if (id === SHELL_EXIT_ITEM) void leaveForShell();
+  else doc.getElementById(id)?.click();
 }
 
 /** The game menu item each Control Panel icon runs: Display opens the Screen
