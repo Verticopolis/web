@@ -1,5 +1,4 @@
 import { openFileSpace, wireTowerDrop } from "./fileSpaceCommands";
-import { wireHandedTower } from "./handedTower";
 import type { GameApp } from "../main";
 import { BuildActions } from "./buildActions";
 import { EditorActions } from "./editorActions";
@@ -451,7 +450,6 @@ export function runBootFlow(app: GameApp, savedAtBoot?: number): void {
   // end the startup screen: the sunrise finishes and the cover fades, to the
   // title sky on the splash path or to the running tower on a resume.
   finishBootCover();
-  wireHandedTower(app); // the desktop build opens a tower its app handed it, over that screen
 
   // The welcome fireworks, each boot until the player closes them, never over an unreadable save.
   maybeLaunchFireworks(app.ui, () => reducedMotionActive(app.prefs, app.reduceMq.matches), app.saveWasCorrupt);
