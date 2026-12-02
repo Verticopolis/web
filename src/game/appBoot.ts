@@ -50,6 +50,7 @@ import { APP_VERSION } from "../appVersion";
 import { touchOverviewMap, wireOverviewMap } from "./overviewMapWiring";
 import { wireMovableWindows } from "./movableWindows";
 import { wireDesk } from "../ui/desk/deskController";
+import { askShellExit } from "../ui/desk/shellExit";
 import { wireTitlePicks } from "./titlePicks";
 import { wireTrafficJump } from "./trafficHud";
 import { refuseAppPlacementWhilePaused } from "./pausedBuild";
@@ -300,6 +301,7 @@ export function runBootFlow(app: GameApp, savedAtBoot?: number): void {
   wireMovableWindows(app);
   wireMenus(app); // the menu bar, its Tower Info and Bulletin windows, the status bar
   wireDesk(); // on a computer, every part of the game in its own window (option C)
+  void askShellExit(); // the desktop build asks its shell whether the Start menu offers Exit
   wireTitlePicks(); // each title-screen button press, as app_action title_pick
   wireTrafficJump(app); // a tap on the Traffic readout goes to the floor it names
   // My Towers and the one-time copy of the save slots; then the loaded tower's

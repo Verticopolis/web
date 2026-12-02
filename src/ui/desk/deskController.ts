@@ -1,6 +1,6 @@
 import { html } from "lit-html";
 import { renderDetached } from "@verticopolis/components/windows/detached";
-import { trackAppAction, trackAppActionOnce } from "../../analyticsActions";
+import { trackAppActionOnce } from "../../analyticsActions";
 import { browserStorage } from "@verticopolis/components/windows/overviewMapPrefs";
 import {
   PALETTE_COLLAPSE_BUTTON_ID,
@@ -44,9 +44,10 @@ import {
 } from "./deskAnalytics";
 import {
   CONTROL_ITEM,
-  CONTROL_PANEL_ITEM,
   controlPanelOptions,
+  runStartItem,
   startItems,
+  startItemShown,
   towerTitleText,
   towerName,
 } from "./deskGlue";
@@ -190,12 +191,8 @@ export class DeskController {
     const doc = this.doc;
     return {
       items: startItems(),
-      shown: (id) => id === CONTROL_PANEL_ITEM || doc.getElementById(id)?.hidden !== true,
-      start: (itemId) => {
-        trackAppAction("desk_start", itemId);
-        if (itemId === CONTROL_PANEL_ITEM) this.openControl();
-        else doc.getElementById(itemId)?.click();
-      },
+      shown: (id) => startItemShown(doc, id),
+      start: (itemId) => runStartItem(doc, itemId, () => this.openControl()),
       sound: () => doc.getElementById(CONTROL_ITEM.sounds)?.click(),
       opened: () => trackDeskStartOpen(screen),
       tray: trackDeskTray,
