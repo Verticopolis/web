@@ -17,7 +17,7 @@ import { showFileDialog, type FileNote } from "../ui/fileDialog";
 import type { FileRow } from "../ui/templates/fileDialog";
 import { decodeTowerText, isBinaryTowerFile, openImport, readPickedFile } from "../ui/uiImport";
 import { isDialogOpen, isEngineStopped, isSplashUp } from "./interactionState";
-import { linkedFolder } from "../storage/linkedFolder";
+import { foldersOffered, linkedFolder } from "../storage/linkedFolder";
 import { noteTowersFile } from "../storage/recentTowers";
 import { currentFileId, currentLinkedFile, setCurrentFile } from "./currentFile";
 import { linkedPlace, saveCurrentLinked } from "./linkedFolderCommands";
@@ -340,13 +340,17 @@ export async function saveFile(app: GameApp, name: string): Promise<string> {
 }
 
 /** The linked folder for both windows where the browser can link one, and
- *  From a folder… where it can't but can pick a folder's files. */
-function places(app: GameApp) {
+ *  From a folder… where it can't but can pick a folder's files. A build that
+ *  offers no folders (the desktop build) gets neither. */
+export function places(app: GameApp) {
   const linked = linkedPlace(app);
   return {
     linked,
     canPickFolder:
-      !linked && typeof HTMLInputElement !== "undefined" && "webkitdirectory" in HTMLInputElement.prototype,
+      foldersOffered() &&
+      !linked &&
+      typeof HTMLInputElement !== "undefined" &&
+      "webkitdirectory" in HTMLInputElement.prototype,
   };
 }
 

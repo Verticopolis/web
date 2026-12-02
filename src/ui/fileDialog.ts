@@ -1,6 +1,7 @@
 import { html } from "lit-html";
 import type { UI } from "./UI";
 import { cleanFileName, freeName, type TowerFileEntry } from "../storage/fileSpace";
+import { foldersOffered } from "../storage/linkedFolder";
 import type { FilePlace } from "./templates/fileDialogPlaces";
 import { rowPress } from "./fileDialogPress";
 import {
@@ -177,6 +178,7 @@ export function showFileDialog(
       place: here ? ("linked" as const) : ("local" as const),
       linked: folder ? { name: folder.name, allowed: folder.access === "granted", mirror: linked!.mirror() } : null,
       canLink: !!linked?.canLink,
+      folders: foldersOffered(),
       canPickFolder: !!ctx.canPickFolder,
       where: whereWords(),
       lookOpen: state.look,

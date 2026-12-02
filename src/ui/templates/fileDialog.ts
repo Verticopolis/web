@@ -69,6 +69,8 @@ export interface FileDialogView {
   readonly linked: LinkedView | null;
   /** This browser can link a folder on the player's computer. */
   readonly canLink: boolean;
+  /** This build offers folders at all (the desktop build doesn't). */
+  readonly folders: boolean;
   /** This browser can't link one but can copy a picked folder's towers in. */
   readonly canPickFolder: boolean;
   readonly where: "computer" | "device";
