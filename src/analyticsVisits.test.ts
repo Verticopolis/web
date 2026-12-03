@@ -27,8 +27,12 @@ function fakeStore(initial: Record<string, string> = {}) {
   return { map, store };
 }
 
-function deps(device = fakeStore(), session = fakeStore(), sending = true) {
-  return { device, session, deps: { device: device.store, session: session.store, sending } satisfies VisitDeps };
+function deps(device = fakeStore(), session = fakeStore(), sending = true, objected = false) {
+  return {
+    device,
+    session,
+    deps: { device: device.store, session: session.store, sending, objected } satisfies VisitDeps,
+  };
 }
 
 describe("utcDay and utcWeek", () => {
@@ -192,12 +196,39 @@ describe("sessionFacts", () => {
         throw new Error("denied");
       },
     };
-    const d: VisitDeps = { device: throwing, session: undefined, sending: true };
+    const d: VisitDeps = { device: throwing, session: undefined, sending: true, objected: false };
     expect(sessionFacts(true, undefined, WED, d)).toEqual({
       returning: true,
       first_week: EARLIER_WEEK,
       new_day: true,
       new_week: true,
+    });
+  });
+
+  it("leaves the device record unread and unwritten, and sends no counter, where the browser objects", () => {
+    const kept = { first: "2026-11-23", day: "2026-12-01", week: "2026-11-30", made: "2026-11-23" };
+    const device = fakeStore({ [VISITS_KEY]: JSON.stringify(kept) });
+    const reads: string[] = [];
+    const watched: VisitStore = {
+      getItem: (k) => (reads.push(k), device.store.getItem(k)),
+      setItem: device.store.setItem,
+    };
+    const session = fakeStore();
+    const d: VisitDeps = { device: watched, session: session.store, sending: true, objected: true };
+    expect(sessionFacts(false, WED, WED, d)).toEqual({ returning: true });
+    expect(reads).toEqual([]);
+    expect(device.map.get(VISITS_KEY)).toBe(JSON.stringify(kept));
+    // A reload in the same tab keeps the answer, still with no counter.
+    expect(sessionFacts(false, undefined, WED + 60_000, d)).toEqual({ returning: true });
+  });
+
+  it("reads kept facts with no counter, and refuses kept facts with only part of one", () => {
+    const whole = fakeStore({ [SESSION_FACTS_KEY]: JSON.stringify({ returning: true }) });
+    expect(sessionFacts(false, undefined, WED, deps(fakeStore(), whole).deps)).toEqual({ returning: true });
+    const part = fakeStore({ [SESSION_FACTS_KEY]: JSON.stringify({ returning: true, new_day: false }) });
+    expect(sessionFacts(false, undefined, WED, deps(fakeStore(), part).deps)).toMatchObject({
+      returning: false,
+      first_week: "2026-11-30",
     });
   });
 

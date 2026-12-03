@@ -52,7 +52,11 @@ twice, private browsing counts every visit as a new device, and clearing site
 data starts a device over, so device counts run high and returns run low. The
 note on the device lasts 13 months from the day it was started, so a return
 curve reaches at most 13 months; a device still playing then starts a new note
-with `first_week: earlier` and reads as new for that day and week.
+with `first_week: earlier` and reads as new for that day and week. A browser
+that sends Global Privacy Control keeps no note and its sessions carry none of
+the three fields, so they drop out of device counts, which run a little low on
+that account. A tab left open across UTC midnight, or into Monday, counts only
+for the day and week its first boot fell in.
 
 ## Status values
 

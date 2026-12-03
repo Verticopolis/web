@@ -45,12 +45,17 @@ export interface VisitRecord {
   made: string;
 }
 
-/** What a session sends, fixed at its first boot. */
-export interface SessionFacts {
-  returning: boolean;
+/** The visit counter's three fields, all sent or none. */
+export interface CounterFacts {
   first_week: string;
   new_day: boolean;
   new_week: boolean;
+}
+
+/** What a session sends, fixed at its first boot. The counter's fields are
+ *  left out where the browser objects ({@link VisitDeps.objected}). */
+export interface SessionFacts extends Partial<CounterFacts> {
+  returning: boolean;
 }
 
 /** The storage this module reads and writes; the browser's in the game, a fake
@@ -122,7 +127,7 @@ export function visitFacts(
   record: VisitRecord | undefined,
   now: number,
   returning: boolean,
-): { facts: SessionFacts; next: VisitRecord } {
+): { facts: SessionFacts & CounterFacts; next: VisitRecord } {
   const day = utcDay(now);
   const week = utcWeek(now);
   const kept = record && !noteExpired(record.made, now) ? record : undefined;
@@ -139,9 +144,9 @@ function parseSessionFacts(raw: string | null | undefined): SessionFacts | undef
     const v = JSON.parse(raw) as Partial<SessionFacts> | null;
     if (!v || typeof v !== "object") return undefined;
     const { returning, first_week, new_day, new_week } = v;
-    if (typeof returning !== "boolean" || typeof new_day !== "boolean" || typeof new_week !== "boolean")
-      return undefined;
-    if (!isFirstWeek(first_week)) return undefined;
+    if (typeof returning !== "boolean") return undefined;
+    if (first_week === undefined && new_day === undefined && new_week === undefined) return { returning };
+    if (typeof new_day !== "boolean" || typeof new_week !== "boolean" || !isFirstWeek(first_week)) return undefined;
     return { returning, first_week, new_day, new_week };
   } catch {
     return undefined;
@@ -179,6 +184,22 @@ export interface VisitDeps {
   /** Whether events leave this page. Off (localhost, the e2e server), the
    *  device record is left alone so a local run never moves a real count. */
   sending: boolean;
+  /** Whether the browser objects to tracking (Global Privacy Control). Then
+   *  the device record is neither read nor written and the counter's fields are
+   *  not sent; the session still counts. */
+  objected: boolean;
+}
+
+/** Whether the browser sends Global Privacy Control. */
+export function globalPrivacyControl(): boolean {
+  try {
+    return (
+      typeof navigator !== "undefined" &&
+      (navigator as { globalPrivacyControl?: unknown }).globalPrivacyControl === true
+    );
+  } catch {
+    return false;
+  }
 }
 
 function liveDeps(): VisitDeps {
@@ -186,6 +207,7 @@ function liveDeps(): VisitDeps {
     device: browserStore("localStorage"),
     session: browserStore("sessionStorage"),
     sending: telemetryHostAllowed(),
+    objected: globalPrivacyControl(),
   };
 }
 
@@ -197,6 +219,8 @@ function liveDeps(): VisitDeps {
  * that first boot reads and moves the device's record. Storage that throws or
  * is missing falls back to this boot's facts, and with no device record every
  * boot reads as a new day and week (private browsing counts high, not low).
+ * A browser that sends Global Privacy Control keeps only `returning` for the
+ * tab, and the device's record is never touched.
  */
 export function sessionFacts(
   onboarded: boolean,
@@ -206,6 +230,11 @@ export function sessionFacts(
 ): SessionFacts {
   const kept = parseSessionFacts(safeGet(deps.session, SESSION_FACTS_KEY));
   if (kept) return kept;
+  if (deps.objected) {
+    const facts: SessionFacts = { returning: playedBefore(onboarded, savedAt) };
+    safeSet(deps.session, SESSION_FACTS_KEY, JSON.stringify(facts));
+    return facts;
+  }
   const record = parseVisitRecord(safeGet(deps.device, VISITS_KEY));
   const { facts, next } = visitFacts(record, now, playedBefore(onboarded, savedAt));
   if (deps.sending) safeSet(deps.device, VISITS_KEY, JSON.stringify(next));

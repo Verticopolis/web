@@ -44,7 +44,10 @@ under this posture, is in
   relay gets no id: the first-play week is shared by every device that first
   played that week (hundreds a week today), and with the other coarse labels
   (`platform`, `display`, `scheme`) it can narrow a small group of devices but
-  never names one or links two visits for certain.
+  never names one or links two visits for certain. A browser that sends
+  Global Privacy Control (`navigator.globalPrivacyControl`) is taken as an
+  objection: the game neither reads nor writes the note and sends none of the
+  three fields, and the session still counts.
 - **PostHog's own new and returning counts do not apply.** Because every tab is
   a new `distinct_id`, PostHog's "first seen", new users, lifecycle and
   retention read nearly every session as a new user (652 of 675 weekly "users"

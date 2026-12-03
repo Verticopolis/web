@@ -213,6 +213,23 @@ describe("runBootFlow analytics enrichment wiring (S4)", () => {
     setSpy.mockRestore();
   });
 
+  it("sends no visit counter and keeps no record where the browser sends Global Privacy Control", () => {
+    const setSpy = vi.spyOn(analyticsModule, "setCommonProps");
+    Object.defineProperty(navigator, "globalPrivacyControl", { value: true, configurable: true });
+    try {
+      runBootFlow(makeApp(), undefined);
+    } finally {
+      Reflect.deleteProperty(navigator, "globalPrivacyControl");
+    }
+
+    expect(localStorage.getItem(VISITS_KEY)).toBeNull();
+    const props = setSpy.mock.lastCall?.[0];
+    expect(props).toMatchObject({ returning: true });
+    expect(props).not.toHaveProperty("first_week");
+    expect(props).not.toHaveProperty("new_week");
+    setSpy.mockRestore();
+  });
+
   it("never blocks boot when an enrichment read throws (returning stays best-effort)", () => {
     // isOnboarded throwing must not abort boot: the compute is wrapped best-effort.
     vi.mocked(isOnboarded).mockImplementationOnce(() => {
