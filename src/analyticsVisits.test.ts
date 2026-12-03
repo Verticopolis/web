@@ -60,6 +60,17 @@ describe("parseVisitRecord", () => {
     expect(
       parseVisitRecord(JSON.stringify({ first: "2026-11-23", day: 5, week: "2026-11-30", made: "2026-11-23" })),
     ).toBeUndefined();
+    // Impossible days, and weeks that do not start on a Monday, are refused too.
+    const good = { first: "2026-11-23", day: "2026-12-01", week: "2026-11-30", made: "2026-11-23" };
+    for (const bad of [
+      { day: "2026-02-31" },
+      { day: "2026-99-99" },
+      { made: "2026-13-01" },
+      { week: "2026-12-01" },
+      { first: "2026-11-24" },
+    ]) {
+      expect(parseVisitRecord(JSON.stringify({ ...good, ...bad }))).toBeUndefined();
+    }
     // A record with no start day cannot expire, so it is not one we wrote.
     expect(
       parseVisitRecord(JSON.stringify({ first: "2026-11-23", day: "2026-12-01", week: "2026-11-30" })),
@@ -188,6 +199,12 @@ describe("sessionFacts", () => {
       new_day: true,
       new_week: true,
     });
+  });
+
+  it("ignores kept session facts whose first week is not a Monday", () => {
+    const forged = { returning: true, first_week: "2026-12-02", new_day: false, new_week: false };
+    const session = fakeStore({ [SESSION_FACTS_KEY]: JSON.stringify(forged) });
+    expect(sessionFacts(false, undefined, WED, deps(fakeStore(), session).deps).first_week).toBe("2026-11-30");
   });
 
   it("ignores kept session facts it did not write", () => {

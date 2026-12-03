@@ -374,24 +374,24 @@ export function runBootFlow(app: GameApp, savedAtBoot?: number): void {
   // or the player is probed. The rest are cookieless too, from what the device
   // holds (the onboarding flag, the tower's in-game age, the autosave's write
   // time, the visit counter in analyticsVisits.ts), with no id.
-  // Set BEFORE the boot event below so the very first event carries it. Each
-  // read is individually defensive, but the whole compute is wrapped so an
-  // enrichment hiccup can never throw past this point and abort boot, matching
-  // the never-block-boot posture the boot snapshot below relies on.
+  // Set BEFORE the boot event so the first event carries it, and wrapped so an
+  // enrichment hiccup can never abort boot (the boot snapshot's posture too).
   try {
-    // One platform read feeds both dimensions, so they cannot disagree.
+    // One read each of the platform, the checklist and the clock, so the fields agree.
     const platform = platformLabel();
+    const onboarded = isOnboarded();
+    const now = Date.now();
     setCommonProps(
       bootCommonProps({
         platform,
         distributionChannel: distributionChannelLabel(platform),
-        onboarded: isOnboarded(),
+        onboarded,
         tenureDay: app.reader ? clockOf(app.reader.header).day : undefined,
         savedAt: savedAtBoot,
         standalone: isStandalone(),
         scheme,
-        now: Date.now(),
-        session: sessionFacts(isOnboarded(), savedAtBoot, Date.now()),
+        now,
+        session: sessionFacts(onboarded, savedAtBoot, now),
       }),
     );
   } catch {

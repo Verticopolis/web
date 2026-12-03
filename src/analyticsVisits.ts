@@ -78,6 +78,23 @@ export function noteExpired(made: string, now: number): boolean {
   return now >= Date.UTC(year, target, Math.min(day, lastDay));
 }
 
+/** Whether `v` is a real UTC day as `YYYY-MM-DD` (so `2026-02-31` is not). */
+function isDay(v: unknown): v is string {
+  if (typeof v !== "string" || !DATE.test(v)) return false;
+  const at = Date.parse(`${v}T00:00:00Z`);
+  return Number.isFinite(at) && utcDay(at) === v;
+}
+
+/** Whether `v` is a real day that is a Monday, the start of a week. */
+function isMonday(v: unknown): v is string {
+  return isDay(v) && new Date(`${v}T00:00:00Z`).getUTCDay() === 1;
+}
+
+/** A first-play week as the game writes it: a Monday or {@link EARLIER_WEEK}. */
+function isFirstWeek(v: unknown): v is string {
+  return v === EARLIER_WEEK || isMonday(v);
+}
+
 /** A kept visit record, or undefined when it is missing or not one we wrote. */
 export function parseVisitRecord(raw: string | null | undefined): VisitRecord | undefined {
   if (typeof raw !== "string") return undefined;
@@ -85,10 +102,7 @@ export function parseVisitRecord(raw: string | null | undefined): VisitRecord | 
     const v = JSON.parse(raw) as Partial<VisitRecord> | null;
     if (!v || typeof v !== "object") return undefined;
     const { first, day, week, made } = v;
-    if (typeof first !== "string" || (first !== EARLIER_WEEK && !DATE.test(first))) return undefined;
-    if (typeof day !== "string" || !DATE.test(day)) return undefined;
-    if (typeof week !== "string" || !DATE.test(week)) return undefined;
-    if (typeof made !== "string" || !DATE.test(made)) return undefined;
+    if (!isFirstWeek(first) || !isDay(day) || !isMonday(week) || !isDay(made)) return undefined;
     return { first, day, week, made };
   } catch {
     return undefined;
@@ -127,7 +141,7 @@ function parseSessionFacts(raw: string | null | undefined): SessionFacts | undef
     const { returning, first_week, new_day, new_week } = v;
     if (typeof returning !== "boolean" || typeof new_day !== "boolean" || typeof new_week !== "boolean")
       return undefined;
-    if (typeof first_week !== "string" || (first_week !== EARLIER_WEEK && !DATE.test(first_week))) return undefined;
+    if (!isFirstWeek(first_week)) return undefined;
     return { returning, first_week, new_day, new_week };
   } catch {
     return undefined;
