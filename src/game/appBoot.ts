@@ -21,7 +21,7 @@ import { gameplaySession, setCommonProps } from "../analytics";
 import { reportCrashException } from "../analyticsErrors";
 import { bindEngineBridge, flushBeforeTowerSwap } from "../analyticsEngineBridge";
 import { clockOf } from "../engineHost/headerClock";
-import { bootCommonProps, distributionChannelLabel, platformLabel } from "../analyticsEnrichment";
+import { bootCommonProps, distributionChannelLabel, platformLabel, sessionReturning } from "../analyticsEnrichment";
 import { isStandalone } from "../pwaInstall";
 import { wireMenus } from "./menuWiring";
 import { wireScreenSaver } from "./screenSaverWiring";
@@ -373,8 +373,7 @@ export function runBootFlow(app: GameApp, savedAtBoot?: number): void {
   // the device, the browser, or the player is probed. The remaining buckets are
   // cookieless too, derived from state the device already holds (the onboarding
   // flag, the loaded tower's in-game age, and the autosave's write time), with
-  // no id and no new storage.
-  //
+  // no id; the session's returning answer is kept in the tab's sessionStorage.
   // Set BEFORE the boot event below so the very first event carries it. Each
   // read is individually defensive, but the whole compute is wrapped so an
   // enrichment hiccup can never throw past this point and abort boot, matching
@@ -392,6 +391,7 @@ export function runBootFlow(app: GameApp, savedAtBoot?: number): void {
         standalone: isStandalone(),
         scheme,
         now: Date.now(),
+        keptReturning: sessionReturning(isOnboarded(), savedAtBoot),
       }),
     );
   } catch {

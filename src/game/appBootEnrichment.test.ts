@@ -168,6 +168,28 @@ describe("runBootFlow analytics enrichment wiring (S4)", () => {
     setSpy.mockRestore();
   });
 
+  it("keeps a session's first returning answer across a reload, and counts a saved tower as returning", () => {
+    const setSpy = vi.spyOn(analyticsModule, "setCommonProps");
+    vi.mocked(isOnboarded).mockReturnValue(false);
+    const returningOfLastCall = () => setSpy.mock.lastCall?.[0].returning;
+
+    // A new player's first boot: no checklist, no save.
+    runBootFlow(makeApp(), undefined);
+    expect(returningOfLastCall()).toBe(false);
+
+    // The same tab reloads after an autosave: the session started new and stays new.
+    runBootFlow(makeApp(), Date.now());
+    expect(returningOfLastCall()).toBe(false);
+
+    // A new tab on a device with a saved tower, checklist never finished: returning.
+    sessionStorage.clear();
+    runBootFlow(makeApp(), Date.now());
+    expect(returningOfLastCall()).toBe(true);
+
+    vi.mocked(isOnboarded).mockReturnValue(true);
+    setSpy.mockRestore();
+  });
+
   it("never blocks boot when an enrichment read throws (returning stays best-effort)", () => {
     // isOnboarded throwing must not abort boot: the compute is wrapped best-effort.
     vi.mocked(isOnboarded).mockImplementationOnce(() => {

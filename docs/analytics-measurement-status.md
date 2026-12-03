@@ -32,6 +32,15 @@ separately approves an identity strategy:
 event. They describe the tower on that device, not a person, so they are not a
 retention measure and must not be reported as one.
 
+PostHog's built-in new-user readings ("first seen", new versus returning users,
+lifecycle, retention) count `distinct_id`s, and each tab is a new one, so they
+report almost every session as a new user. Do not quote them. The share of
+sessions from a device that played before is read from `returning` on each
+session's first `boot` row in production; it counts sessions, not people. Up to
+4.17.7 `returning` read the first-run checklist alone and undercounted it: in
+the weeks of 2026-11-15 to 2026-11-29 about 31% of sessions read returning that
+way, and about 43% once a saved tower counts too.
+
 ## Status values
 
 | Status | Meaning |
