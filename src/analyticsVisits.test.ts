@@ -23,12 +23,17 @@ function fakeStore(initial: Record<string, string> = {}) {
   const store: VisitStore = {
     getItem: (k) => map.get(k) ?? null,
     setItem: (k, v) => void map.set(k, v),
+    removeItem: (k) => void map.delete(k),
   };
   return { map, store };
 }
 
-function deps(device = fakeStore(), session = fakeStore(), sending = true) {
-  return { device, session, deps: { device: device.store, session: session.store, sending } satisfies VisitDeps };
+function deps(device = fakeStore(), session = fakeStore(), sending = true, objected = false) {
+  return {
+    device,
+    session,
+    deps: { device: device.store, session: session.store, sending, objected } satisfies VisitDeps,
+  };
 }
 
 describe("utcDay and utcWeek", () => {
@@ -191,13 +196,54 @@ describe("sessionFacts", () => {
       setItem: () => {
         throw new Error("denied");
       },
+      removeItem: () => {
+        throw new Error("denied");
+      },
     };
-    const d: VisitDeps = { device: throwing, session: undefined, sending: true };
+    const d: VisitDeps = { device: throwing, session: undefined, sending: true, objected: false };
     expect(sessionFacts(true, undefined, WED, d)).toEqual({
       returning: true,
       first_week: EARLIER_WEEK,
       new_day: true,
       new_week: true,
+    });
+  });
+
+  it("removes the device record unread, and sends no counter, where the browser objects", () => {
+    const kept = { first: "2026-11-23", day: "2026-12-01", week: "2026-11-30", made: "2026-11-23" };
+    const device = fakeStore({ [VISITS_KEY]: JSON.stringify(kept) });
+    const reads: string[] = [];
+    const watched: VisitStore = {
+      getItem: (k) => (reads.push(k), device.store.getItem(k)),
+      setItem: device.store.setItem,
+      removeItem: device.store.removeItem,
+    };
+    const session = fakeStore();
+    const d: VisitDeps = { device: watched, session: session.store, sending: true, objected: true };
+    expect(sessionFacts(false, WED, WED, d)).toEqual({ returning: true });
+    expect(reads).toEqual([]);
+    expect(device.map.has(VISITS_KEY)).toBe(false);
+    // A reload in the same tab keeps the answer, still with no counter.
+    expect(sessionFacts(false, undefined, WED + 60_000, d)).toEqual({ returning: true });
+  });
+
+  it("drops counter facts kept from before the browser objected, keeping returning", () => {
+    const before = { returning: true, first_week: "2026-11-23", new_day: true, new_week: false };
+    const session = fakeStore({ [SESSION_FACTS_KEY]: JSON.stringify(before) });
+    const device = fakeStore();
+    const d = deps(device, session, true, true).deps;
+    expect(sessionFacts(false, undefined, WED, d)).toEqual({ returning: true });
+    expect(session.map.get(SESSION_FACTS_KEY)).toBe(JSON.stringify({ returning: true }));
+    expect(device.map.has(VISITS_KEY)).toBe(false);
+  });
+
+  it("reads kept facts with no counter, and refuses kept facts with only part of one", () => {
+    const whole = fakeStore({ [SESSION_FACTS_KEY]: JSON.stringify({ returning: true }) });
+    expect(sessionFacts(false, undefined, WED, deps(fakeStore(), whole).deps)).toEqual({ returning: true });
+    const part = fakeStore({ [SESSION_FACTS_KEY]: JSON.stringify({ returning: true, new_day: false }) });
+    expect(sessionFacts(false, undefined, WED, deps(fakeStore(), part).deps)).toMatchObject({
+      returning: false,
+      first_week: "2026-11-30",
     });
   });
 

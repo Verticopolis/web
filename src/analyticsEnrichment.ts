@@ -147,9 +147,9 @@ export function playedBefore(onboarded: boolean, savedAt: number | undefined): b
  * `now` the boot clock) and passes them in, so the field mapping and the recency
  * delta are unit-testable without the boot harness. The boot flow also passes
  * the session's kept facts (`session`, from `sessionFacts` in
- * `analyticsVisits.ts`): `returning` and the visit counter's three fields.
- * Without them, `returning` is {@link playedBefore} on the onboarding flag and
- * the save time, and the counter's fields are left out.
+ * `analyticsVisits.ts`): `returning` and, unless the browser objects, the visit
+ * counter's three fields. Without them, `returning` is {@link playedBefore} on
+ * the onboarding flag and the save time, and the counter's fields are left out.
  *
  * The two dimensions ride together because they answer two halves of one
  * question and are useless apart: a `desktop` platform with no channel cannot
@@ -196,7 +196,7 @@ export function bootCommonProps(input: {
     // `high_contrast`), so any event splits by look. Updated in place when the
     // Appearance dialog changes it (`game/appearanceWiring.ts`).
     scheme: input.scheme,
-    ...(input.session && {
+    ...(input.session?.first_week !== undefined && {
       first_week: input.session.first_week,
       new_day: input.session.new_day,
       new_week: input.session.new_week,

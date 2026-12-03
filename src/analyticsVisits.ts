@@ -45,17 +45,22 @@ export interface VisitRecord {
   made: string;
 }
 
-/** What a session sends, fixed at its first boot. */
-export interface SessionFacts {
-  returning: boolean;
+/** The visit counter's three fields, all sent or none. */
+export interface CounterFacts {
   first_week: string;
   new_day: boolean;
   new_week: boolean;
 }
 
+/** What a session sends, fixed at its first boot. The counter's fields are
+ *  left out where the browser objects ({@link VisitDeps.objected}). */
+export interface SessionFacts extends Partial<CounterFacts> {
+  returning: boolean;
+}
+
 /** The storage this module reads and writes; the browser's in the game, a fake
  *  in the tests. */
-export type VisitStore = Pick<Storage, "getItem" | "setItem">;
+export type VisitStore = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 /** The UTC day of `now`, as `YYYY-MM-DD`. */
 export function utcDay(now: number): string {
@@ -122,7 +127,7 @@ export function visitFacts(
   record: VisitRecord | undefined,
   now: number,
   returning: boolean,
-): { facts: SessionFacts; next: VisitRecord } {
+): { facts: SessionFacts & CounterFacts; next: VisitRecord } {
   const day = utcDay(now);
   const week = utcWeek(now);
   const kept = record && !noteExpired(record.made, now) ? record : undefined;
@@ -139,9 +144,9 @@ function parseSessionFacts(raw: string | null | undefined): SessionFacts | undef
     const v = JSON.parse(raw) as Partial<SessionFacts> | null;
     if (!v || typeof v !== "object") return undefined;
     const { returning, first_week, new_day, new_week } = v;
-    if (typeof returning !== "boolean" || typeof new_day !== "boolean" || typeof new_week !== "boolean")
-      return undefined;
-    if (!isFirstWeek(first_week)) return undefined;
+    if (typeof returning !== "boolean") return undefined;
+    if (first_week === undefined && new_day === undefined && new_week === undefined) return { returning };
+    if (typeof new_day !== "boolean" || typeof new_week !== "boolean" || !isFirstWeek(first_week)) return undefined;
     return { returning, first_week, new_day, new_week };
   } catch {
     return undefined;
@@ -164,6 +169,14 @@ function safeSet(store: VisitStore | undefined, key: string, value: string): voi
   }
 }
 
+function safeRemove(store: VisitStore | undefined, key: string): void {
+  try {
+    store?.removeItem(key);
+  } catch {
+    /* private mode / disabled storage: nothing kept to remove */
+  }
+}
+
 function browserStore(kind: "localStorage" | "sessionStorage"): VisitStore | undefined {
   try {
     return typeof globalThis[kind] !== "undefined" ? globalThis[kind] : undefined;
@@ -179,6 +192,22 @@ export interface VisitDeps {
   /** Whether events leave this page. Off (localhost, the e2e server), the
    *  device record is left alone so a local run never moves a real count. */
   sending: boolean;
+  /** Whether the browser objects to tracking (Global Privacy Control). Then
+   *  the device record is removed unread, never written, and the counter's
+   *  fields are not sent; the session still counts. */
+  objected: boolean;
+}
+
+/** Whether the browser sends Global Privacy Control. */
+export function globalPrivacyControl(): boolean {
+  try {
+    return (
+      typeof navigator !== "undefined" &&
+      (navigator as { globalPrivacyControl?: unknown }).globalPrivacyControl === true
+    );
+  } catch {
+    return false;
+  }
 }
 
 function liveDeps(): VisitDeps {
@@ -186,6 +215,7 @@ function liveDeps(): VisitDeps {
     device: browserStore("localStorage"),
     session: browserStore("sessionStorage"),
     sending: telemetryHostAllowed(),
+    objected: globalPrivacyControl(),
   };
 }
 
@@ -197,6 +227,9 @@ function liveDeps(): VisitDeps {
  * that first boot reads and moves the device's record. Storage that throws or
  * is missing falls back to this boot's facts, and with no device record every
  * boot reads as a new day and week (private browsing counts high, not low).
+ * A browser that sends Global Privacy Control keeps only `returning` for the
+ * tab (counter facts kept from before it was turned on are dropped), and a
+ * device record written before then is removed unread.
  */
 export function sessionFacts(
   onboarded: boolean,
@@ -205,6 +238,12 @@ export function sessionFacts(
   deps: VisitDeps = liveDeps(),
 ): SessionFacts {
   const kept = parseSessionFacts(safeGet(deps.session, SESSION_FACTS_KEY));
+  if (deps.objected) {
+    safeRemove(deps.device, VISITS_KEY);
+    const facts: SessionFacts = { returning: kept ? kept.returning : playedBefore(onboarded, savedAt) };
+    if (!kept || kept.first_week !== undefined) safeSet(deps.session, SESSION_FACTS_KEY, JSON.stringify(facts));
+    return facts;
+  }
   if (kept) return kept;
   const record = parseVisitRecord(safeGet(deps.device, VISITS_KEY));
   const { facts, next } = visitFacts(record, now, playedBefore(onboarded, savedAt));
