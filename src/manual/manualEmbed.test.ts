@@ -1,15 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  IDLE_LIMIT_MS,
-  MANUAL_COMMAND_TYPE,
-  boundIdle,
-  MANUAL_PAGE_TYPE,
-  embeddedClick,
-  gameOriginFor,
-  pageMessage,
-  readManualCommand,
-  readPageMessage,
-} from "./manualEmbed";
+import { MANUAL_PAGE_TYPE } from "@verticopolis/components/windows/desk/deskManualProtocol";
+import { IDLE_LIMIT_MS, boundIdle, embeddedClick, gameOriginFor, pageMessage } from "./manualEmbed";
 
 describe("gameOriginFor", () => {
   it("posts to the production game from the manual's own host, else to the page's own origin", () => {
@@ -31,35 +22,6 @@ describe("pageMessage", () => {
   });
 });
 
-describe("readPageMessage", () => {
-  it("reads a page message and refuses anything else", () => {
-    expect(readPageMessage({ type: MANUAL_PAGE_TYPE, path: "/rooms/", title: "Rooms", look: "light" })).toEqual({
-      type: MANUAL_PAGE_TYPE,
-      path: "/rooms/",
-      title: "Rooms",
-      look: "light",
-    });
-    for (const bad of [
-      null,
-      "text",
-      { type: "other", path: "/", title: "" },
-      { type: MANUAL_PAGE_TYPE, path: 3, title: "" },
-      { type: MANUAL_PAGE_TYPE, path: "https://elsewhere.example/", title: "" },
-      { type: MANUAL_PAGE_TYPE, path: "//elsewhere.example/", title: "" },
-    ])
-      expect(readPageMessage(bad)).toBeNull();
-  });
-
-  it("reads a missing or unknown look as the device's own", () => {
-    expect(readPageMessage({ type: MANUAL_PAGE_TYPE, path: "/", title: "" })!.look).toBe("auto");
-    expect(readPageMessage({ type: MANUAL_PAGE_TYPE, path: "/", title: "", look: "sepia" })!.look).toBe("auto");
-  });
-
-  it("keeps a long title short", () => {
-    expect(readPageMessage({ type: MANUAL_PAGE_TYPE, path: "/", title: "x".repeat(500) })!.title).toHaveLength(200);
-  });
-});
-
 describe("boundIdle", () => {
   it("gives idle callbacks a deadline unless they name their own", () => {
     const idle = vi.fn(() => 7);
@@ -76,26 +38,6 @@ describe("boundIdle", () => {
     const win = {} as Pick<Window, "requestIdleCallback">;
     boundIdle(win, IDLE_LIMIT_MS);
     expect(win.requestIdleCallback).toBeUndefined();
-  });
-});
-
-describe("readManualCommand", () => {
-  it("reads print, find and a known look, and refuses anything else", () => {
-    const command = (rest: object) => ({ type: MANUAL_COMMAND_TYPE, ...rest });
-    expect(readManualCommand(command({ command: "print" }))).toEqual(command({ command: "print" }));
-    expect(readManualCommand(command({ command: "find" }))).toEqual(command({ command: "find" }));
-    expect(readManualCommand(command({ command: "look", look: "dark" }))).toEqual(
-      command({ command: "look", look: "dark" }),
-    );
-    for (const bad of [
-      null,
-      "print",
-      { type: MANUAL_PAGE_TYPE, command: "print" },
-      command({ command: "eval" }),
-      command({ command: "look", look: "sepia" }),
-      command({ command: "look" }),
-    ])
-      expect(readManualCommand(bad)).toBeNull();
   });
 });
 

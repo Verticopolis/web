@@ -37,14 +37,8 @@ const { siteTitle, siteTitleHref } = Astro.locals.starlightRoute;
   import { getCommonProps, setCommonProps, trackAppAction } from "../../../src/analytics";
   import { gameLinkDetail, helpPageDetail, landingAction, sponsorTapListener } from "../../site.mjs";
   import { saveManualOffline } from "../../../src/manual/manualOffline";
-  import {
-    EMBEDDED_CLASS,
-    embeddedClick,
-    gameOriginFor,
-    pageMessage,
-    readManualCommand,
-    type ManualLook,
-  } from "../../../src/manual/manualEmbed";
+  import { readManualCommand, type ManualLook } from "@verticopolis/components/windows/desk/deskManualProtocol";
+  import { EMBEDDED_CLASS, embeddedClick, gameOriginFor, pageMessage } from "../../../src/manual/manualEmbed";
   import { openStarlightSearch } from "../../../src/ui/starlightSearch";
 
   // The site's base as Astro built it: "" at the root of the manual's own

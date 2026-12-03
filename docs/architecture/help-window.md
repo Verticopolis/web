@@ -12,10 +12,11 @@ where it opens are in [desk-windows.md](../ui/desk-windows.md).
 
 | Part | File | Runs on |
 | --- | --- | --- |
-| The window: title bar, menu bar, Contents, Back, Forward, Open in Browser, a frame | `buildHelpWindow` in `@verticopolis/components/windows/desk/deskHelp` | the game |
-| The game's side: which page shows, Back and Forward, the menus' commands | `src/ui/desk/deskHelpWindow.ts`, `src/ui/desk/deskHelpMenu.ts` | the game |
+| The window: title bar, menu bar, Contents, Back, Forward, Open in Browser, a frame; which page shows, Back and Forward, the menus' commands | `ManualWindow` in `@verticopolis/components/windows/desk/deskManual` (with `deskHelp` and `deskManualMenu`) | the game |
+| The game's settings for it: the manual under `/help`, What's New, Report a Problem…, the sponsor link, analytics, the desk slot | `src/ui/desk/deskHelpWindow.ts` | the game |
 | Where a Help link goes | `openPageInTab` in `src/ui/uiHelp.ts` | the game |
-| The words they trade | `src/manual/manualEmbed.ts` | both |
+| The words they trade | `@verticopolis/components/windows/desk/deskManualProtocol` | both |
+| The page's half: the embedded look, its links, its page messages | `src/manual/manualEmbed.ts` | the manual page |
 | The manual's side | `help-site/src/components/Head.astro`, `Header.astro`, `HelpBar.astro` | the manual page |
 | The pause | `HelpPause.hold` in `src/ui/helpPause.ts` | the game |
 | The manual offline | `src/manual/manualWorker.ts`, `src/manual/manualOffline.ts` | both |
@@ -23,7 +24,7 @@ where it opens are in [desk-windows.md](../ui/desk-windows.md).
 ```mermaid
 flowchart LR
     Link["a Help link, F1,<br/>Help > Player's Manual"] --> Open["openPageInTab<br/>src/ui/uiHelp.ts"]
-    Open -->|"full desk"| Win["the Help window<br/>deskHelpWindow.ts"]
+    Open -->|"full desk"| Win["the Help window<br/>ManualWindow, deskHelpWindow.ts"]
     Open -->|"pocket desk, no desk,<br/>Ctrl or Cmd click"| Tab["a browser tab<br/>with the Help bar"]
     Win --> Frame["a frame showing<br/>the manual page"]
     Open --> Pause["HelpPause<br/>tower paused"]
@@ -44,7 +45,7 @@ page it shows.
 
 ```mermaid
 sequenceDiagram
-    participant G as the game (deskHelpWindow.ts)
+    participant G as the game (ManualWindow)
     participant F as the frame
     participant M as the manual page
     G->>F: location.replace(page)
@@ -84,8 +85,9 @@ manual.
 
 ## Tests
 
-`manualEmbed`, `manualOffline`, `manualWorker`, `deskHelpWindow`,
-`deskHelpMenu` and `helpPause` have unit tests beside their files. The
-components' gallery runs the window over a sample manual
+`manualEmbed`, `manualOffline`, `manualWorker`, `deskHelpWindow` and
+`helpPause` have unit tests beside their files; the window itself, its menus
+and the messages are tested in the components. The components' gallery runs
+the window over a sample manual
 (`e2e/desk.spec.ts` there), and the game's screenshot gallery has the
 `desk-help` shard, which frames the real Player's Manual.

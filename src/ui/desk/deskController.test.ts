@@ -445,7 +445,7 @@ describe("DeskController", () => {
     new DeskController(doc).start();
     const help = doc.getElementById("desk-win-help")!;
     expect(help.hidden).toBe(true);
-    deskManual()!.show("/help/", "game_menu");
+    deskManual()!.show("/help/?from=game&via=game_menu");
     expect(help.hidden).toBe(false);
     expect(doc.querySelector('.desk-task[data-win="help"]')).not.toBeNull();
     doc.getElementById("menubar")!.getBoundingClientRect = () => ({ bottom: 40 }) as DOMRect;
