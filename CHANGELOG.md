@@ -25,6 +25,10 @@ prompt already tells players it is an engine update and shows the new version.
 Entries below 1.51.1 were curated from the commit history after the fact, so they
 are documentation only: no build that a client fetches carries them.
 
+## 4.17.8
+
+- The game's anonymous play statistics now count a player who comes back to a saved tower as a returning player. Nothing new is collected.
+
 ## 4.17.7
 
 - A downloaded copy of the game, which runs without a browser, no longer offers folders in the Open and Save As windows, since it keeps every tower in My Towers. On the website nothing changes.
