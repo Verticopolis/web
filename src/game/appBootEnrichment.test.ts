@@ -4,6 +4,7 @@ import { APP_VERSION, runBootFlow } from "./appBoot";
 import { gameplaySession } from "../analytics";
 import * as analyticsModule from "../analytics";
 import { isOnboarded } from "../ui/Onboarding";
+import { EARLIER_WEEK, VISITS_KEY } from "../analyticsVisits";
 
 /**
  * The S4 boot-enrichment wiring, isolated from the larger appBoot suite. It locks
@@ -85,6 +86,7 @@ describe("runBootFlow analytics enrichment wiring (S4)", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     sessionStorage.clear();
+    localStorage.removeItem(VISITS_KEY);
     document.body.replaceChildren();
     window.location.href = "https://verticopolis.com/";
   });
@@ -92,6 +94,7 @@ describe("runBootFlow analytics enrichment wiring (S4)", () => {
     vi.clearAllTimers();
     vi.useRealTimers();
     sessionStorage.clear();
+    localStorage.removeItem(VISITS_KEY);
     window.location.href = "http://localhost:3000/";
   });
 
@@ -113,6 +116,9 @@ describe("runBootFlow analytics enrichment wiring (S4)", () => {
       recency: "1d",
       display: "browser",
       scheme: "standard",
+      first_week: EARLIER_WEEK,
+      new_day: true,
+      new_week: true,
     });
     // The enrichment is set BEFORE the boot snapshot fires, so `boot` carries it.
     expect(setSpy.mock.invocationCallOrder[0]).toBeLessThan(bootSpy.mock.invocationCallOrder[0]);
@@ -153,6 +159,9 @@ describe("runBootFlow analytics enrichment wiring (S4)", () => {
       recency: "30d",
       display: "browser",
       scheme: "standard",
+      first_week: EARLIER_WEEK,
+      new_day: true,
+      new_week: true,
     });
     setSpy.mockRestore();
   });
@@ -181,12 +190,26 @@ describe("runBootFlow analytics enrichment wiring (S4)", () => {
     runBootFlow(makeApp(), Date.now());
     expect(returningOfLastCall()).toBe(false);
 
-    // A new tab on a device with a saved tower, checklist never finished: returning.
+    // A new tab on a device with a saved tower, checklist never finished: returning,
+    // the same first week, and not a new day.
     sessionStorage.clear();
     runBootFlow(makeApp(), Date.now());
     expect(returningOfLastCall()).toBe(true);
+    expect(setSpy.mock.lastCall?.[0]).toMatchObject({ new_day: false, new_week: false });
+    expect(setSpy.mock.lastCall?.[0].first_week).toBe(setSpy.mock.calls[0][0].first_week);
 
     vi.mocked(isOnboarded).mockReturnValue(true);
+    setSpy.mockRestore();
+  });
+
+  it("leaves the device's visit record alone where events are not sent, and still sends the session's facts", () => {
+    const setSpy = vi.spyOn(analyticsModule, "setCommonProps");
+    window.location.href = "http://localhost:3000/";
+
+    runBootFlow(makeApp(), undefined);
+
+    expect(localStorage.getItem(VISITS_KEY)).toBeNull();
+    expect(setSpy.mock.lastCall?.[0]).toMatchObject({ new_day: true, new_week: true });
     setSpy.mockRestore();
   });
 

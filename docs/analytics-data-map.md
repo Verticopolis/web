@@ -31,8 +31,20 @@ under this posture, is in
 - **The session id is per tab.** `distinct_id` is a random id kept in
   `sessionStorage` (`src/analyticsRelay.ts`). It survives a same-tab reload, so
   one session can span several page lives, and it dies with the tab. Nothing
-  links one visit to the next. The session's `returning` answer is kept beside
-  it (`vc-analytics-returning`, `src/analyticsEnrichment.ts`) and dies with it.
+  links one visit to the next. The session's facts (`returning` and the visit
+  counter below) are kept beside it (`vc-analytics-visit`,
+  `src/analyticsVisits.ts`) and die with it.
+- **The visit counter has no id.** The device keeps, in `localStorage`
+  (`vc-analytics-visits`), the UTC week it first played, the UTC day and week
+  it last played, and the day the note was started, and moves them only where
+  events are sent. The note lasts 13 months from the day it was started (the
+  cap CNIL sets for an audience-measurement tracker); playing never extends
+  it, and once it expires it is dropped unread and a new one starts. A session
+  sends the first-play week and two flags, worked out at its first boot. The
+  relay gets no id: the first-play week is shared by every device that first
+  played that week (hundreds a week today), and with the other coarse labels
+  (`platform`, `display`, `scheme`) it can narrow a small group of devices but
+  never names one or links two visits for certain.
 - **PostHog's own new and returning counts do not apply.** Because every tab is
   a new `distinct_id`, PostHog's "first seen", new users, lifecycle and
   retention read nearly every session as a new user (652 of 675 weekly "users"
@@ -70,6 +82,8 @@ under this posture, is in
 | `platform`, `distribution_channel` | closed label set (`INGEST_PLATFORM_LABELS`) | client, checked by the relay | Which surface the game runs on |
 | `returning` | boolean | client | Whether the device had played before this session began: the first-run checklist was finished or skipped, or a tower is saved on the device. Fixed at the session's first boot and reused on its reloads. Builds up to 4.17.7 read the checklist alone, so a player who came back without finishing it read as new, and a reload after finishing it flipped the session to returning |
 | `tenure`, `recency` | coarse buckets | client | How established the tower is, how long since the last save |
+| `first_week` | a Monday as `YYYY-MM-DD` (UTC), or `earlier` | client | The week the device first played; `earlier` for a device that had played before the counter shipped (from the release after 4.17.8), or whose 13-month note expired and started over. Groups devices into cohorts |
+| `new_day`, `new_week` | boolean | client | Whether this session is the device's first of the UTC day, or of the week (weeks start Monday). Counting sessions with `new_week: true` gives weekly active devices |
 | `display` | `standalone`, `browser` | client | Installed app or browser tab |
 | `scheme` | `standard`, `skyline`, `high_contrast` | client | The appearance scheme the page wears (Options > Appearance…), read at boot and updated when the player changes it. Help site events carry it too: the manual wears the scheme the game's link named (`?scheme=`, left out for Standard) or the one it kept on its host |
 

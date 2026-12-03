@@ -21,7 +21,8 @@ import { gameplaySession, setCommonProps } from "../analytics";
 import { reportCrashException } from "../analyticsErrors";
 import { bindEngineBridge, flushBeforeTowerSwap } from "../analyticsEngineBridge";
 import { clockOf } from "../engineHost/headerClock";
-import { bootCommonProps, distributionChannelLabel, platformLabel, sessionReturning } from "../analyticsEnrichment";
+import { bootCommonProps, distributionChannelLabel, platformLabel } from "../analyticsEnrichment";
+import { sessionFacts } from "../analyticsVisits";
 import { isStandalone } from "../pwaInstall";
 import { wireMenus } from "./menuWiring";
 import { wireScreenSaver } from "./screenSaverWiring";
@@ -369,29 +370,28 @@ export function runBootFlow(app: GameApp, savedAtBoot?: number): void {
   // distribution-channel dimensions (AUD-036, #710) plus anonymous on-device
   // buckets. Where each one comes from, since this is what rides on every event:
   // `platform` is read off the `?src=twa` marker on the launch URL, and
-  // `distribution_channel` mirrors it. Nothing about
-  // the device, the browser, or the player is probed. The remaining buckets are
-  // cookieless too, derived from state the device already holds (the onboarding
-  // flag, the loaded tower's in-game age, and the autosave's write time), with
-  // no id; the session's returning answer is kept in the tab's sessionStorage.
-  // Set BEFORE the boot event below so the very first event carries it. Each
-  // read is individually defensive, but the whole compute is wrapped so an
-  // enrichment hiccup can never throw past this point and abort boot, matching
-  // the never-block-boot posture the boot snapshot below relies on.
+  // `distribution_channel` mirrors it. Nothing about the device, the browser,
+  // or the player is probed. The rest are cookieless too, from what the device
+  // holds (the onboarding flag, the tower's in-game age, the autosave's write
+  // time, the visit counter in analyticsVisits.ts), with no id.
+  // Set BEFORE the boot event so the first event carries it, and wrapped so an
+  // enrichment hiccup can never abort boot (the boot snapshot's posture too).
   try {
-    // One platform read feeds both dimensions, so they cannot disagree.
+    // One read each of the platform, the checklist and the clock, so the fields agree.
     const platform = platformLabel();
+    const onboarded = isOnboarded();
+    const now = Date.now();
     setCommonProps(
       bootCommonProps({
         platform,
         distributionChannel: distributionChannelLabel(platform),
-        onboarded: isOnboarded(),
+        onboarded,
         tenureDay: app.reader ? clockOf(app.reader.header).day : undefined,
         savedAt: savedAtBoot,
         standalone: isStandalone(),
         scheme,
-        now: Date.now(),
-        keptReturning: sessionReturning(isOnboarded(), savedAtBoot),
+        now,
+        session: sessionFacts(onboarded, savedAtBoot, now),
       }),
     );
   } catch {
