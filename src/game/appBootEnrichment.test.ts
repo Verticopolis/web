@@ -213,7 +213,11 @@ describe("runBootFlow analytics enrichment wiring (S4)", () => {
     setSpy.mockRestore();
   });
 
-  it("sends no visit counter and keeps no record where the browser sends Global Privacy Control", () => {
+  it("sends no visit counter and removes the record where the browser sends Global Privacy Control", () => {
+    localStorage.setItem(
+      VISITS_KEY,
+      JSON.stringify({ first: "2026-11-23", day: "2026-12-01", week: "2026-11-30", made: "2026-11-23" }),
+    );
     const setSpy = vi.spyOn(analyticsModule, "setCommonProps");
     Object.defineProperty(navigator, "globalPrivacyControl", { value: true, configurable: true });
     try {

@@ -60,7 +60,7 @@ export interface SessionFacts extends Partial<CounterFacts> {
 
 /** The storage this module reads and writes; the browser's in the game, a fake
  *  in the tests. */
-export type VisitStore = Pick<Storage, "getItem" | "setItem">;
+export type VisitStore = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 /** The UTC day of `now`, as `YYYY-MM-DD`. */
 export function utcDay(now: number): string {
@@ -169,6 +169,14 @@ function safeSet(store: VisitStore | undefined, key: string, value: string): voi
   }
 }
 
+function safeRemove(store: VisitStore | undefined, key: string): void {
+  try {
+    store?.removeItem(key);
+  } catch {
+    /* private mode / disabled storage: nothing kept to remove */
+  }
+}
+
 function browserStore(kind: "localStorage" | "sessionStorage"): VisitStore | undefined {
   try {
     return typeof globalThis[kind] !== "undefined" ? globalThis[kind] : undefined;
@@ -185,8 +193,8 @@ export interface VisitDeps {
    *  device record is left alone so a local run never moves a real count. */
   sending: boolean;
   /** Whether the browser objects to tracking (Global Privacy Control). Then
-   *  the device record is neither read nor written and the counter's fields are
-   *  not sent; the session still counts. */
+   *  the device record is removed unread, never written, and the counter's
+   *  fields are not sent; the session still counts. */
   objected: boolean;
 }
 
@@ -220,7 +228,8 @@ function liveDeps(): VisitDeps {
  * is missing falls back to this boot's facts, and with no device record every
  * boot reads as a new day and week (private browsing counts high, not low).
  * A browser that sends Global Privacy Control keeps only `returning` for the
- * tab, and the device's record is never touched.
+ * tab (counter facts kept from before it was turned on are dropped), and a
+ * device record written before then is removed unread.
  */
 export function sessionFacts(
   onboarded: boolean,
@@ -229,12 +238,13 @@ export function sessionFacts(
   deps: VisitDeps = liveDeps(),
 ): SessionFacts {
   const kept = parseSessionFacts(safeGet(deps.session, SESSION_FACTS_KEY));
-  if (kept) return kept;
   if (deps.objected) {
-    const facts: SessionFacts = { returning: playedBefore(onboarded, savedAt) };
-    safeSet(deps.session, SESSION_FACTS_KEY, JSON.stringify(facts));
+    safeRemove(deps.device, VISITS_KEY);
+    const facts: SessionFacts = { returning: kept ? kept.returning : playedBefore(onboarded, savedAt) };
+    if (!kept || kept.first_week !== undefined) safeSet(deps.session, SESSION_FACTS_KEY, JSON.stringify(facts));
     return facts;
   }
+  if (kept) return kept;
   const record = parseVisitRecord(safeGet(deps.device, VISITS_KEY));
   const { facts, next } = visitFacts(record, now, playedBefore(onboarded, savedAt));
   if (deps.sending) safeSet(deps.device, VISITS_KEY, JSON.stringify(next));

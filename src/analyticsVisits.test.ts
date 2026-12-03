@@ -23,6 +23,7 @@ function fakeStore(initial: Record<string, string> = {}) {
   const store: VisitStore = {
     getItem: (k) => map.get(k) ?? null,
     setItem: (k, v) => void map.set(k, v),
+    removeItem: (k) => void map.delete(k),
   };
   return { map, store };
 }
@@ -195,6 +196,9 @@ describe("sessionFacts", () => {
       setItem: () => {
         throw new Error("denied");
       },
+      removeItem: () => {
+        throw new Error("denied");
+      },
     };
     const d: VisitDeps = { device: throwing, session: undefined, sending: true, objected: false };
     expect(sessionFacts(true, undefined, WED, d)).toEqual({
@@ -205,21 +209,32 @@ describe("sessionFacts", () => {
     });
   });
 
-  it("leaves the device record unread and unwritten, and sends no counter, where the browser objects", () => {
+  it("removes the device record unread, and sends no counter, where the browser objects", () => {
     const kept = { first: "2026-11-23", day: "2026-12-01", week: "2026-11-30", made: "2026-11-23" };
     const device = fakeStore({ [VISITS_KEY]: JSON.stringify(kept) });
     const reads: string[] = [];
     const watched: VisitStore = {
       getItem: (k) => (reads.push(k), device.store.getItem(k)),
       setItem: device.store.setItem,
+      removeItem: device.store.removeItem,
     };
     const session = fakeStore();
     const d: VisitDeps = { device: watched, session: session.store, sending: true, objected: true };
     expect(sessionFacts(false, WED, WED, d)).toEqual({ returning: true });
     expect(reads).toEqual([]);
-    expect(device.map.get(VISITS_KEY)).toBe(JSON.stringify(kept));
+    expect(device.map.has(VISITS_KEY)).toBe(false);
     // A reload in the same tab keeps the answer, still with no counter.
     expect(sessionFacts(false, undefined, WED + 60_000, d)).toEqual({ returning: true });
+  });
+
+  it("drops counter facts kept from before the browser objected, keeping returning", () => {
+    const before = { returning: true, first_week: "2026-11-23", new_day: true, new_week: false };
+    const session = fakeStore({ [SESSION_FACTS_KEY]: JSON.stringify(before) });
+    const device = fakeStore();
+    const d = deps(device, session, true, true).deps;
+    expect(sessionFacts(false, undefined, WED, d)).toEqual({ returning: true });
+    expect(session.map.get(SESSION_FACTS_KEY)).toBe(JSON.stringify({ returning: true }));
+    expect(device.map.has(VISITS_KEY)).toBe(false);
   });
 
   it("reads kept facts with no counter, and refuses kept facts with only part of one", () => {

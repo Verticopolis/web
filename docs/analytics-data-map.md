@@ -46,8 +46,10 @@ under this posture, is in
   (`platform`, `display`, `scheme`) it can narrow a small group of devices but
   never names one or links two visits for certain. A browser that sends
   Global Privacy Control (`navigator.globalPrivacyControl`) is taken as an
-  objection: the game neither reads nor writes the note and sends none of the
-  three fields, and the session still counts.
+  objection: the game removes any note kept from before, unread, writes no new
+  one and sends none of the three fields. A tab that worked out its fields
+  before the signal was turned on drops them at its next boot. The session
+  still counts, with the game's other anonymous counts unchanged.
 - **PostHog's own new and returning counts do not apply.** Because every tab is
   a new `distinct_id`, PostHog's "first seen", new users, lifecycle and
   retention read nearly every session as a new user (652 of 675 weekly "users"
