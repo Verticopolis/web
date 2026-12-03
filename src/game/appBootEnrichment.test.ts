@@ -202,6 +202,17 @@ describe("runBootFlow analytics enrichment wiring (S4)", () => {
     setSpy.mockRestore();
   });
 
+  it("leaves the device's visit record alone where events are not sent, and still sends the session's facts", () => {
+    const setSpy = vi.spyOn(analyticsModule, "setCommonProps");
+    window.location.href = "http://localhost:3000/";
+
+    runBootFlow(makeApp(), undefined);
+
+    expect(localStorage.getItem(VISITS_KEY)).toBeNull();
+    expect(setSpy.mock.lastCall?.[0]).toMatchObject({ new_day: true, new_week: true });
+    setSpy.mockRestore();
+  });
+
   it("never blocks boot when an enrichment read throws (returning stays best-effort)", () => {
     // isOnboarded throwing must not abort boot: the compute is wrapped best-effort.
     vi.mocked(isOnboarded).mockImplementationOnce(() => {

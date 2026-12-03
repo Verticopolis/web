@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   EARLIER_WEEK,
   SESSION_FACTS_KEY,
+  NOTE_MONTHS,
   VISITS_KEY,
+  noteExpired,
   parseVisitRecord,
   sessionFacts,
   utcDay,
@@ -43,7 +45,7 @@ describe("utcDay and utcWeek", () => {
 
 describe("parseVisitRecord", () => {
   it("reads a record the game wrote, including an earlier first week", () => {
-    const rec = { first: "2026-11-23", day: "2026-12-01", week: "2026-11-30" };
+    const rec = { first: "2026-11-23", day: "2026-12-01", week: "2026-11-30", made: "2026-11-23" };
     expect(parseVisitRecord(JSON.stringify(rec))).toEqual(rec);
     expect(parseVisitRecord(JSON.stringify({ ...rec, first: EARLIER_WEEK }))?.first).toBe(EARLIER_WEEK);
   });
@@ -52,8 +54,16 @@ describe("parseVisitRecord", () => {
     expect(parseVisitRecord(null)).toBeUndefined();
     expect(parseVisitRecord("not json")).toBeUndefined();
     expect(parseVisitRecord("null")).toBeUndefined();
-    expect(parseVisitRecord(JSON.stringify({ first: "hello", day: "2026-12-01", week: "2026-11-30" }))).toBeUndefined();
-    expect(parseVisitRecord(JSON.stringify({ first: "2026-11-23", day: 5, week: "2026-11-30" }))).toBeUndefined();
+    expect(
+      parseVisitRecord(JSON.stringify({ first: "hello", day: "2026-12-01", week: "2026-11-30", made: "2026-11-23" })),
+    ).toBeUndefined();
+    expect(
+      parseVisitRecord(JSON.stringify({ first: "2026-11-23", day: 5, week: "2026-11-30", made: "2026-11-23" })),
+    ).toBeUndefined();
+    // A record with no start day cannot expire, so it is not one we wrote.
+    expect(
+      parseVisitRecord(JSON.stringify({ first: "2026-11-23", day: "2026-12-01", week: "2026-11-30" })),
+    ).toBeUndefined();
   });
 });
 
@@ -61,7 +71,7 @@ describe("visitFacts", () => {
   it("starts a new device's first week now, as a new day and a new week", () => {
     const { facts, next } = visitFacts(undefined, WED, false);
     expect(facts).toEqual({ returning: false, first_week: "2026-11-30", new_day: true, new_week: true });
-    expect(next).toEqual({ first: "2026-11-30", day: "2026-12-02", week: "2026-11-30" });
+    expect(next).toEqual({ first: "2026-11-30", day: "2026-12-02", week: "2026-11-30", made: "2026-12-02" });
   });
 
   it("gives a device that played before the counter an earlier first week", () => {
@@ -69,7 +79,7 @@ describe("visitFacts", () => {
   });
 
   it("counts a second visit the same day as neither a new day nor a new week", () => {
-    const rec = { first: "2026-11-23", day: "2026-12-02", week: "2026-11-30" };
+    const rec = { first: "2026-11-23", day: "2026-12-02", week: "2026-11-30", made: "2026-11-23" };
     expect(visitFacts(rec, WED + 3_600_000, true).facts).toEqual({
       returning: true,
       first_week: "2026-11-23",
@@ -79,11 +89,43 @@ describe("visitFacts", () => {
   });
 
   it("counts the next day as a new day in the same week, and next week as both", () => {
-    const rec = { first: "2026-11-23", day: "2026-12-02", week: "2026-11-30" };
+    const rec = { first: "2026-11-23", day: "2026-12-02", week: "2026-11-30", made: "2026-11-23" };
     expect(visitFacts(rec, WED + DAY, true).facts).toMatchObject({ new_day: true, new_week: false });
     const later = visitFacts(rec, WED + 7 * DAY, true);
     expect(later.facts).toMatchObject({ first_week: "2026-11-23", new_day: true, new_week: true });
-    expect(later.next).toEqual({ first: "2026-11-23", day: "2026-12-09", week: "2026-12-07" });
+    expect(later.next).toEqual({ first: "2026-11-23", day: "2026-12-09", week: "2026-12-07", made: "2026-11-23" });
+  });
+
+  it("keeps the record's start day across visits, so playing never extends it", () => {
+    const rec = { first: "2026-11-23", day: "2026-12-02", week: "2026-11-30", made: "2025-12-10" };
+    expect(visitFacts(rec, WED, true).next.made).toBe("2025-12-10");
+  });
+
+  it("drops an expired record unread and starts a new one", () => {
+    // Started 2025-11-02: 13 months later is 2026-12-02, so on WED it has expired,
+    // even though the device played earlier today.
+    const rec = { first: "2025-10-27", day: "2026-12-02", week: "2026-11-30", made: "2025-11-02" };
+    const { facts, next } = visitFacts(rec, WED, true);
+    expect(facts).toEqual({ returning: true, first_week: EARLIER_WEEK, new_day: true, new_week: true });
+    expect(next).toEqual({ first: EARLIER_WEEK, day: "2026-12-02", week: "2026-11-30", made: "2026-12-02" });
+  });
+});
+
+describe("noteExpired", () => {
+  it("expires a record 13 calendar months after the day it was started", () => {
+    expect(NOTE_MONTHS).toBe(13);
+    expect(noteExpired("2025-11-02", Date.UTC(2026, 11, 1, 23, 59))).toBe(false);
+    expect(noteExpired("2025-11-02", Date.UTC(2026, 11, 2, 0, 0))).toBe(true);
+  });
+
+  it("ends a record started on a long month's last day on a shorter month's last day", () => {
+    // 2025-01-31 plus 13 months is February 2026, which has 28 days.
+    expect(noteExpired("2025-01-31", Date.UTC(2026, 1, 27, 23, 59))).toBe(false);
+    expect(noteExpired("2025-01-31", Date.UTC(2026, 1, 28, 0, 0))).toBe(true);
+  });
+
+  it("keeps a record whose start day is ahead of a clock moved backward", () => {
+    expect(noteExpired("2026-12-02", Date.UTC(2026, 10, 1))).toBe(false);
   });
 });
 
@@ -100,6 +142,7 @@ describe("sessionFacts", () => {
       first: "2026-11-30",
       day: "2026-12-02",
       week: "2026-11-30",
+      made: "2026-12-02",
     });
     expect(session.map.has(SESSION_FACTS_KEY)).toBe(true);
   });

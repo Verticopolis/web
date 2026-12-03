@@ -10,7 +10,9 @@ import { telemetryHostAllowed } from "./telemetry";
  * Counting the sessions that carry `new_week: true` gives weekly active
  * devices, and grouping them by `first_week` gives return curves. Nothing ties
  * two sessions together on the relay's side. Days and weeks are UTC; a week
- * starts on Monday. See `docs/analytics-data-map.md`.
+ * starts on Monday. The record lasts {@link NOTE_MONTHS} months from the day it
+ * was started, however often the device plays, and then starts over. See
+ * `docs/analytics-data-map.md`.
  */
 
 /** The `localStorage` key holding the device's visit record. */
@@ -24,6 +26,10 @@ export const SESSION_FACTS_KEY = "vc-analytics-visit";
  *  real first week is not known. */
 export const EARLIER_WEEK = "earlier";
 
+/** How many months a visit record lasts from the day it was started: the cap
+ *  CNIL sets for an audience-measurement tracker. A visit never extends it. */
+export const NOTE_MONTHS = 13;
+
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_MS = 86_400_000;
 
@@ -35,6 +41,8 @@ export interface VisitRecord {
   day: string;
   /** The Monday (UTC) of the last week the device played. */
   week: string;
+  /** The UTC day this record was started; it expires {@link NOTE_MONTHS} months later. */
+  made: string;
 }
 
 /** What a session sends, fixed at its first boot. */
@@ -60,17 +68,28 @@ export function utcWeek(now: number): string {
   return utcDay(now - sinceMonday * DAY_MS);
 }
 
+/** Whether a record started on `made` has expired by `now`: {@link NOTE_MONTHS}
+ *  calendar months later, on the same day of the month or the month's last day
+ *  when it is shorter. */
+export function noteExpired(made: string, now: number): boolean {
+  const [year, month, day] = made.split("-").map(Number);
+  const target = month - 1 + NOTE_MONTHS;
+  const lastDay = new Date(Date.UTC(year, target + 1, 0)).getUTCDate();
+  return now >= Date.UTC(year, target, Math.min(day, lastDay));
+}
+
 /** A kept visit record, or undefined when it is missing or not one we wrote. */
 export function parseVisitRecord(raw: string | null | undefined): VisitRecord | undefined {
   if (typeof raw !== "string") return undefined;
   try {
     const v = JSON.parse(raw) as Partial<VisitRecord> | null;
     if (!v || typeof v !== "object") return undefined;
-    const { first, day, week } = v;
+    const { first, day, week, made } = v;
     if (typeof first !== "string" || (first !== EARLIER_WEEK && !DATE.test(first))) return undefined;
     if (typeof day !== "string" || !DATE.test(day)) return undefined;
     if (typeof week !== "string" || !DATE.test(week)) return undefined;
-    return { first, day, week };
+    if (typeof made !== "string" || !DATE.test(made)) return undefined;
+    return { first, day, week, made };
   } catch {
     return undefined;
   }
@@ -81,7 +100,9 @@ export function parseVisitRecord(raw: string | null | undefined): VisitRecord | 
  * device that played before (`returning`) gets {@link EARLIER_WEEK} as its first
  * week, since it started before the counter did; a new device gets this week.
  * A day or week counts as new whenever it differs from the kept one, so a clock
- * moved backward reads as a new day rather than a lost one.
+ * moved backward reads as a new day rather than a lost one. An expired record is
+ * dropped unread and a new one starts, so on that day the device counts as new
+ * for the day and week, and as {@link EARLIER_WEEK} if it played before.
  */
 export function visitFacts(
   record: VisitRecord | undefined,
@@ -90,10 +111,11 @@ export function visitFacts(
 ): { facts: SessionFacts; next: VisitRecord } {
   const day = utcDay(now);
   const week = utcWeek(now);
-  const first = record?.first ?? (returning ? EARLIER_WEEK : week);
+  const kept = record && !noteExpired(record.made, now) ? record : undefined;
+  const first = kept?.first ?? (returning ? EARLIER_WEEK : week);
   return {
-    facts: { returning, first_week: first, new_day: record?.day !== day, new_week: record?.week !== week },
-    next: { first, day, week },
+    facts: { returning, first_week: first, new_day: kept?.day !== day, new_week: kept?.week !== week },
+    next: { first, day, week, made: kept?.made ?? day },
   };
 }
 

@@ -49,7 +49,10 @@ day or week are the sessions whose first `boot` row has `new_day` or
 curves (of the devices that first played in week W, how many played in week
 W+k). A device is a browser profile: one person on a phone and a computer counts
 twice, private browsing counts every visit as a new device, and clearing site
-data starts a device over, so device counts run high and returns run low.
+data starts a device over, so device counts run high and returns run low. The
+note on the device lasts 13 months from the day it was started, so a return
+curve reaches at most 13 months; a device still playing then starts a new note
+with `first_week: earlier` and reads as new for that day and week.
 
 ## Status values
 
