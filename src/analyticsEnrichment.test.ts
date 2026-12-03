@@ -2,6 +2,9 @@ import { APP_VERSION } from "./appVersion";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   bootCommonProps,
+  keptSessionReturning,
+  playedBefore,
+  RETURNING_KEY,
   distributionChannelLabel,
   platformLabel,
   recencyBucket,
@@ -246,6 +249,91 @@ describe("bootCommonProps", () => {
       display: "browser",
       scheme: "high_contrast",
     });
+  });
+});
+
+describe("returning: whether the device played before this session", () => {
+  const DAY = 86_400_000;
+  const base = {
+    platform: "web",
+    distributionChannel: "web",
+    tenureDay: 4,
+    standalone: false,
+    scheme: "standard",
+    now: 1_000 * DAY,
+  } as const;
+
+  it("counts a saved tower as returning even when the checklist was never finished", () => {
+    // The miscount this fixes: a player with a tower on the device who never
+    // finished or skipped the first-run checklist read as a new player.
+    expect(bootCommonProps({ ...base, onboarded: false, savedAt: base.now - 2 * DAY }).returning).toBe(true);
+  });
+
+  it("counts a finished checklist with no save, and leaves a device with neither as new", () => {
+    expect(bootCommonProps({ ...base, onboarded: true, savedAt: undefined }).returning).toBe(true);
+    expect(bootCommonProps({ ...base, onboarded: false, savedAt: undefined }).returning).toBe(false);
+  });
+
+  it("does not count a forged or corrupt save time", () => {
+    expect(playedBefore(false, 0)).toBe(false);
+    expect(playedBefore(false, -5)).toBe(false);
+    expect(playedBefore(false, Number.NaN)).toBe(false);
+    expect(playedBefore(false, 1)).toBe(true);
+  });
+
+  it("sends the session's kept answer over the one computed at this boot", () => {
+    // A new player's reload after an autosave must stay new for the session.
+    expect(bootCommonProps({ ...base, onboarded: true, savedAt: base.now - DAY, keptReturning: false }).returning).toBe(
+      false,
+    );
+  });
+});
+
+describe("keptSessionReturning", () => {
+  function fakeStore(initial?: string) {
+    const map = new Map<string, string>();
+    if (initial !== undefined) map.set(RETURNING_KEY, initial);
+    return {
+      map,
+      store: {
+        getItem: (k: string) => map.get(k) ?? null,
+        setItem: (k: string, v: string) => void map.set(k, v),
+      },
+    };
+  }
+
+  it("keeps the first boot's answer and reuses it on every later boot of the session", () => {
+    const { map, store } = fakeStore();
+    expect(keptSessionReturning(false, store)).toBe(false);
+    expect(map.get(RETURNING_KEY)).toBe("0");
+    // A reload later in the same tab: the device now has a save, but the
+    // session started new, so it stays new.
+    expect(keptSessionReturning(true, store)).toBe(false);
+  });
+
+  it("reuses a kept returning answer", () => {
+    const { store } = fakeStore("1");
+    expect(keptSessionReturning(false, store)).toBe(true);
+  });
+
+  it("falls back to this boot's answer when storage is missing or throws", () => {
+    expect(keptSessionReturning(true, undefined)).toBe(true);
+    const throwing = {
+      getItem: () => {
+        throw new Error("denied");
+      },
+      setItem: () => {
+        throw new Error("denied");
+      },
+    };
+    expect(keptSessionReturning(true, throwing)).toBe(true);
+    expect(keptSessionReturning(false, throwing)).toBe(false);
+  });
+
+  it("stores a fresh answer when the kept value is unreadable", () => {
+    const { map, store } = fakeStore("garbage");
+    expect(keptSessionReturning(true, store)).toBe(true);
+    expect(map.get(RETURNING_KEY)).toBe("1");
   });
 });
 

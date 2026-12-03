@@ -31,7 +31,12 @@ under this posture, is in
 - **The session id is per tab.** `distinct_id` is a random id kept in
   `sessionStorage` (`src/analyticsRelay.ts`). It survives a same-tab reload, so
   one session can span several page lives, and it dies with the tab. Nothing
-  links one visit to the next.
+  links one visit to the next. The session's `returning` answer is kept beside
+  it (`vc-analytics-returning`, `src/analyticsEnrichment.ts`) and dies with it.
+- **PostHog's own new and returning counts do not apply.** Because every tab is
+  a new `distinct_id`, PostHog's "first seen", new users, lifecycle and
+  retention read nearly every session as a new user (652 of 675 weekly "users"
+  in the week of 2026-11-29). Read the `returning` field instead.
 - **No IP.** The relay uses the client IP only as its rate-limit key, never logs
   or forwards it, and sets `$geoip_disable: true`.
 - **Production is separate.** The relay stamps `environment` from the
@@ -63,7 +68,7 @@ under this posture, is in
 | `$geoip_disable` | `true` | relay | No location from the relay's own IP |
 | `version` | the build's `package.json` version | client | Ties every event to the build that sent it |
 | `platform`, `distribution_channel` | closed label set (`INGEST_PLATFORM_LABELS`) | client, checked by the relay | Which surface the game runs on |
-| `returning` | boolean | client | Coarse on-device returning signal |
+| `returning` | boolean | client | Whether the device had played before this session began: the first-run checklist was finished or skipped, or a tower is saved on the device. Fixed at the session's first boot and reused on its reloads. Builds up to 4.17.7 read the checklist alone, so a player who came back without finishing it read as new, and a reload after finishing it flipped the session to returning |
 | `tenure`, `recency` | coarse buckets | client | How established the tower is, how long since the last save |
 | `display` | `standalone`, `browser` | client | Installed app or browser tab |
 | `scheme` | `standard`, `skyline`, `high_contrast` | client | The appearance scheme the page wears (Options > Appearance…), read at boot and updated when the player changes it. Help site events carry it too: the manual wears the scheme the game's link named (`?scheme=`, left out for Standard) or the one it kept on its host |
