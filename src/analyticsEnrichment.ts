@@ -1,6 +1,7 @@
 import { APP_VERSION } from "./appVersion";
 import type { EventProps } from "./analyticsAdapter";
 import { DESKTOP_BUILD } from "./deployTarget";
+import type { SessionFacts } from "./analyticsVisits";
 
 /**
  * On-device, cookieless enrichment for the gameplay analytics events (S4). Every
@@ -8,10 +9,9 @@ import { DESKTOP_BUILD } from "./deployTarget";
  * device already holds: the URL the app launched with, the loaded tower's
  * in-game age, and the autosave's write time. Nothing
  * here is an identifier, and nothing crosses a session or a device, so this
- * stays inside the migration's cookieless / banner-free invariant. The one thing
- * kept is the session's `returning` answer, in this tab's `sessionStorage`
- * beside the session id (see {@link keptSessionReturning}). `analytics.ts`
- * merges the result into every event.
+ * stays inside the migration's cookieless / banner-free invariant. The session's
+ * facts (`returning` and the visit counter) are worked out and kept in
+ * `analyticsVisits.ts`. `analytics.ts` merges the result into every event.
  *
  * The Tier 3 persistent, save-derived `distinct_id` that would LEAVE the device
  * (true per-cohort return curves) is deliberately NOT here: it is a persistent
@@ -139,59 +139,17 @@ export function playedBefore(onboarded: boolean, savedAt: number | undefined): b
   return onboarded || (savedAt !== undefined && Number.isFinite(savedAt) && savedAt > 0);
 }
 
-/** The `sessionStorage` key holding this tab session's `returning` answer,
- *  beside the session id in `analyticsRelay.ts`, and dying with the tab. */
-export const RETURNING_KEY = "vc-analytics-returning";
-
-/** The storage {@link keptSessionReturning} reads and writes; `sessionStorage`
- *  in the game, a fake in the tests. */
-export type ReturningStore = Pick<Storage, "getItem" | "setItem">;
-
-function liveSessionStorage(): ReturningStore | undefined {
-  try {
-    return typeof sessionStorage !== "undefined" ? sessionStorage : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * The session's `returning` answer, fixed at its first boot. A session spans
- * reloads in one tab (an "Update now" reload, a WebGL recovery, a refresh), and
- * by the second boot a new player may have an autosave or a finished checklist,
- * which would flip one session from new to returning halfway through. The first
- * boot's answer is kept in this tab's `sessionStorage` and every later boot of
- * the session reuses it. Unreadable or missing storage falls back to the answer
- * computed now, which is what the game sent before.
- */
-export function keptSessionReturning(computed: boolean, store = liveSessionStorage()): boolean {
-  try {
-    const kept = store?.getItem(RETURNING_KEY);
-    if (kept === "1") return true;
-    if (kept === "0") return false;
-    store?.setItem(RETURNING_KEY, computed ? "1" : "0");
-  } catch {
-    /* private mode / disabled storage: this boot's answer stands alone */
-  }
-  return computed;
-}
-
-/** The boot flow's `returning` answer: {@link playedBefore}, kept for the tab
- *  session by {@link keptSessionReturning}. */
-export function sessionReturning(onboarded: boolean, savedAt: number | undefined): boolean {
-  return keptSessionReturning(playedBefore(onboarded, savedAt));
-}
-
 /**
  * Assemble the boot-time common props merged into every event. Pure: the boot
  * flow reads the live signals (`platform` and `distributionChannel` from the
  * build and the injected port, `onboarded` from the device, `tenureDay` off the
  * loaded tower, `savedAt` off the autosave, `standalone` off the display mode,
  * `now` the boot clock) and passes them in, so the field mapping and the recency
- * delta are unit-testable without the boot harness. `returning` is the
- * session's kept answer when the boot flow passes one (`keptReturning`, from
- * {@link sessionReturning}), otherwise {@link playedBefore} on the
- * onboarding flag and the save time.
+ * delta are unit-testable without the boot harness. The boot flow also passes
+ * the session's kept facts (`session`, from `sessionFacts` in
+ * `analyticsVisits.ts`): `returning` and the visit counter's three fields.
+ * Without them, `returning` is {@link playedBefore} on the onboarding flag and
+ * the save time, and the counter's fields are left out.
  *
  * The two dimensions ride together because they answer two halves of one
  * question and are useless apart: a `desktop` platform with no channel cannot
@@ -209,8 +167,8 @@ export function bootCommonProps(input: {
   /** The appearance scheme the page wears (Options > Appearance…). */
   scheme: string;
   now: number;
-  /** This tab session's `returning` answer from its first boot, if kept. */
-  keptReturning?: boolean;
+  /** This tab session's facts from its first boot. */
+  session?: SessionFacts;
 }): EventProps {
   // A real save time is a positive epoch-ms stamp. A non-positive savedAt is a
   // forged or corrupt value (parseSavedAt admits the whole Date range, including
@@ -230,7 +188,7 @@ export function bootCommonProps(input: {
     // whatever release was deployed at the time. Untrusted, like every other
     // client-supplied dimension here.
     version: APP_VERSION,
-    returning: input.keptReturning ?? playedBefore(input.onboarded, input.savedAt),
+    returning: input.session?.returning ?? playedBefore(input.onboarded, input.savedAt),
     tenure: tenureBucket(input.tenureDay),
     recency: recencyBucket(msSinceSave),
     display: displayModeBucket(input.standalone),
@@ -238,5 +196,10 @@ export function bootCommonProps(input: {
     // `high_contrast`), so any event splits by look. Updated in place when the
     // Appearance dialog changes it (`game/appearanceWiring.ts`).
     scheme: input.scheme,
+    ...(input.session && {
+      first_week: input.session.first_week,
+      new_day: input.session.new_day,
+      new_week: input.session.new_week,
+    }),
   };
 }

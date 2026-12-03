@@ -2,9 +2,7 @@ import { APP_VERSION } from "./appVersion";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   bootCommonProps,
-  keptSessionReturning,
   playedBefore,
-  RETURNING_KEY,
   distributionChannelLabel,
   platformLabel,
   recencyBucket,
@@ -281,59 +279,22 @@ describe("returning: whether the device played before this session", () => {
     expect(playedBefore(false, 1)).toBe(true);
   });
 
-  it("sends the session's kept answer over the one computed at this boot", () => {
+  it("sends the session's kept facts over the ones computed at this boot", () => {
     // A new player's reload after an autosave must stay new for the session.
-    expect(bootCommonProps({ ...base, onboarded: true, savedAt: base.now - DAY, keptReturning: false }).returning).toBe(
-      false,
-    );
-  });
-});
-
-describe("keptSessionReturning", () => {
-  function fakeStore(initial?: string) {
-    const map = new Map<string, string>();
-    if (initial !== undefined) map.set(RETURNING_KEY, initial);
-    return {
-      map,
-      store: {
-        getItem: (k: string) => map.get(k) ?? null,
-        setItem: (k: string, v: string) => void map.set(k, v),
-      },
-    };
-  }
-
-  it("keeps the first boot's answer and reuses it on every later boot of the session", () => {
-    const { map, store } = fakeStore();
-    expect(keptSessionReturning(false, store)).toBe(false);
-    expect(map.get(RETURNING_KEY)).toBe("0");
-    // A reload later in the same tab: the device now has a save, but the
-    // session started new, so it stays new.
-    expect(keptSessionReturning(true, store)).toBe(false);
+    const session = { returning: false, first_week: "2026-11-30", new_day: true, new_week: false };
+    expect(bootCommonProps({ ...base, onboarded: true, savedAt: base.now - DAY, session })).toMatchObject({
+      returning: false,
+      first_week: "2026-11-30",
+      new_day: true,
+      new_week: false,
+    });
   });
 
-  it("reuses a kept returning answer", () => {
-    const { store } = fakeStore("1");
-    expect(keptSessionReturning(false, store)).toBe(true);
-  });
-
-  it("falls back to this boot's answer when storage is missing or throws", () => {
-    expect(keptSessionReturning(true, undefined)).toBe(true);
-    const throwing = {
-      getItem: () => {
-        throw new Error("denied");
-      },
-      setItem: () => {
-        throw new Error("denied");
-      },
-    };
-    expect(keptSessionReturning(true, throwing)).toBe(true);
-    expect(keptSessionReturning(false, throwing)).toBe(false);
-  });
-
-  it("stores a fresh answer when the kept value is unreadable", () => {
-    const { map, store } = fakeStore("garbage");
-    expect(keptSessionReturning(true, store)).toBe(true);
-    expect(map.get(RETURNING_KEY)).toBe("1");
+  it("leaves the visit counter's fields out when no session facts are passed", () => {
+    const props = bootCommonProps({ ...base, onboarded: true, savedAt: undefined });
+    expect(props).not.toHaveProperty("first_week");
+    expect(props).not.toHaveProperty("new_day");
+    expect(props).not.toHaveProperty("new_week");
   });
 });
 
