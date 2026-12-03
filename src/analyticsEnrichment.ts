@@ -131,8 +131,8 @@ export function displayModeBucket(standalone: boolean): string {
  * skipped the first-run checklist, or a tower is saved on the device. The game
  * itself treats a saved tower as a returning player (the title screen offers
  * Continue), so a player who comes back without ever finishing the checklist
- * counts as returning too. Before this, only the checklist counted, and about a
- * third of the sessions from devices that had played before read as new.
+ * counts as returning too. Before this, only the checklist counted, and many
+ * sessions from devices that had played before read as new.
  * A non-positive `savedAt` is a forged or corrupt stamp and does not count.
  */
 export function playedBefore(onboarded: boolean, savedAt: number | undefined): boolean {
