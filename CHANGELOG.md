@@ -25,6 +25,10 @@ prompt already tells players it is an engine update and shows the new version.
 Entries below 1.51.1 were curated from the commit history after the fact, so they
 are documentation only: no build that a client fetches carries them.
 
+## 4.17.9
+
+- The game now counts how many players come back each week without recognizing anyone: your browser keeps a note of the week you first played, and the Privacy page explains what is sent.
+
 ## 4.17.8
 
 - The game's anonymous play statistics now count a player who comes back to a saved tower as a returning player. Nothing new is collected.
