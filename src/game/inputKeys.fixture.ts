@@ -31,7 +31,7 @@ export interface FakeApp {
     resetAnchor: ReturnType<typeof vi.fn>;
     refreshCursorPreview: ReturnType<typeof vi.fn>;
   };
-  audio: { start: ReturnType<typeof vi.fn> };
+  audio: { start: ReturnType<typeof vi.fn>; setStyle: ReturnType<typeof vi.fn> };
   /** The world's canvas, in the page, so a wheel over it reaches the window. */
   canvas: HTMLCanvasElement;
   /** The camera's pan key, which `bindKeys` sets to the game's Space hold. */
@@ -61,7 +61,7 @@ export function makeApp(cursorValue: { tile: number; floor: number } | null = nu
       resetAnchor: vi.fn(),
       refreshCursorPreview: vi.fn(),
     },
-    audio: { start: vi.fn() },
+    audio: { start: vi.fn(), setStyle: vi.fn() },
     canvas: document.body.appendChild(drawElement<HTMLCanvasElement>(html`<canvas></canvas>`)),
   };
   liveListeners?.abort();

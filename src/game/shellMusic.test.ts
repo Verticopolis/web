@@ -6,7 +6,7 @@ const at = (search: string, hash = "") => ({
   history: { replaceState: vi.fn() },
 });
 
-const audio = () => ({ continueMusic: vi.fn(), start: vi.fn() });
+const audio = () => ({ setStyle: vi.fn(), continueMusic: vi.fn(), start: vi.fn() });
 
 describe("shellBeat", () => {
   it("reads the seconds into the theme and when they were read", () => {
@@ -33,6 +33,14 @@ describe("startShellSound", () => {
     expect(a.start).toHaveBeenCalledOnce();
     expect(a.continueMusic.mock.invocationCallOrder[0]).toBeLessThan(a.start.mock.invocationCallOrder[0]);
     expect(address.history.replaceState).toHaveBeenCalledWith(null, "", "/index.html?debug=fps#top");
+  });
+
+  it("plays the lobby arrangement, chosen before the theme picks up the beat", () => {
+    const a = audio();
+    startShellSound(a, at("?music=3.5&musicAt=1000"));
+    expect(a.setStyle).toHaveBeenCalledWith("lobby");
+    expect(a.setStyle.mock.invocationCallOrder[0]).toBeLessThan(a.continueMusic.mock.invocationCallOrder[0]);
+    expect(a.setStyle.mock.invocationCallOrder[0]).toBeLessThan(a.start.mock.invocationCallOrder[0]);
   });
 
   it("starts from the top without a beat, and leaves the address alone", () => {
