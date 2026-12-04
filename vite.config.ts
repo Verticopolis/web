@@ -658,6 +658,11 @@ export default defineConfig(({ command }) => ({
     // exposes, so a LAN or phone test opts in with `npm run dev -- --host`.
   },
   preview: {
+    // The preview serves only the built `dist/`, none of the dev server's
+    // source routes, and the screenshot scripts in the pinned container
+    // reach it on every interface, as they did when it inherited the dev
+    // server's old `host: true`.
+    host: true,
     // e2e/helpBar.spec.ts serves the game and a manual page from two hosts of
     // one site (game.test and help.game.test, mapped to the preview server),
     // as production does; `.test` names never resolve outside a test.
