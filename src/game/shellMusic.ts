@@ -1,3 +1,4 @@
+import type { MusicStyle } from "@verticopolis/components/audio/Audio";
 import { DESKTOP_BUILD } from "../deployTarget";
 import type { ShellAddress } from "../storage/shellMute";
 
@@ -32,7 +33,7 @@ export function shellBeat(search: string): ShellBeat | null {
 
 /** The part of the audio engine the theme's start needs. */
 export interface ShellMusicAudio {
-  setStyle(style: "original" | "lobby"): void;
+  setStyle(style: MusicStyle): void;
   continueMusic(seconds: number, asOf: number): void;
   start(): void;
 }
@@ -41,8 +42,9 @@ export interface ShellMusicAudio {
  * Starts the sound as the desktop build opens, from the shell's beat when it
  * passed one, and drops the beat from the address so a reload starts the
  * theme afresh. The desktop build plays the game's music in its lobby
- * arrangement (same tunes, a lighter band); the theme keeps its tempo and
- * length there, so a beat from the shell still lands in place.
+ * arrangement (the same tunes on electric piano, vibes, bass and brushes);
+ * the theme keeps its tempo and length there, so a beat from the shell still
+ * lands in place.
  */
 export function startShellSound(audio: ShellMusicAudio, at: ShellAddress): void {
   audio.setStyle("lobby");

@@ -334,9 +334,9 @@ a screen of its own before the game opened may pass where it was, `music`
 (seconds into the theme's loop) read at `musicAt` (milliseconds since 1970), and
 the title screen carries the theme on from that beat instead of starting it over
 (`src/game/shellMusic.ts`). The desktop build plays the game's music in the
-components' lobby arrangement (the same tunes on a lighter band, with the title
-theme at its own tempo and length, so that beat still lands). The game and its
-saves are unchanged.
+components' lobby arrangement (the same tunes on electric piano, vibes, bass and
+brushes, with the title theme at its own tempo and length, so that beat still
+lands). The game and its saves are unchanged.
 A Vercel build refuses the flag (`src/build/desktopBuild.ts`), and both read it
 through `src/deployTarget.ts`.
 
