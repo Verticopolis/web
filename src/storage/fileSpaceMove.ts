@@ -4,7 +4,7 @@
  * writes over a newer one, so running it again, after a move cut short or
  * over files already in use, loses nothing. Each tower goes in when the
  * files lack it or hold an older copy (by its `modified` time); one the files
- * hold as new or newer stays as it is, with its versions. A tower only the
+ * hold as new or newer (with its bytes) stays as it is, with its versions. A tower only the
  * browser holds whose name the files already use gets a free name
  * ("Name (2)"). Versions and flags are joined. Bodies go first and the list
  * last, and every file written is read back and compared.
@@ -55,13 +55,15 @@ function joinVersions(ours: readonly TowerVersion[], theirs: readonly TowerVersi
  */
 export async function moveFolderIn(store: GameStore, snapshot: FolderSnapshot): Promise<void> {
   const have = readIndex(parse(await store.read(INDEX_KEY)));
+  const bodies = new Set(await store.keys("towers/"));
   const writes: [string, Uint8Array][] = [];
   const entries = [...have];
   for (const e of snapshot.entries) {
     const bytes = snapshot.bodies.get(e.id);
     if (!bytes) continue;
     const at = entries.findIndex((h) => h.id === e.id);
-    if (at >= 0 && entries[at].modified >= e.modified) continue;
+    const kept = at >= 0 && entries[at].modified >= e.modified && bodies.has(bodyKey(entries[at].id, entries[at].kind));
+    if (kept) continue;
     const others = entries.filter((h) => h.id !== e.id);
     const name = others.some((h) => sameName(h.name, e.name)) ? freeName(e.name, others) : e.name;
     const entry = name === e.name ? e : { ...e, name };

@@ -237,6 +237,22 @@ describe("files already in use", () => {
     expect(saveStore.get(AUTO)).toBe("t9:played on the files");
   });
 
+  it("fills cleared files again from the browser and the mirror, though localStorage says the saves moved", async () => {
+    await moveAndPlay();
+    for (const key of await store.keys("")) await store.remove(key);
+    expect(await openDesktopSaves(SAVE_STORE_KEYS, times(), deps())).toBe(true);
+    expect(saveStore.get(AUTO)).toBe("t9:played on the files");
+    expect(new TextDecoder().decode((await store.read("saves/autosave.vctower"))!)).toBe("t9:played on the files");
+    expect(await fileSpace.open()).toBe(true);
+    expect(
+      fileSpace
+        .list()
+        .map((e) => e.name)
+        .sort(),
+    ).toEqual(["Harmony Tower", "TOWER1"]);
+    expect(await store.read(MOVED_KEY)).not.toBeNull();
+  });
+
   it("loses nothing when both markers are lost: the move runs again and keeps the newer files", async () => {
     const madeId = await moveAndPlay();
     const towers = (await store.keys("towers/")).sort();

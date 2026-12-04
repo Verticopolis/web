@@ -188,7 +188,10 @@ storage is left as it was, and the `localStorage` mirror keeps being written.
 
 **Two markers, and losing one.** Either marker alone is enough to never move
 again: a launch that finds `localStorage`'s marker but no `moved.json` writes
-`moved.json` back and plays on the files. With both lost, the move runs, and
+`moved.json` back and plays on the files, unless My Towers' list is gone from
+the files too (the files were cleared), when the merge fills them again from
+the browser's storage and the mirror. A tower the list names whose bytes are
+missing takes the browser's copy. With both lost, the move runs, and
 since it only merges, files in use lose nothing; a tower deleted after the
 move can come back from the browser's older copy. On the files the save
 store never reads a save the mirror lacks as deleted, since the files exist to

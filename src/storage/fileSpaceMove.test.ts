@@ -44,6 +44,14 @@ describe("moveFolderIn", () => {
     expect(text(await store.read("towers/index.json"))[0].modified).toBe(20);
   });
 
+  it("takes the browser's copy of a tower the files list but lost the bytes of", async () => {
+    const store = memoryStore();
+    await store.write("towers/index.json", json([entry("a", "A", 20)]));
+    await moveFolderIn(store, snapshot({ entries: [entry("a", "A", 10)], bodies: new Map([["a", bytes(1)]]) }));
+    expect([...(await store.read("towers/a.vctower"))!]).toEqual([1]);
+    expect(text(await store.read("towers/index.json"))[0].modified).toBe(10);
+  });
+
   it("takes a newer browser tower, joining its versions and keeping one original, the oldest", async () => {
     const store = memoryStore();
     const old: TowerVersion = { key: "v:a:o1", at: 1, size: 1, original: true };

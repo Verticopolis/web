@@ -29,6 +29,7 @@ import { StorageUnavailableError, type GameStore } from "@verticopolis/storage";
 import { openShellStore } from "@verticopolis/storage/shell";
 import { closeFileSpace, fileSpace, folderSettled, useFolderFiles } from "./fileSpace";
 import { SLOTS_COPIED } from "./fileSpaceDb";
+import { INDEX_KEY } from "./fileSpaceFiles";
 import { moveFolderIn, type FolderSnapshot } from "./fileSpaceMove";
 import type { TowerVersion } from "./fileVersions";
 import { decodeSaveValue, encodeSaveValue, saveFileKey, SaveFileFormError } from "./saveFileCodec";
@@ -213,7 +214,8 @@ const markerBytes = (from: string, at: number) => new TextEncoder().encode(JSON.
  *
  * Two markers say the files are the saves: `moved.json` in the files and
  * `vc.savesInFiles` in localStorage, read before this launch sets it. Either
- * one alone is enough to never move again; the files' marker is written back
+ * one alone is enough to never move again (localStorage's only while My
+ * Towers' list is still in the files); the files' marker is written back
  * when only localStorage's is left. With neither, the move runs, and it
  * merges (never removing a file or writing over a newer one), so running it
  * over files in use loses nothing.
@@ -226,10 +228,13 @@ export async function chooseDesktopSaves(
   const movedBefore = localMarker();
   const now = deps.now ?? Date.now;
   const store = (deps.openStore ?? (() => openShellStore({ beforeClose })))();
-  let marker: Uint8Array | null;
+  let inUse: boolean;
   try {
-    marker = await answerWithin(store.read(MOVED_KEY), deps.timeoutMs ?? FIRST_READ_TIMEOUT_MS);
-    if (!marker && movedBefore) await store.write(MOVED_KEY, markerBytes("files", now()));
+    const marker = await answerWithin(store.read(MOVED_KEY), deps.timeoutMs ?? FIRST_READ_TIMEOUT_MS);
+    // localStorage's marker alone keeps the files, unless My Towers' list is
+    // gone too (the files were cleared): then the merge below fills them again.
+    inUse = marker !== null || (movedBefore && (await store.read(INDEX_KEY)) !== null);
+    if (!marker && inUse) await store.write(MOVED_KEY, markerBytes("files", now()));
   } catch {
     void store.close();
     // Only "no answer" means the shell keeps no files; any other refusal is
@@ -237,7 +242,7 @@ export async function chooseDesktopSaves(
     // of saves that live in files.
     return { where: movedBefore ? "off" : "browser" };
   }
-  if (marker || movedBefore) {
+  if (inUse) {
     setLocalMarker();
     return { where: "files", store };
   }
