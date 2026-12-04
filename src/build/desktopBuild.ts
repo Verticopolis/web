@@ -12,8 +12,9 @@
  * item (src/ui/helpSiteMenu.ts) and saves no offline worker
  * (src/manual/manualOffline.ts). Its Open and Save As windows offer no folder
  * to link or copy from (src/storage/linkedFolder.ts `foldersOffered`). It asks its host once whether the shell
- * offers the Start menu's Exit (src/ui/desk/shellExit.ts). Everything else, the game and its saves
- * included, is the same build players get on the web. The page reads
+ * offers the Start menu's Exit (src/ui/desk/shellExit.ts). It keeps its saves and My Towers in
+ * files when the shell keeps files for it (src/storage/desktopSaves.ts). Everything else is the
+ * same build players get on the web. The page reads
  * the flag through src/deployTarget.ts, and the build's `version.json` carries
  * `"desktop": true` so the app's packaging can refuse a web build.
  *

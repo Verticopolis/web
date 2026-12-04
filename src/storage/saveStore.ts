@@ -29,6 +29,11 @@ import { fromBase64, STORE_MAGIC, toBase64 } from "./saveCompression";
  * once shared localStorage; a tab writing localStorage alone is heard through
  * the `storage` event. A later build that upgrades the database closes this
  * connection, and the tab goes back to localStorage.
+ *
+ * The desktop build, once its shell keeps files for it (`desktopSaves.ts`),
+ * opens the store on those files instead of IndexedDB ({@link SaveFiles}):
+ * the same memory, the same localStorage mirror and the same newer-copy rule
+ * at boot.
  */
 
 const DB_NAME = "verticopolis";
@@ -49,9 +54,21 @@ export interface SaveStoreKeys {
   readonly mirrored: readonly string[];
 }
 
-/** The open store: every managed key's value, and the database it persists to. */
+/** Where the open store persists its writes: IndexedDB, or the desktop
+ *  shell's files. */
+export interface Backend {
+  /** Write `entries` together where the backend can (IndexedDB: one
+   *  transaction), in order, and wait for them. */
+  write(entries: readonly Entry[]): Promise<void>;
+  /** Let go of what the backend holds. */
+  close(): void;
+}
+
+/** The open store: every managed key's value, and where it persists. */
 interface Open {
-  readonly db: IDBDatabase;
+  readonly backend: Backend;
+  /** The database, when the backend is IndexedDB. */
+  readonly db?: IDBDatabase;
   readonly values: Map<string, string>;
   readonly keys: SaveStoreKeys;
   readonly channel: BroadcastChannel | null;
@@ -130,7 +147,18 @@ async function readAll(db: IDBDatabase, keys: readonly string[]): Promise<Map<st
 
 /** One write: a key, its value (null deletes), and the value's deflate
  *  bytes when the writer already has them (`saveStore.set`). */
-type Entry = readonly [key: string, value: string | null, packed?: Uint8Array];
+export type Entry = readonly [key: string, value: string | null, packed?: Uint8Array];
+
+/** IndexedDB as a {@link Backend}. */
+function dbBackend(db: IDBDatabase): Backend {
+  return { write: (entries) => writeAll(db, entries), close: () => db.close() };
+}
+
+/** Saves kept somewhere other than IndexedDB (the desktop shell's files):
+ *  a {@link Backend} that can also read every managed key's value. */
+export interface SaveFiles extends Backend {
+  readAll(keys: readonly string[]): Promise<Map<string, string>>;
+}
 
 /** Write `entries` in one transaction and wait for it. */
 async function writeAll(db: IDBDatabase, entries: readonly Entry[], migrated = false): Promise<void> {
@@ -180,6 +208,8 @@ export interface OpenOptions {
   readonly savedAt: (value: string) => number | undefined;
   /** How long boot waits for the database before it plays on localStorage. */
   readonly timeoutMs?: number;
+  /** The desktop shell's files: open on them instead of IndexedDB. */
+  readonly files?: SaveFiles;
 }
 
 /** Boot waits this long for the database: an open that never answers (a
@@ -197,8 +227,8 @@ const OPEN_TIMEOUT_MS = 4000;
 export async function openSaveStore(keys: SaveStoreKeys, opts: OpenOptions): Promise<boolean> {
   if (open) return true;
   const factory = opts.factory ?? (typeof indexedDB === "undefined" ? undefined : indexedDB);
-  if (!factory) return false;
-  const connecting = connect(factory, keys, opts);
+  if (!opts.files && !factory) return false;
+  const connecting = opts.files ? connectFiles(opts.files, keys, opts) : connect(factory!, keys, opts);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<"late">(
     (resolve) => (timer = setTimeout(() => resolve("late"), opts.timeoutMs ?? OPEN_TIMEOUT_MS)),
@@ -207,12 +237,13 @@ export async function openSaveStore(keys: SaveStoreKeys, opts: OpenOptions): Pro
   clearTimeout(timer);
   if (answer === "late") {
     // The game plays on localStorage now; a database that answers later is let go.
-    void connecting.then((values) => values?.db.close());
+    void connecting.then((values) => values?.backend.close());
     return false;
   }
   if (!answer) return false;
   const channel = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(CHANNEL);
   const o: Open = {
+    backend: answer.backend,
     db: answer.db,
     values: answer.values,
     keys,
@@ -228,9 +259,10 @@ export async function openSaveStore(keys: SaveStoreKeys, opts: OpenOptions): Pro
   // A later build that upgrades the database waits for every open
   // connection to close: this one closes at once and the tab goes back to
   // localStorage, which holds every mirrored save.
-  o.db.onversionchange = () => {
-    if (open === o) leave();
-  };
+  if (answer.db)
+    answer.db.onversionchange = () => {
+      if (open === o) leave();
+    };
   return true;
 }
 
@@ -238,7 +270,7 @@ export async function openSaveStore(keys: SaveStoreKeys, opts: OpenOptions): Pro
 function leave(): void {
   if (!open) return;
   open.channel?.close();
-  open.db.close();
+  open.backend.close();
   open = null;
   if (typeof window !== "undefined") window.removeEventListener("storage", heardLocal);
 }
@@ -251,12 +283,15 @@ function heardLocal(e: StorageEvent): void {
   else if (open.keys.mirrored.includes(e.key)) heard({ key: e.key, value: e.newValue });
 }
 
+/** An opened backend, its database when it is IndexedDB, and every managed key's value. */
+interface Connected {
+  readonly backend: Backend;
+  readonly db?: IDBDatabase;
+  readonly values: Map<string, string>;
+}
+
 /** The database and every managed key's value, or null (see {@link openSaveStore}). */
-async function connect(
-  factory: IDBFactory,
-  keys: SaveStoreKeys,
-  opts: OpenOptions,
-): Promise<{ db: IDBDatabase; values: Map<string, string> } | null> {
+async function connect(factory: IDBFactory, keys: SaveStoreKeys, opts: OpenOptions): Promise<Connected | null> {
   let db: IDBDatabase | undefined;
   try {
     db = await openDb(factory);
@@ -265,32 +300,76 @@ async function connect(
       return null;
     }
     const values = await readAll(db, keys.managed);
-    const repairs: [string, string | null][] = [];
-    for (const key of keys.mirrored) {
-      const local = localValue(key);
-      const stored = values.get(key);
-      if (local === undefined || local === stored) continue;
-      // Every write of a mirrored key reaches localStorage first, so a key it
-      // no longer holds was deleted outside the store (an older build after a
-      // rollback, a tab whose store did not open): the database copy goes too.
-      if (local === null) {
-        values.delete(key);
-        repairs.push([key, null]);
-        continue;
-      }
-      const localAt = opts.savedAt(local);
-      const storedAt = stored === undefined ? undefined : opts.savedAt(stored);
-      // A tie, or a copy whose time cannot be read, goes to the database.
-      if (stored === undefined || (localAt !== undefined && (storedAt === undefined || localAt > storedAt))) {
-        values.set(key, local);
-        repairs.push([key, local]);
-      }
-    }
+    const repairs = mirrorRepairs(values, keys, opts);
     if (repairs.length) await writeAll(db, repairs);
-    return { db, values };
+    return { backend: dbBackend(db), db, values };
   } catch {
     db?.close();
     return null;
+  }
+}
+
+/** The shell's files and every managed key's value, or null. The desktop
+ *  build moved every save in before it opens here, so there is no first-run
+ *  copy out of localStorage; the newer-copy rule still runs. */
+async function connectFiles(files: SaveFiles, keys: SaveStoreKeys, opts: OpenOptions): Promise<Connected | null> {
+  try {
+    const values = await files.readAll(keys.managed);
+    const backend: Backend = files;
+    // The files outlive the browser's storage, so a key the mirror lacks
+    // means the mirror was lost, never that the save was deleted.
+    const repairs = mirrorRepairs(values, keys, opts, true);
+    if (repairs.length) await backend.write(repairs);
+    return { backend, values };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Take the newer copy of each mirrored key into `values`, and answer the
+ * writes that bring the backend in line. With `keepStored`, a key the mirror
+ * lacks keeps the backend's value and is written back to the mirror.
+ */
+function mirrorRepairs(
+  values: Map<string, string>,
+  keys: SaveStoreKeys,
+  opts: OpenOptions,
+  keepStored = false,
+): Entry[] {
+  const repairs: Entry[] = [];
+  for (const key of keys.mirrored) {
+    const local = localValue(key);
+    const stored = values.get(key);
+    if (local === undefined || local === stored) continue;
+    if (local === null && keepStored) {
+      if (stored !== undefined) refillMirror(key, stored);
+      continue;
+    }
+    // Every write of a mirrored key reaches localStorage first, so a key it
+    // no longer holds was deleted outside the store (an older build after a
+    // rollback, a tab whose store did not open): the database copy goes too.
+    if (local === null) {
+      values.delete(key);
+      repairs.push([key, null]);
+      continue;
+    }
+    const localAt = opts.savedAt(local);
+    const storedAt = stored === undefined ? undefined : opts.savedAt(stored);
+    // A tie, or a copy whose time cannot be read, goes to the database.
+    if (stored === undefined || (localAt !== undefined && (storedAt === undefined || localAt > storedAt))) {
+      values.set(key, local);
+      repairs.push([key, local]);
+    }
+  }
+  return repairs;
+}
+
+function refillMirror(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* the files still hold it; the mirror fills on the next write */
   }
 }
 
@@ -305,7 +384,7 @@ function heard(data: { key?: unknown; value?: unknown }): void {
 function persist(o: Open, key: string, value: string | null, packed?: Uint8Array): void {
   o.channel?.postMessage({ key, value });
   o.pending = o.pending.then(() =>
-    writeAll(o.db, [[key, value, packed]]).catch((err: unknown) => {
+    o.backend.write([[key, value, packed]]).catch((err: unknown) => {
       o.failed ??= err;
       // A mirrored key is still whole in localStorage, which wins at boot
       // when the database copy is older, so only the others are reported.
@@ -357,8 +436,9 @@ export const saveStore = {
     if (failed !== undefined) throw failed;
   },
   /** Where the saves live now. */
-  backend(): "indexedDB" | "localStorage" {
-    return open ? "indexedDB" : "localStorage";
+  backend(): "indexedDB" | "files" | "localStorage" {
+    if (!open) return "localStorage";
+    return open.db ? "indexedDB" : "files";
   },
   /** Hear each database write of a key localStorage does not mirror (a
    *  manual slot, the stash) that fails; returns the unsubscribe. */
@@ -367,6 +447,12 @@ export const saveStore = {
     return () => failureListeners.delete(listener);
   },
 };
+
+/** Close the store and go back to localStorage (the desktop build's move,
+ *  `desktopSaves.ts`, reads the saves through it once and lets it go). */
+export function closeSaveStore(): void {
+  leave();
+}
 
 /** Close the store and go back to localStorage, for tests. */
 export function closeSaveStoreForTests(): void {

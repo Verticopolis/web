@@ -26,6 +26,8 @@ import { engineSaveText, importObjection, looksLikeTowerSave, readSavedAt } from
 import { slotPopulation } from "./slotCensus";
 import { rememberedSlotInfo } from "./slotInfoMemo";
 import { openSaveStore, saveStore, type SaveStoreKeys } from "./saveStore";
+import { openDesktopSaves } from "./desktopSaves";
+import { DESKTOP_BUILD } from "../deployTarget";
 import { UNREADABLE_KEY } from "./unreadableStash";
 
 /**
@@ -59,10 +61,11 @@ const SAVE_KEYS = [AUTO_KEY, LEGACY_AUTO_KEY, ...SLOT_KEYS, UNREADABLE_KEY];
  *  when newer; the release after it mirrors only the autosave. */
 export const SAVE_STORE_KEYS: SaveStoreKeys = { managed: SAVE_KEYS, mirrored: SAVE_KEYS };
 
-/** Open the save store before the first save is read (boot). Resolves false
+/** Open the save store before the first save is read (boot); the desktop
+ *  build may keep it in the shell's files (`desktopSaves.ts`). Resolves false
  *  when the saves stay in localStorage; never rejects. */
 export function openSaves(factory?: IDBFactory): Promise<boolean> {
-  return openSaveStore(SAVE_STORE_KEYS, {
+  return (DESKTOP_BUILD ? openDesktopSaves : openSaveStore)(SAVE_STORE_KEYS, {
     factory,
     savedAt: (value) => {
       const text = decodeSlotText(value);

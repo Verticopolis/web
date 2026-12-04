@@ -1,5 +1,7 @@
 import type { SaveLoad } from "./saveLoad";
 import { isEngineStopped, isSplashUp } from "./interactionState";
+import { DESKTOP_BUILD } from "../deployTarget";
+import { onDesktopClose } from "../storage/desktopSaves";
 
 /**
  * When the game autosaves on its own: every 30 seconds, and when the tab goes to
@@ -52,4 +54,6 @@ export function startAutosave(saveLoad: Pick<SaveLoad, "autosave" | "save">, aft
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") saveOnHide(saveLoad);
   });
+  // A desktop shell about to close the game saves it first, and waits for the file.
+  if (DESKTOP_BUILD) onDesktopClose(() => saveOnHide(saveLoad));
 }
