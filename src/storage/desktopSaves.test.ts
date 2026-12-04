@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MemoryAdapter, memoryStore, StorageUnavailableError, type GameStore } from "@verticopolis/storage";
 import { FakeIndexedDb } from "../tests/fakeIndexedDb";
 import { chooseDesktopSaves, MOVED_KEY, MOVED_LOCAL, openDesktopSaves } from "./desktopSaves";
-import { closeFileSpaceForTests, fileSpace } from "./fileSpace";
+import { closeFileSpaceForTests, fileSpace, folderSettled } from "./fileSpace";
 import { SLOTS_COPIED } from "./fileSpaceDb";
 import { VERSION_GAP_MS } from "./fileVersions";
 import { STORE_MAGIC, toBase64 } from "./saveCompression";
@@ -149,19 +149,124 @@ describe("chooseDesktopSaves", () => {
     expect(decodeSaveValue((await store.read("saves/slot-3.vctower"))!)).toBe(storedValueOf(MODERN));
   });
 
-  it("clears tower files a move cut short left behind for a tower since deleted", async () => {
+  it("keeps a tower file a move cut short left behind, even for a tower since deleted", async () => {
     const { tdtId } = await seedBrowser();
     // Cut off after both towers' bodies, before the list and the marker.
-    adapter.failAt = 8;
+    adapter.failAt = 9;
     expect((await chooseDesktopSaves(SAVE_STORE_KEYS, opts, deps())).where).toBe("browser");
     expect(await store.read(MOVED_KEY)).toBeNull();
+    expect(await store.read("towers/index.json")).toBeNull();
     expect(await store.read(`towers/${tdtId}.tdt`)).not.toBeNull();
     expect(await fileSpace.open(fake.asFactory())).toBe(true);
     await fileSpace.remove(tdtId);
     closeFileSpaceForTests();
     adapter.failAt = Infinity;
-    await chooseDesktopSaves(SAVE_STORE_KEYS, opts, deps());
-    expect(await store.read(`towers/${tdtId}.tdt`)).toBeNull();
+    expect((await chooseDesktopSaves(SAVE_STORE_KEYS, opts, deps())).where).toBe("files");
+    // The move removes no file: the body stays, and My Towers lists it as recovered.
+    expect(same(await store.read(`towers/${tdtId}.tdt`), new Uint8Array([1, 2, 3, 4]))).toBe(true);
+  });
+
+  it("takes a save the browser holds newer than a file a move cut short wrote, and keeps a newer file", async () => {
+    await seedBrowser();
+    adapter.failAt = 3;
+    const times: Record<string, number> = { "t2:": 2, "t3:": 3 };
+    const withTimes = { ...opts, savedAt: (v: string) => times[v.slice(0, 3)] ?? 1 };
+    expect((await chooseDesktopSaves(SAVE_STORE_KEYS, withTimes, deps())).where).toBe("browser");
+    expect(decodeSaveValue((await store.read("saves/autosave.vctower"))!)).toBe(storedValueOf(LARGE));
+    // Played on the browser since: a newer autosave there, and a newer slot 1 in the files.
+    expect(await openSaveStore(SAVE_STORE_KEYS, withTimes)).toBe(true);
+    saveStore.set(AUTO, "t2:played since");
+    await saveStore.settled();
+    closeSaveStoreForTests();
+    adapter.failAt = Infinity;
+    await store.write("saves/slot-1.vctower", new TextEncoder().encode("t3:newer in the files"));
+    expect((await chooseDesktopSaves(SAVE_STORE_KEYS, withTimes, deps())).where).toBe("files");
+    expect(new TextDecoder().decode((await store.read("saves/autosave.vctower"))!)).toBe("t2:played since");
+    expect(new TextDecoder().decode((await store.read("saves/slot-1.vctower"))!)).toBe("t3:newer in the files");
+  });
+
+  it("gives up on a shell that never answers its first read, and plays on the browser", async () => {
+    const silent = memoryStore();
+    shell = () => ({ ...silent, read: () => new Promise<never>(() => {}), close: () => Promise.resolve() });
+    expect(await chooseDesktopSaves(SAVE_STORE_KEYS, opts, { ...deps(), timeoutMs: 10 })).toEqual({ where: "browser" });
+  });
+});
+
+describe("files already in use", () => {
+  const AFTER = new Uint8Array([7, 7, 7]);
+  /** Move in, then play on the files: a new tower, and a newer autosave. */
+  async function moveAndPlay(): Promise<string> {
+    await seedBrowser();
+    const times = { ...opts, savedAt: (v: string) => (v.startsWith("t9:") ? 9 : 1) };
+    expect(await openDesktopSaves(SAVE_STORE_KEYS, times, deps())).toBe(true);
+    saveStore.set(AUTO, "t9:played on the files");
+    await saveStore.settled();
+    expect(await fileSpace.open()).toBe(true);
+    const made = await fileSpace.add("Made after the move", "tower", AFTER, 5000);
+    await folderSettled();
+    closeSaveStoreForTests();
+    closeFileSpaceForTests();
+    return made.id;
+  }
+  const times = () => ({ ...opts, savedAt: (v: string) => (v.startsWith("t9:") ? 9 : 1) });
+
+  it("keeps every save file when localStorage is wiped, and fills the mirror again from them", async () => {
+    await moveAndPlay();
+    const files = (await store.keys("saves/")).sort();
+    localStorage.clear();
+    expect(await openDesktopSaves(SAVE_STORE_KEYS, times(), deps())).toBe(true);
+    await saveStore.settled();
+    expect((await store.keys("saves/")).sort()).toEqual(files);
+    expect(saveStore.get(AUTO)).toBe("t9:played on the files");
+    expect(saveStore.get(SLOT_1)).toBe(storedValueOf(WINNING));
+    expect(localStorage.getItem(AUTO)).toBe("t9:played on the files");
+    expect(localStorage.getItem(MOVED_LOCAL)).toBe("1");
+  });
+
+  it("never moves again when moved.json is lost but localStorage says the saves moved, and writes it back", async () => {
+    const madeId = await moveAndPlay();
+    const towers = (await store.keys("towers/")).sort();
+    await store.remove(MOVED_KEY);
+    const puts = adapter.puts;
+    expect(await openDesktopSaves(SAVE_STORE_KEYS, times(), deps())).toBe(true);
+    expect(adapter.puts).toBe(puts + 1);
+    expect(JSON.parse(new TextDecoder().decode((await store.read(MOVED_KEY))!))).toEqual({ from: "files", at: 42 });
+    expect((await store.keys("towers/")).sort()).toEqual(towers);
+    expect(await fileSpace.open()).toBe(true);
+    expect(same(await fileSpace.read(madeId), AFTER)).toBe(true);
+    expect(saveStore.get(AUTO)).toBe("t9:played on the files");
+  });
+
+  it("loses nothing when both markers are lost: the move runs again and keeps the newer files", async () => {
+    const madeId = await moveAndPlay();
+    const towers = (await store.keys("towers/")).sort();
+    await store.remove(MOVED_KEY);
+    localStorage.clear();
+    expect(await openDesktopSaves(SAVE_STORE_KEYS, times(), deps())).toBe(true);
+    expect((await store.keys("towers/")).sort()).toEqual(towers);
+    expect(await fileSpace.open()).toBe(true);
+    expect(
+      fileSpace
+        .list()
+        .map((e) => e.name)
+        .sort(),
+    ).toEqual(["Harmony Tower", "Made after the move", "TOWER1"]);
+    expect(same(await fileSpace.read(madeId), AFTER)).toBe(true);
+    expect(saveStore.get(AUTO)).toBe("t9:played on the files");
+    expect(new TextDecoder().decode((await store.read("saves/autosave.vctower"))!)).toBe("t9:played on the files");
+  });
+
+  it("gives a browser tower whose name the files already use a free name", async () => {
+    await moveAndPlay();
+    await store.remove(MOVED_KEY);
+    localStorage.clear();
+    expect(await fileSpace.open(fake.asFactory())).toBe(true);
+    const other = await fileSpace.add("Made after the move", "tower", new Uint8Array([5]), 6000);
+    closeFileSpaceForTests();
+    expect(await openDesktopSaves(SAVE_STORE_KEYS, times(), deps())).toBe(true);
+    expect(await fileSpace.open()).toBe(true);
+    expect(fileSpace.list().map((e) => e.name)).toContain("Made after the move (2)");
+    expect(same(await fileSpace.read(other.id), new Uint8Array([5]))).toBe(true);
   });
 });
 

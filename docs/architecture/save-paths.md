@@ -149,9 +149,9 @@ flowchart TD
   Ask -- no --> Marked{"localStorage says<br/>the saves moved?"}
   Marked -- no --> Browser["Browser storage, as on the website"]
   Marked -- yes --> Off["localStorage mirror only,<br/>My Towers closed"]
-  Ask -- yes --> Moved{"moved.json?"}
-  Moved -- yes --> Files["Files: saveStore + My Towers"]
-  Moved -- no --> Move["Move: copy, read back, compare,<br/>then moved.json"]
+  Ask -- yes --> Moved{"moved.json, or localStorage<br/>says the saves moved?"}
+  Moved -- yes --> Files["Files: saveStore + My Towers<br/>(moved.json written back if lost)"]
+  Moved -- no --> Move["Move: merge, read back, compare,<br/>then moved.json"]
   Move -- done --> Files
   Move -- cut short --> Browser
 ```
@@ -174,16 +174,35 @@ The shell runs one window per game and answers its requests one at a time.
 
 **The move.** The first launch whose route answers reads every save as the
 game would load it (the newer of IndexedDB and the mirror) and every My
-Towers file with its versions, writes each into its file, reads each back and
-compares it, removes any file a move cut short left for a tower since
-deleted, and only then writes `moved.json` and a `localStorage` marker. A
-move that fails leaves the files unused, and the game plays on the browser's
-storage until a later launch finishes it. The browser's storage is left as it
-was, and the `localStorage` mirror keeps being written.
+Towers file with its versions, and merges them into the files: a save or a
+tower goes in when the files lack it or hold an older copy (by the save's own
+time, or the tower's `modified`), and a file the files hold as new or newer
+stays as it is. The move never removes a file, so a tower file a move cut
+short left behind comes back as "Recovered tower" rather than vanish. A
+browser tower whose name the files already use gets a free name
+("Name (2)"). Each file written is read back and compared, and only then do
+`moved.json` and the `localStorage` marker (`vc.savesInFiles`) say the files
+are the saves. A move that fails leaves the files unused, and the game plays
+on the browser's storage until a later launch finishes it. The browser's
+storage is left as it was, and the `localStorage` mirror keeps being written.
+
+**Two markers, and losing one.** Either marker alone is enough to never move
+again: a launch that finds `localStorage`'s marker but no `moved.json` writes
+`moved.json` back and plays on the files. With both lost, the move runs, and
+since it only merges, files in use lose nothing; a tower deleted after the
+move can come back from the browser's older copy. On the files the save
+store never reads a save the mirror lacks as deleted, since the files exist to
+outlive the browser's storage: a lost or cleared mirror is filled again from
+the files. The shell's first answer has the same 4 seconds the browser's
+store gets to open; a shell that does not answer in time counts as one that
+keeps no files.
 
 **Rollback.** An older desktop build boots on IndexedDB and takes the newer
 mirror copy of each save, so the slots and the autosave come back current; its
-My Towers shows the towers as they were on the day of the move. A launch
+My Towers shows the towers as they were on the day of the move. Towers saved
+or changed in that older build go only to IndexedDB, and the next launch on
+the files does not look there again: they stay in the browser's storage,
+hidden from My Towers but never deleted. A launch
 after the move whose route does not answer plays on the mirror, with My
 Towers closed, and never shows the browser's older copies. The mirror holds
 every save only while every save is mirrored (`SAVE_STORE_KEYS`); a release
@@ -195,7 +214,8 @@ My Towers write it queued.
 
 `src/storage/desktopSaves.test.ts` moves real game-written towers in from a
 seeded IndexedDB and checks every file byte for byte, a move cut short and
-finished on the next launch, and the fallbacks; `fileSpaceFiles.test.ts`
+finished on the next launch, a cleared `localStorage`, a lost `moved.json`,
+both lost at once, and the fallbacks; `fileSpaceFiles.test.ts`
 covers My Towers on files, a write cut short included.
 
 ## Failure and recovery guarantees

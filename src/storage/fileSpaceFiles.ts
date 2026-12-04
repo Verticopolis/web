@@ -15,7 +15,7 @@
  * window holds.
  */
 
-import { isKey, StorageFullError, type GameStore } from "@verticopolis/storage";
+import { StorageFullError, type GameStore } from "@verticopolis/storage";
 import { freeName } from "./fileNames";
 import { readVersions, type TowerVersion } from "./fileVersions";
 import { FileGoneError, FileSpaceFullError, readIndex, type TowerFileEntry, type TowerFileKind } from "./fileSpaceDb";
@@ -30,8 +30,10 @@ import {
   type WriteOver,
 } from "./fileSpacePlans";
 
-const INDEX_KEY = "towers/index.json";
-const FLAGS_KEY = "towers/flags.json";
+/** My Towers' list. */
+export const INDEX_KEY = "towers/index.json";
+/** My Towers' flags. */
+export const FLAGS_KEY = "towers/flags.json";
 /** The name an unlisted tower comes back under. */
 export const RECOVERED_NAME = "Recovered tower";
 const BODY = /^towers\/([a-z0-9][a-z0-9-]*)\.(vctower|tdt)$/;
@@ -47,14 +49,17 @@ export function versionFileKey(key: string): string {
   return `versions/${id}/${rest}.vctower`;
 }
 
-function versionsListKey(id: string): string {
+/** The file a tower's version list is kept in. */
+export function versionsListKey(id: string): string {
   return `versions/${id}/list.json`;
 }
 
 const encoder = new TextEncoder();
-const json = (value: unknown) => encoder.encode(JSON.stringify(value));
+/** `value` as JSON bytes. */
+export const json = (value: unknown) => encoder.encode(JSON.stringify(value));
 
-function parse(bytes: Uint8Array | null): unknown {
+/** JSON bytes as a value, or undefined when they are none. */
+export function parse(bytes: Uint8Array | null): unknown {
   if (!bytes) return undefined;
   try {
     return JSON.parse(new TextDecoder().decode(bytes));
@@ -63,58 +68,14 @@ function parse(bytes: Uint8Array | null): unknown {
   }
 }
 
-function sameBytes(a: Uint8Array | null, b: Uint8Array): boolean {
+/** Whether `a` holds exactly `b`'s bytes. */
+export function sameBytes(a: Uint8Array | null, b: Uint8Array): boolean {
   return a !== null && a.length === b.length && a.every((v, i) => v === b[i]);
 }
 
 /** A failed write as the player's reason: a full disk, or the error itself. */
 function asWriteError(err: unknown): unknown {
   return err instanceof StorageFullError ? new FileSpaceFullError() : err;
-}
-
-/** Everything My Towers holds, as the move into files copies it. */
-export interface FolderSnapshot {
-  readonly entries: readonly TowerFileEntry[];
-  readonly bodies: ReadonlyMap<string, Uint8Array>;
-  readonly versions: ReadonlyMap<string, readonly TowerVersion[]>;
-  readonly versionBodies: ReadonlyMap<string, Uint8Array>;
-  readonly flags: readonly string[];
-}
-
-/** Every key `snapshot` writes, with its bytes; the list and flags last. */
-function snapshotFiles(snapshot: FolderSnapshot): [string, Uint8Array][] {
-  const files: [string, Uint8Array][] = [];
-  for (const e of snapshot.entries) {
-    const bytes = snapshot.bodies.get(e.id);
-    if (bytes) files.push([bodyKey(e.id, e.kind), bytes]);
-  }
-  for (const [id, list] of snapshot.versions) {
-    for (const v of list) {
-      const bytes = snapshot.versionBodies.get(v.key);
-      if (bytes) files.push([versionFileKey(v.key), bytes]);
-    }
-    files.push([versionsListKey(id), json(list)]);
-  }
-  files.push([INDEX_KEY, json(snapshot.entries)], [FLAGS_KEY, json(snapshot.flags)]);
-  return files;
-}
-
-/**
- * Copy `snapshot` into `store`, read every file back and compare it, and
- * remove any tower or version file the snapshot does not hold (left by a
- * move cut short). Runs only before the game plays on the files, so the
- * snapshot is the whole truth. Rejects, with the files not yet in use, when a
- * key is not one the store can keep or a file does not read back the same.
- */
-export async function moveFolderIn(store: GameStore, snapshot: FolderSnapshot): Promise<void> {
-  const files = snapshotFiles(snapshot);
-  const wanted = new Set(files.map(([key]) => key));
-  for (const [key] of files) if (!isKey(key)) throw new Error("A tower's id can't name a file.");
-  for (const [key, bytes] of files) await store.write(key, bytes);
-  for (const [key, bytes] of files)
-    if (!sameBytes(await store.read(key), bytes)) throw new Error("A tower did not read back the same.");
-  const stale = [...(await store.keys("towers/")), ...(await store.keys("versions/"))].filter((k) => !wanted.has(k));
-  for (const key of stale) await store.remove(key);
 }
 
 /** The folder on files, as `fileSpace` drives it. */

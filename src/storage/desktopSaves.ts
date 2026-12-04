@@ -9,11 +9,15 @@
  * The first time the route answers, the saves the browser's storage holds
  * are moved in: every save as the game would load it (the newer of IndexedDB
  * and its localStorage mirror), and every My Towers file with its versions,
- * each one read back and compared. Only then does a marker (`moved.json`)
- * say the files are the saves; a move cut short is started over at the next
- * launch, and the game plays on the browser's storage until one finishes.
- * The browser's storage is left as it was, and the localStorage mirror keeps
- * being written, so an older build still finds the slots and the autosave.
+ * each one read back and compared. Only then does a marker (`moved.json`,
+ * and `vc.savesInFiles` in localStorage) say the files are the saves; a move
+ * cut short runs again at the next launch, and the game plays on the
+ * browser's storage until one finishes. The move merges rather than copies
+ * (it never removes a file or writes over a newer one), so a move run again
+ * over files already in use loses nothing. The browser's storage is left as
+ * it was, and the localStorage mirror keeps being written, so an older build
+ * still finds the slots and the autosave; a mirror that was lost is filled
+ * again from the files, never read as saves deleted.
  *
  * After the move, a launch whose route does not answer turns saving to files
  * off rather than fall back to the browser's older copies: the saves play on
@@ -25,7 +29,7 @@ import { StorageUnavailableError, type GameStore } from "@verticopolis/storage";
 import { openShellStore } from "@verticopolis/storage/shell";
 import { closeFileSpace, fileSpace, folderSettled, useFolderFiles } from "./fileSpace";
 import { SLOTS_COPIED } from "./fileSpaceDb";
-import { moveFolderIn, type FolderSnapshot } from "./fileSpaceFiles";
+import { moveFolderIn, type FolderSnapshot } from "./fileSpaceMove";
 import type { TowerVersion } from "./fileVersions";
 import { decodeSaveValue, encodeSaveValue, saveFileKey, SaveFileFormError } from "./saveFileCodec";
 import {
@@ -117,15 +121,30 @@ async function browserFolder(factory?: IDBFactory): Promise<FolderSnapshot | nul
   }
 }
 
-/** Write every save into its file, read each back, and clear the file of a save there is none of. */
-async function moveSavesIn(store: GameStore, keys: SaveStoreKeys, values: Map<string, string>): Promise<void> {
+/**
+ * Write each save the files lack, or hold an older copy of, into its file,
+ * and read each back. A file is never removed and never replaced by a copy
+ * that is not newer (by `savedAt`; a tie or a time that cannot be read keeps
+ * the file), so a move run again over files in use changes nothing.
+ */
+async function moveSavesIn(
+  store: GameStore,
+  keys: SaveStoreKeys,
+  values: Map<string, string>,
+  savedAt: OpenOptions["savedAt"],
+): Promise<void> {
   for (const key of keys.managed) {
     const file = saveFileKey(key);
     if (file === null) throw new Error("A save has no file to go to.");
     const value = values.get(key);
-    if (value === undefined) {
-      await store.remove(file);
-      continue;
+    if (value === undefined) continue;
+    const held = await store.read(file);
+    if (held !== null) {
+      const heldValue = decodeSaveValue(held);
+      if (heldValue === value) continue;
+      const browserAt = savedAt(value);
+      const heldAt = heldValue === null ? undefined : savedAt(heldValue);
+      if (heldValue !== null && (browserAt === undefined || heldAt === undefined || browserAt <= heldAt)) continue;
     }
     const bytes = encodeSaveValue(value);
     await store.write(file, bytes);
@@ -168,32 +187,57 @@ export interface DesktopDeps {
   readonly openStore?: () => GameStore;
   readonly factory?: IDBFactory;
   readonly now?: () => number;
+  /** How long the first read may take before the shell counts as not answering. */
+  readonly timeoutMs?: number;
 }
+
+/** How long the shell's first answer may take, as long as the browser's store gets to open. */
+const FIRST_READ_TIMEOUT_MS = 4000;
+
+/** `read`, or a StorageUnavailableError once `ms` pass without an answer. */
+function answerWithin<T>(read: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new StorageUnavailableError()), ms);
+  });
+  return Promise.race([read, late]).finally(() => clearTimeout(timer));
+}
+
+const markerBytes = (from: string, at: number) => new TextEncoder().encode(JSON.stringify({ from, at }));
 
 /**
  * Pick where this launch keeps the saves, moving them into files the first
  * time the shell keeps files. Answers the store when it is files. Never
  * rejects: anything that goes wrong before the move is marked leaves the
  * saves in the browser's storage for this launch.
+ *
+ * Two markers say the files are the saves: `moved.json` in the files and
+ * `vc.savesInFiles` in localStorage, read before this launch sets it. Either
+ * one alone is enough to never move again; the files' marker is written back
+ * when only localStorage's is left. With neither, the move runs, and it
+ * merges (never removing a file or writing over a newer one), so running it
+ * over files in use loses nothing.
  */
 export async function chooseDesktopSaves(
   keys: SaveStoreKeys,
   opts: OpenOptions,
   deps: DesktopDeps = {},
 ): Promise<{ where: DesktopSaves; store?: GameStore }> {
+  const movedBefore = localMarker();
+  const now = deps.now ?? Date.now;
   const store = (deps.openStore ?? (() => openShellStore({ beforeClose })))();
   let marker: Uint8Array | null;
   try {
-    marker = await store.read(MOVED_KEY);
-  } catch (err) {
+    marker = await answerWithin(store.read(MOVED_KEY), deps.timeoutMs ?? FIRST_READ_TIMEOUT_MS);
+    if (!marker && movedBefore) await store.write(MOVED_KEY, markerBytes("files", now()));
+  } catch {
     void store.close();
     // Only "no answer" means the shell keeps no files; any other refusal is
     // read the same way, so a broken route never shows the browser's copies
     // of saves that live in files.
-    void err;
-    return { where: localMarker() ? "off" : "browser" };
+    return { where: movedBefore ? "off" : "browser" };
   }
-  if (marker) {
+  if (marker || movedBefore) {
     setLocalMarker();
     return { where: "files", store };
   }
@@ -201,10 +245,9 @@ export async function chooseDesktopSaves(
     const folder = await browserFolder(deps.factory);
     if (!folder) throw new StorageUnavailableError();
     const values = await browserSaves(keys, opts);
-    await moveSavesIn(store, keys, values);
+    await moveSavesIn(store, keys, values, opts.savedAt);
     await moveFolderIn(store, folder);
-    const at = (deps.now ?? Date.now)();
-    await store.write(MOVED_KEY, new TextEncoder().encode(JSON.stringify({ from: "browser", at })));
+    await store.write(MOVED_KEY, markerBytes("browser", now()));
     setLocalMarker();
     return { where: "files", store };
   } catch {

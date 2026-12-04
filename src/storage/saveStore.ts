@@ -316,7 +316,9 @@ async function connectFiles(files: SaveFiles, keys: SaveStoreKeys, opts: OpenOpt
   try {
     const values = await files.readAll(keys.managed);
     const backend: Backend = files;
-    const repairs = mirrorRepairs(values, keys, opts);
+    // The files outlive the browser's storage, so a key the mirror lacks
+    // means the mirror was lost, never that the save was deleted.
+    const repairs = mirrorRepairs(values, keys, opts, true);
     if (repairs.length) await backend.write(repairs);
     return { backend, values };
   } catch {
@@ -326,14 +328,24 @@ async function connectFiles(files: SaveFiles, keys: SaveStoreKeys, opts: OpenOpt
 
 /**
  * Take the newer copy of each mirrored key into `values`, and answer the
- * writes that bring the backend in line.
+ * writes that bring the backend in line. With `keepStored`, a key the mirror
+ * lacks keeps the backend's value and is written back to the mirror.
  */
-function mirrorRepairs(values: Map<string, string>, keys: SaveStoreKeys, opts: OpenOptions): Entry[] {
+function mirrorRepairs(
+  values: Map<string, string>,
+  keys: SaveStoreKeys,
+  opts: OpenOptions,
+  keepStored = false,
+): Entry[] {
   const repairs: Entry[] = [];
   for (const key of keys.mirrored) {
     const local = localValue(key);
     const stored = values.get(key);
     if (local === undefined || local === stored) continue;
+    if (local === null && keepStored) {
+      if (stored !== undefined) refillMirror(key, stored);
+      continue;
+    }
     // Every write of a mirrored key reaches localStorage first, so a key it
     // no longer holds was deleted outside the store (an older build after a
     // rollback, a tab whose store did not open): the database copy goes too.
@@ -351,6 +363,14 @@ function mirrorRepairs(values: Map<string, string>, keys: SaveStoreKeys, opts: O
     }
   }
   return repairs;
+}
+
+function refillMirror(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* the files still hold it; the mirror fills on the next write */
+  }
 }
 
 /** Another tab wrote `key`: take its value into memory. */
