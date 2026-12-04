@@ -394,10 +394,13 @@ describe("audio kick + pagehide", () => {
   });
 
   it("waits for a gesture on the web, and starts at once in the desktop build", () => {
-    expect(makeApp().audio.start).not.toHaveBeenCalled();
+    const web = makeApp();
+    expect(web.audio.start).not.toHaveBeenCalled();
+    expect(web.audio.setStyle).not.toHaveBeenCalled();
     build.desktop = true;
     try {
       const app = makeApp();
+      expect(app.audio.setStyle).toHaveBeenCalledWith("lobby");
       expect(app.audio.start).toHaveBeenCalledTimes(1);
       window.dispatchEvent(new Event("pointerdown"));
       expect(app.audio.start).toHaveBeenCalledTimes(2);
