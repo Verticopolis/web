@@ -223,7 +223,9 @@ function hogql(query, { display = "ActionsTable", chartSettings } = {}) {
  *  docs/analytics-measurement-status.md (row 18) for what this counts.
  *  `since` is a fixed window in the SQL, starting on a Monday, so a tile reads
  *  whole weeks and ignores the dashboard's date filter (which would cut a week
- *  and drop a cohort's week 0).
+ *  and drop a cohort's week 0). The pick looks four weeks before `since` and
+ *  then keeps only sessions whose first boot is inside the window, so a tab
+ *  opened before the window and reloaded inside it is never counted there.
  *  @param {string} since A HogQL time expression for the window's first instant. */
 const visitWeeksSql = (since) =>
   [
@@ -233,9 +235,9 @@ const visitWeeksSql = (since) =>
     "  FROM events",
     "  WHERE event = 'boot' AND properties.environment = 'production'",
     "    AND arrayMap(x -> toInt64OrZero(x), splitByChar('.', coalesce(toString(properties.version), ''))) >= [4, 17, 9]",
-    `    AND timestamp >= ${since}`,
+    `    AND timestamp >= ${since} - INTERVAL 4 WEEK`,
     "  GROUP BY distinct_id",
-    ") WHERE b.2 = 'earlier' OR toDayOfWeek(toDateOrNull(b.2)) = 1",
+    `) WHERE first_boot >= ${since} AND (b.2 = 'earlier' OR toDayOfWeek(toDateOrNull(b.2)) = 1)`,
   ].join("\n");
 
 /** The saved view the session-length tiles read instead of the raw event.
