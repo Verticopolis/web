@@ -3,8 +3,8 @@ import { SaveGame, SLOT_COUNT, type SlotInfo } from "./SaveGame";
 import { slotLabel } from "./slotLabels";
 import { toTowerFile } from "./towerFileCodec";
 
-/** The folder's flag that says the save slots were copied in. */
-export const SLOTS_COPIED = "slotsCopied";
+import { SLOTS_COPIED } from "./fileSpaceDb";
+export { SLOTS_COPIED } from "./fileSpaceDb";
 
 /**
  * The three save slots as My Towers files (owner, 2026-11-15: "the 3 slots

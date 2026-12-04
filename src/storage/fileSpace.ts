@@ -15,20 +15,21 @@
  * keeps its earlier versions here (`fileVersions.ts`), out of the list.
  */
 
-import { cleanFileName, copyName, freeName, sameName } from "./fileNames";
-import { originalVersion, planVersions, readVersions, versionsKey, type TowerVersion } from "./fileVersions";
+import { cleanFileName, freeName, sameName } from "./fileNames";
+import { readVersions, versionsKey, type TowerVersion } from "./fileVersions";
 import {
   asWriteError,
   committed,
   done,
-  FileConflictError,
-  FileGoneError,
-  FileNameTakenError,
   FileSpaceFullError,
   readIndex,
   type TowerFileEntry,
   type TowerFileKind,
 } from "./fileSpaceDb";
+import { newId, planAdd, planDuplicate, planRename, planSave } from "./fileSpacePlans";
+import { openFilesFolder, type FilesFolder } from "./fileSpaceFiles";
+import { BODIES, INDEX, META, queue, update, writeOver, type Open } from "./fileSpaceIdb";
+import type { GameStore } from "@verticopolis/storage";
 export {
   FileConflictError,
   FileGoneError,
@@ -41,24 +42,30 @@ export { cleanFileName, copyName, FILE_NAME_MAX, freeName } from "./fileNames";
 
 const DB_NAME = "verticopolis-files";
 const DB_VERSION = 1;
-const BODIES = "bodies";
-const META = "meta";
-/** The META record that lists every file. */
-const INDEX = "index";
 const CHANNEL = "verticopolis-files";
-
-interface Open {
-  readonly db: IDBDatabase;
-  entries: TowerFileEntry[];
-  readonly channel: BroadcastChannel | null;
-  pending: Promise<unknown>;
-  /** The write time of each file as this tab last read or wrote it, so a
-   *  write over a file another tab wrote since is refused. */
-  readonly seen: Map<string, number>;
-}
 
 let open: Open | null = null;
 let opening: Promise<boolean> | null = null;
+/** The desktop build's choice (`desktopSaves.ts`): the shell's files, "off"
+ *  (the files are the player's but the shell does not answer), or null for
+ *  IndexedDB. */
+let filesSource: GameStore | "off" | null = null;
+/** The folder on the shell's files, once open. */
+let files: FilesFolder | null = null;
+
+/** The list as it stands, on whichever backend is open. */
+function entriesNow(): TowerFileEntry[] {
+  return files?.entries ?? open?.entries ?? [];
+}
+
+/**
+ * Keep My Towers on the desktop shell's files from the next open on, or
+ * keep it closed ("off"). The desktop build decides this at boot, before
+ * anything opens the folder.
+ */
+export function useFolderFiles(source: GameStore | "off"): void {
+  filesSource = source;
+}
 const listeners = new Set<() => void>();
 
 async function loadIndex(db: IDBDatabase): Promise<TowerFileEntry[]> {
@@ -68,72 +75,6 @@ async function loadIndex(db: IDBDatabase): Promise<TowerFileEntry[]> {
 
 function changed(): void {
   for (const listener of listeners) listener();
-}
-
-/** Run `write` after every write before it. Each write sets the new list
- *  itself once its transaction commits. */
-function queue<T>(o: Open, write: () => Promise<T>): Promise<T> {
-  const run = o.pending.then(write, write);
-  o.pending = run.catch(() => undefined);
-  return run;
-}
-
-/** A write's plan: the new list, a body to put (or remove with `null`), and
- *  what the write answers. */
-interface Change<T> {
-  readonly entries: TowerFileEntry[];
-  readonly body?: { readonly id: string; readonly bytes: Uint8Array | null };
-  readonly result: T;
-}
-
-/**
- * Run one write in one readwrite transaction that reads the list first, so
- * the plan always starts from the list as it is on disk: another tab's write
- * that this tab has not heard of yet is kept, never overwritten (#2319
- * review). `bodyOf` also reads that file's bytes for the plan. A plan that
- * throws writes nothing and the write rejects with its error.
- */
-function update<T>(
-  o: Open,
-  plan: (list: TowerFileEntry[], body: Uint8Array | null) => Change<T>,
-  bodyOf?: string,
-): Promise<T> {
-  return queue(o, async () => {
-    const tx = o.db.transaction([META, BODIES], "readwrite");
-    const out: { change: Change<T> | null; refused: unknown } = { change: null, refused: null };
-    const indexReq = tx.objectStore(META).get(INDEX);
-    const bodyReq = bodyOf === undefined ? null : tx.objectStore(BODIES).get(bodyOf);
-    // Requests in one transaction answer in order, so the last one's answer
-    // comes after every read the plan needs.
-    (bodyReq ?? indexReq).onsuccess = () => {
-      let change: Change<T>;
-      try {
-        change = plan(readIndex(indexReq.result), bodyReq?.result instanceof Uint8Array ? bodyReq.result : null);
-      } catch (err) {
-        out.refused = err;
-        return;
-      }
-      if (change.body?.bytes) tx.objectStore(BODIES).put(change.body.bytes, change.body.id);
-      else if (change.body) tx.objectStore(BODIES).delete(change.body.id);
-      tx.objectStore(META).put(change.entries, INDEX);
-      out.change = change;
-    };
-    try {
-      await committed(tx);
-    } catch (err) {
-      throw asWriteError(err);
-    }
-    if (!out.change) throw out.refused ?? new Error("The tower folder's write was aborted.");
-    o.entries = out.change.entries;
-    o.channel?.postMessage("changed");
-    changed();
-    return out.change.result;
-  });
-}
-
-function newId(): string {
-  const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
-  return c?.randomUUID ? c.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 }
 
 /** A file to write, for {@link fileSpace.addOnce}. */
@@ -159,7 +100,14 @@ async function connect(factory: IDBFactory): Promise<boolean> {
     };
     const db = await done(req);
     const channel = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(CHANNEL);
-    const o: Open = { db, entries: await loadIndex(db), channel, pending: Promise.resolve(), seen: new Map() };
+    const o: Open = {
+      db,
+      entries: await loadIndex(db),
+      channel,
+      pending: Promise.resolve(),
+      seen: new Map(),
+      notify: changed,
+    };
     open = o;
     // A window shown while the folder was still opening fills in now.
     changed();
@@ -191,89 +139,28 @@ function seen(o: Open, entry: TowerFileEntry): TowerFileEntry {
   return entry;
 }
 
-interface WriteOver {
-  readonly id: string;
-  readonly bytes: Uint8Array;
-  readonly modified: number;
-  readonly manual: boolean;
-  readonly onlyNewer: boolean;
-}
-
-/** One {@link fileSpace.overwrite} transaction. A file's first write keeps
- *  what it held as its original, always; `newVersion` also keeps the new
- *  bytes as a version when one is due. */
-async function writeOver(o: Open, w: WriteOver, newVersion: boolean): Promise<TowerFileEntry> {
-  const tx = o.db.transaction([META, BODIES], "readwrite");
-  const meta = tx.objectStore(META);
-  const bodies = tx.objectStore(BODIES);
-  const out: { entries: TowerFileEntry[] | null; entry: TowerFileEntry | null; refused: Error | null } = {
-    entries: null,
-    entry: null,
-    refused: null,
-  };
-  const indexReq = meta.get(INDEX);
-  const versionsReq = meta.get(versionsKey(w.id));
-  // The body is read only for a file with no versions yet: its original,
-  // kept on every first write, the full-device retry too.
-  const write = (oldBody: unknown) => {
-    const list = readIndex(indexReq.result);
-    const old = list.find((e) => e.id === w.id);
-    if (!old || old.kind !== "tower") return;
-    const last = o.seen.get(w.id);
-    if (last !== undefined && last !== old.modified) {
-      out.refused = new FileConflictError();
-      return;
-    }
-    if (w.onlyNewer && old.modified > w.modified) {
-      out.entries = list;
-      out.entry = old;
-      return;
-    }
-    const entry: TowerFileEntry = { ...old, size: w.bytes.byteLength, modified: w.modified };
-    bodies.put(w.bytes, w.id);
-    let kept = readVersions(versionsReq.result);
-    if (versionsReq.result === undefined && oldBody instanceof Uint8Array) {
-      const original = originalVersion(w.id, old.modified, oldBody.byteLength);
-      bodies.put(oldBody, original.key);
-      kept = [original];
-    }
-    if (newVersion) {
-      const plan = planVersions(kept, w.id, w.modified, w.bytes.byteLength, w.manual);
-      if (plan.put) bodies.put(w.bytes, plan.put.key);
-      for (const key of plan.drop) bodies.delete(key);
-      meta.put(plan.versions, versionsKey(w.id));
-    } else if (versionsReq.result === undefined) {
-      meta.put(kept, versionsKey(w.id));
-    }
-    out.entries = list.map((e) => (e.id === w.id ? entry : e));
-    out.entry = entry;
-    meta.put(out.entries, INDEX);
-  };
-  versionsReq.onsuccess = () => {
-    if (versionsReq.result !== undefined) return write(null);
-    const bodyReq = bodies.get(w.id);
-    bodyReq.onsuccess = () => write(bodyReq.result);
-  };
-  try {
-    await committed(tx);
-  } catch (err) {
-    throw asWriteError(err);
-  }
-  if (out.refused) throw out.refused;
-  if (!out.entries || !out.entry) throw new FileGoneError();
-  if (out.entry.modified === w.modified) o.seen.set(w.id, w.modified);
-  o.entries = out.entries;
-  o.channel?.postMessage("changed");
-  changed();
-  return out.entry;
-}
-
 export const fileSpace = {
   /** Open the folder once; false when IndexedDB is missing or refuses (some
    *  private windows), and the folder stays closed. Never rejects. */
   open(factory?: IDBFactory): Promise<boolean> {
-    if (open) return Promise.resolve(true);
+    if (open || files) return Promise.resolve(true);
     if (opening) return opening;
+    if (filesSource === "off") return Promise.resolve(false);
+    if (filesSource) {
+      const attempt: Promise<boolean> = openFilesFolder(filesSource, changed).then(
+        (folder) => {
+          files = folder;
+          changed();
+          return true;
+        },
+        () => {
+          if (opening === attempt) opening = null;
+          return false;
+        },
+      );
+      opening = attempt;
+      return attempt;
+    }
     const f = factory ?? (typeof indexedDB === "undefined" ? undefined : indexedDB);
     if (!f) return Promise.resolve(false);
     // A refusal (even one the factory throws at once) clears `opening` after
@@ -286,31 +173,32 @@ export const fileSpace = {
     return attempt;
   },
   isOpen(): boolean {
-    return open !== null;
+    return open !== null || files !== null;
   },
   /** Whether the folder is still opening (the first open on a device can
    *  take a moment on a phone). */
   isOpening(): boolean {
-    return open === null && opening !== null;
+    return open === null && files === null && opening !== null;
   },
   /** Every file, newest first; empty while the folder is closed. */
   list(): TowerFileEntry[] {
-    return open ? [...open.entries].sort((a, b) => b.modified - a.modified) : [];
+    return [...entriesNow()].sort((a, b) => b.modified - a.modified);
   },
   /** The file called `name`, in any case. */
   find(name: string): TowerFileEntry | undefined {
-    return open?.entries.find((e) => sameName(e.name, name));
+    return entriesNow().find((e) => sameName(e.name, name));
   },
   get(id: string): TowerFileEntry | undefined {
-    return open?.entries.find((e) => e.id === id);
+    return entriesNow().find((e) => e.id === id);
   },
   /** How many files the folder holds and their bytes. */
   usage(): { count: number; bytes: number } {
-    const entries = open?.entries ?? [];
+    const entries = entriesNow();
     return { count: entries.length, bytes: entries.reduce((sum, e) => sum + e.size, 0) };
   },
   /** A file's bytes, or null when it is gone. Notes the write time read. */
   async read(id: string): Promise<Uint8Array | null> {
+    if (files) return files.read(id);
     const o = need();
     const tx = o.db.transaction([META, BODIES], "readonly");
     const indexReq = tx.objectStore(META).get(INDEX);
@@ -334,16 +222,11 @@ export const fileSpace = {
     modified = Date.now(),
     replace = true,
   ): Promise<TowerFileEntry> {
-    const o = need();
     const clean = cleanFileName(name);
     if (!clean) return Promise.reject(new Error("Type a name for the tower."));
-    return update(o, (list) => {
-      const old = list.find((e) => sameName(e.name, clean));
-      if (old && !replace) throw new FileNameTakenError(old.name);
-      const entry: TowerFileEntry = { id: old?.id ?? newId(), name: clean, kind, size: bytes.byteLength, modified };
-      const entries = old ? list.map((e) => (e.id === old.id ? entry : e)) : [...list, entry];
-      return { entries, body: { id: entry.id, bytes }, result: entry };
-    }).then((entry) => seen(o, entry));
+    if (files) return files.save(clean, kind, bytes, modified, replace);
+    const o = need();
+    return update(o, (list) => planSave(list, clean, kind, bytes, modified, replace)).then((entry) => seen(o, entry));
   },
   /**
    * Add `bytes` as a new file, under `name` or, when that is taken, the first
@@ -351,47 +234,26 @@ export const fileSpace = {
    * the list as the write reads it.
    */
   add(name: string, kind: TowerFileKind, bytes: Uint8Array, modified = Date.now()): Promise<TowerFileEntry> {
-    const o = need();
     const clean = cleanFileName(name) || "Tower";
-    return update(o, (list) => {
-      const entry: TowerFileEntry = {
-        id: newId(),
-        name: freeName(clean, list),
-        kind,
-        size: bytes.byteLength,
-        modified,
-      };
-      return { entries: [...list, entry], body: { id: entry.id, bytes }, result: entry };
-    }).then((entry) => seen(o, entry));
+    if (files) return files.add(clean, kind, bytes, modified);
+    const o = need();
+    return update(o, (list) => planAdd(list, clean, kind, bytes, modified)).then((entry) => seen(o, entry));
   },
   /** Give file `id` a new name; rejects with {@link FileNameTakenError} when
    *  another file has it. */
   rename(id: string, name: string): Promise<TowerFileEntry> {
-    const o = need();
     const clean = cleanFileName(name);
     if (!clean) return Promise.reject(new Error("Type a name for the tower."));
-    return update(o, (list) => {
-      const entry = list.find((e) => e.id === id);
-      if (!entry) throw new Error("That tower is gone.");
-      if (list.some((e) => e.id !== id && sameName(e.name, clean))) throw new FileNameTakenError(clean);
-      const renamed = { ...entry, name: clean };
-      return { entries: list.map((e) => (e.id === id ? renamed : e)), result: renamed };
-    });
+    if (files) return files.rename(id, clean);
+    const o = need();
+    return update(o, (list) => planRename(list, id, clean));
   },
   /** A copy of file `id` beside it, named "Copy of …" (then "Copy (2) of …"
    *  and up) so it never replaces another file. */
   duplicate(id: string): Promise<TowerFileEntry> {
+    if (files) return files.duplicate(id);
     const o = need();
-    return update(
-      o,
-      (list, bytes) => {
-        const entry = list.find((e) => e.id === id);
-        if (!entry || !bytes) throw new Error("That tower is gone.");
-        const copy: TowerFileEntry = { ...entry, id: newId(), name: copyName(entry.name, list), modified: Date.now() };
-        return { entries: [...list, copy], body: { id: copy.id, bytes }, result: copy };
-      },
-      id,
-    );
+    return update(o, (list, bytes) => planDuplicate(list, id, bytes), id);
   },
   /**
    * Write `bytes` over tower file `id`, keeping its name and place, and keep a
@@ -414,6 +276,7 @@ export const fileSpace = {
     manual = false,
     onlyNewer = false,
   ): Promise<TowerFileEntry> {
+    if (files) return files.overwrite({ id, bytes, modified, manual, onlyNewer });
     const o = need();
     return queue(o, async () => {
       try {
@@ -426,12 +289,14 @@ export const fileSpace = {
   },
   /** File `id`'s earlier versions, newest first. */
   async versions(id: string): Promise<TowerVersion[]> {
+    if (files) return files.versions(id);
     const o = need();
     const tx = o.db.transaction(META, "readonly");
     return readVersions(await done(tx.objectStore(META).get(versionsKey(id)))).sort((a, b) => b.at - a.at);
   },
   /** A version's bytes, or null when it is gone. */
   async readVersion(key: string): Promise<Uint8Array | null> {
+    if (files) return files.readVersion(key);
     const o = need();
     const tx = o.db.transaction(BODIES, "readonly");
     const bytes = await done(tx.objectStore(BODIES).get(key));
@@ -439,6 +304,7 @@ export const fileSpace = {
   },
   /** Delete file `id` and its versions. */
   remove(id: string): Promise<void> {
+    if (files) return files.remove(id);
     const o = need();
     return queue(o, async () => {
       const tx = o.db.transaction([META, BODIES], "readwrite");
@@ -469,7 +335,8 @@ export const fileSpace = {
    * read inside that transaction, so two tabs doing this at once add the
    * files once. Resolves to how many files were added.
    */
-  addOnce(key: string, files: readonly NewTowerFile[]): Promise<number> {
+  addOnce(key: string, adding: readonly NewTowerFile[]): Promise<number> {
+    if (files) return files.addOnce(key, adding);
     const o = need();
     return queue(o, async () => {
       const tx = o.db.transaction([META, BODIES], "readwrite");
@@ -481,7 +348,7 @@ export const fileSpace = {
         const indexReq = meta.get(INDEX);
         indexReq.onsuccess = () => {
           const list = readIndex(indexReq.result);
-          for (const f of files) {
+          for (const f of adding) {
             const entry: TowerFileEntry = {
               id: newId(),
               name: freeName(f.name, list),
@@ -506,16 +373,18 @@ export const fileSpace = {
       o.entries = added.entries;
       o.channel?.postMessage("changed");
       changed();
-      return files.length;
+      return adding.length;
     });
   },
   /** A small flag kept with the folder (the one-time slot copy's). */
   async flag(key: string): Promise<boolean> {
+    if (files) return files.flag(key);
     const o = need();
     const tx = o.db.transaction(META, "readonly");
     return (await done(tx.objectStore(META).get(key))) === true;
   },
   setFlag(key: string): Promise<void> {
+    if (files) return files.addOnce(key, []).then(() => undefined);
     const o = need();
     return queue(o, async () => {
       const tx = o.db.transaction(META, "readwrite");
@@ -531,11 +400,27 @@ export const fileSpace = {
   },
 };
 
+/** Close the IndexedDB folder and forget it, keeping its listeners (the
+ *  desktop build's move reads it once and lets it go). */
+export function closeFileSpace(): void {
+  open?.channel?.close();
+  open?.db.close();
+  open = null;
+  opening = null;
+}
+
+/** Settles once every write My Towers has queued on the shell's files has. */
+export function folderSettled(): Promise<void> {
+  return files ? files.idle() : Promise.resolve();
+}
+
 /** Close the folder, for tests. */
 export function closeFileSpaceForTests(): void {
   open?.channel?.close();
   open?.db.close();
   open = null;
   opening = null;
+  files = null;
+  filesSource = null;
   listeners.clear();
 }

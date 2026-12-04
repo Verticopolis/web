@@ -5,6 +5,9 @@
 
 export type TowerFileKind = "tower" | "tdt";
 
+/** The folder's flag that says the save slots were copied in. */
+export const SLOTS_COPIED = "slotsCopied";
+
 export interface TowerFileEntry {
   readonly id: string;
   readonly name: string;

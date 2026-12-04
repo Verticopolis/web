@@ -132,6 +132,72 @@ the tab goes back to `localStorage`.
 `e2e/saveRoundTrip.spec.ts` checks the towers come back from IndexedDB alone,
 the same game, after a reload.
 
+### In a desktop shell
+
+The desktop build (`npm run build:desktop`) asks its own host once at boot,
+before the first save is read, whether the shell keeps files for it: the
+storage package's route (`@verticopolis/storage`, `/api/storage/v1/` with
+its request header). When the shell answers, every save and My Towers live in
+files in the shell's data folder (`src/storage/desktopSaves.ts`); when it
+does not (an older shell, a phone), the saves stay in the browser's storage as
+on the website. The website's build never runs this path: it is compiled
+only into the desktop build.
+
+```mermaid
+flowchart TD
+  Boot["Boot (desktop build)"] --> Ask{"Route answers?"}
+  Ask -- no --> Marked{"localStorage says<br/>the saves moved?"}
+  Marked -- no --> Browser["Browser storage, as on the website"]
+  Marked -- yes --> Off["localStorage mirror only,<br/>My Towers closed"]
+  Ask -- yes --> Moved{"moved.json?"}
+  Moved -- yes --> Files["Files: saveStore + My Towers"]
+  Moved -- no --> Move["Move: copy, read back, compare,<br/>then moved.json"]
+  Move -- done --> Files
+  Move -- cut short --> Browser
+```
+
+| File | Holds |
+| --- | --- |
+| `saves/autosave.vctower`, `saves/slot-1.vctower` to `slot-3`, `saves/old-autosave.vctower` | each save: a compressed save as the binary `VCTOWER2` file Save As writes, so it opens in Open…; an older text save as its text (`saveFileCodec.ts`) |
+| `saves/unreadable.dat` | the unreadable stash, as its text |
+| `towers/index.json`, `towers/<id>.vctower`, `towers/<id>.tdt`, `towers/flags.json` | My Towers: the list, each tower's bytes exactly as Save As or the player's file held them, and the folder's flags (`fileSpaceFiles.ts`) |
+| `versions/<id>/list.json`, `versions/<id>/<version>.vctower` | each tower's earlier versions and its original |
+| `moved.json` | the move finished; the files are the saves |
+
+Each file is written atomically by the package, with the value it replaced
+kept as its backup. The save store keeps its memory, its `localStorage`
+mirror and its newer-copy rule at boot on the files as on IndexedDB. My Towers
+has no transaction across two files, so a write puts the bodies first and
+the list last, a tower's versions before its own bytes, and an open lists a
+tower file the list does not name as "Recovered tower" rather than lose it.
+The shell runs one window per game and answers its requests one at a time.
+
+**The move.** The first launch whose route answers reads every save as the
+game would load it (the newer of IndexedDB and the mirror) and every My
+Towers file with its versions, writes each into its file, reads each back and
+compares it, removes any file a move cut short left for a tower since
+deleted, and only then writes `moved.json` and a `localStorage` marker. A
+move that fails leaves the files unused, and the game plays on the browser's
+storage until a later launch finishes it. The browser's storage is left as it
+was, and the `localStorage` mirror keeps being written.
+
+**Rollback.** An older desktop build boots on IndexedDB and takes the newer
+mirror copy of each save, so the slots and the autosave come back current; its
+My Towers shows the towers as they were on the day of the move. A launch
+after the move whose route does not answer plays on the mirror, with My
+Towers closed, and never shows the browser's older copies. The mirror holds
+every save only while every save is mirrored (`SAVE_STORE_KEYS`); a release
+that narrows the mirror narrows this fallback too.
+
+**Closing.** The shell runs the page's close hook before it closes, reloads
+or quits: the game saves as it does on hiding, then waits for every save and
+My Towers write it queued.
+
+`src/storage/desktopSaves.test.ts` moves real game-written towers in from a
+seeded IndexedDB and checks every file byte for byte, a move cut short and
+finished on the next launch, and the fallbacks; `fileSpaceFiles.test.ts`
+covers My Towers on files, a write cut short included.
+
 ## Failure and recovery guarantees
 
 - **No engine, or a trapped engine.** `.vctower` and `.TDT` import and export

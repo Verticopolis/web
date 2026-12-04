@@ -25,7 +25,6 @@ src/game/inputKeys.ts
 src/game/saveLoad.ts
 src/game/toolingTower.ts
 src/main.ts
-src/storage/fileSpace.ts
 src/storage/linkedFolder.ts
 src/tests/engineFixtures/engineLifecycle.fixture.ts
 src/tests/perfCompare/calibrate.ts
