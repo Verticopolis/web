@@ -653,7 +653,9 @@ export default defineConfig(({ command }) => ({
   server: {
     port: 5173,
     open: false,
-    host: true,
+    // Listen on localhost only. The dev server serves source files and has
+    // had file-read and code-injection bugs that only a reachable server
+    // exposes, so a LAN or phone test opts in with `npm run dev -- --host`.
   },
   preview: {
     // e2e/helpBar.spec.ts serves the game and a manual page from two hosts of
