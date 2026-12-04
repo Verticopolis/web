@@ -42,7 +42,7 @@ session's first `boot` row in production; it counts sessions, not people. Up to
 the weeks of 2026-11-15 to 2026-11-29 about 31% of sessions read returning that
 way, and about 43% once a saved tower counts too.
 
-From the release after 4.17.8 the visit counter (`first_week`, `new_day`,
+From 4.17.9 (live 2026-12-03 19:28 UTC) the visit counter (`first_week`, `new_day`,
 `new_week`; see the data map) counts devices without an id: active devices in a
 day or week are the sessions whose first `boot` row has `new_day` or
 `new_week` true, and grouping the weekly ones by `first_week` gives return
@@ -53,10 +53,27 @@ data starts a device over, so device counts run high and returns run low. The
 note on the device lasts 13 months from the day it was started, so a return
 curve reaches at most 13 months; a device still playing then starts a new note
 with `first_week: earlier` and reads as new for that day and week. A browser
-that sends Global Privacy Control keeps no note and its sessions carry none of
-the three fields, so they drop out of device counts, which run a little low on
+that sends Global Privacy Control has its note removed unread, and its sessions
+carry none of the three fields, so they drop out of device counts, which run a little low on
 that account. A tab left open across UTC midnight, or into Monday, counts only
 for the day and week its first boot fell in.
+
+Two dashboard tiles read the counter, both defined in
+`scripts/posthog-dashboard.mjs` (`visitWeeksSql`): **Active devices, weekly
+(visit note)** and **First-week return curve (devices)**. Each takes, per
+session, the first `boot` row in production on 4.17.9 or later, so a tab that
+updated into 4.17.9 counts from its first 4.17.9 boot, and keeps it only when
+`first_week` is a Monday or `earlier`. Weeks are Monday-to-Sunday in UTC. Their
+windows are fixed in the SQL: Active devices reads the last 26 whole weeks and
+the current one, and the return curve reads every week from 2026-11-30. Neither
+follows the dashboard's date filter, and neither applies its test-account
+filter, a person-property cohort that these personless events never match. The
+week of 2026-11-30 is partial (from 4.17.9's release on Thursday), so neither
+its device count nor its return-curve cohort compares with a full week. The
+return curve leaves out `earlier` devices, which count as active but belong to
+no cohort. Week 0 of a cohort counts the devices that first played that week,
+and later weeks count those that played again, so the share of a week can only
+be read once that week has ended.
 
 ## Status values
 
@@ -98,7 +115,7 @@ telemetry and context.
 | 15 | Sessions (per tab) | `session_lengths` view | Sessions that sent `session_end` | Any | `session_end` re-fires on every hide, so only the view is governed; a tab killed without a hide sends none | Lower bound | Context only |
 | 16 | Sessions with incomplete terminal telemetry | `engine_status` sessions with no `session_end` | `engine_status` sessions | Any | See "Telemetry coverage". Counted by `scripts/reliability-coverage.mjs` as a cross-check, never a rate | Count: lower bound on tabs that never sent a hide | Caveat line only |
 | 17 | Page lives that attempted and never settled | `engine_status` `attempt` without `settle` | `attempt` page lives | Any | Printed by the script on its own line today. Mixes tabs closed during load with boot throws | Accurate for what reports | Reported, outside the rate |
-| 18 | Unique players, returning players, retention | People: none, by design. Devices: `boot` rows' `new_day`, `new_week` and `first_week` | Sessions whose first `boot` row carries the flag | Builds after 4.17.8 | No person profile, cookie or stored id; a device is a browser profile (see above) | People: **Not measurable**. Devices: **Approximation** of players, and **Not measured** until a governed query reads it | People: never, without an approved identity strategy. Devices: no |
+| 18 | Unique players, returning players, retention | People: none, by design. Devices: `boot` rows' `new_day`, `new_week` and `first_week` | Sessions whose first `boot` row carries the flag | 4.17.9 and later | No person profile, cookie or stored id; a device is a browser profile (see above) | People: **Not measurable**. Devices: **Approximation** of players, read by the two device tiles (see above) | People: never, without an approved identity strategy. Devices: no |
 | 19 | Sessions that never report | None | None | None | Blockers, offline play, rate limits and tabs killed before the first row are invisible to every event that uses the relay | **Not measurable** | Stated as a limit in every readout |
 | 20 | Consent-off share | None | None | None | The consent flow was retired (#991); #945's "consenting sessions" wording is stale | Not applicable | No |
 | 21 | Frame rate in the field | `session_fps` | Reporting windows (page lives, and stretches after a back/forward-cache restore); sessions as distinct ids | Any | Sent at a window's first hide once 120 frames were sampled, so short visits, killed tabs and blocked relays send none, and a reload sends a second row for the same session. `low` is the 5th percentile of the window's sampled fps, not its worst frame, and most windows sit at the display's cap, so the median says little about engine speed. From the release after 4.13.1 only frames where the simulation runs are sampled (#603) and a row carries its peak `population` and running `speed`; earlier rows count paused and modal-frozen frames and have neither. Row volume sits beside the percentiles on the "FPS reports per day" tile; no coverage rate is defined, see [the FPS telemetry note](./analytics-fps-telemetry.md) | Lower bound | No (the performance gate uses the pinned PC protocol) |

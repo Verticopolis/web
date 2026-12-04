@@ -213,6 +213,33 @@ function hogql(query, { display = "ActionsTable", chartSettings } = {}) {
   return node;
 }
 
+/** Each session's first `boot` row on a build that sends the visit note
+ *  (4.17.9 or later), with its `new_week` and `first_week`, kept when
+ *  `first_week` is a Monday or `earlier` (a forged value drops out). The version
+ *  filter sits before the first-row pick, so a tab that updated into 4.17.9
+ *  counts from its first 4.17.9 boot, and the pick takes a tuple because
+ *  `argMin` skips a NULL property. Weeks are Monday weeks in UTC, as the game
+ *  writes them. A device is a browser profile; see
+ *  docs/analytics-measurement-status.md (row 18) for what this counts.
+ *  `since` is a fixed window in the SQL, starting on a Monday, so a tile reads
+ *  whole weeks and ignores the dashboard's date filter (which would cut a week
+ *  and drop a cohort's week 0). The pick looks four weeks before `since` and
+ *  then keeps only sessions whose first boot is inside the window, so a tab
+ *  opened before the window and reloaded inside it is never counted there.
+ *  @param {string} since A HogQL time expression for the window's first instant. */
+const visitWeeksSql = (since) =>
+  [
+    "SELECT toStartOfWeek(first_boot, 1) AS week, b.1 AS nw, b.2 AS fw FROM (",
+    "  SELECT distinct_id, min(timestamp) AS first_boot,",
+    "    argMin(tuple(coalesce(properties.new_week = true, false), coalesce(toString(properties.first_week), '')), timestamp) AS b",
+    "  FROM events",
+    "  WHERE event = 'boot' AND properties.environment = 'production'",
+    "    AND arrayMap(x -> toInt64OrZero(x), splitByChar('.', coalesce(toString(properties.version), ''))) >= [4, 17, 9]",
+    `    AND timestamp >= ${since} - INTERVAL 4 WEEK`,
+    "  GROUP BY distinct_id",
+    `) WHERE first_boot >= ${since} AND (b.2 = 'earlier' OR toDayOfWeek(toDateOrNull(b.2)) = 1)`,
+  ].join("\n");
+
 /** The saved view the session-length tiles read instead of the raw event.
  *
  *  Two separate things make a naive read of `session_end` wrong, and the view
@@ -399,6 +426,60 @@ function buildInsights(ids) {
       name: "Return-recency buckets (boots)",
       description: "Boots by return-recency bucket (1d / 7d / 30d / 30d+), production.",
       query: trends([series("boot", "Boots")], { breakdown: "recency", display: "ActionsBar" }),
+    },
+    {
+      name: "Active devices, weekly (visit note)",
+      description:
+        "Devices playing each Monday-to-Sunday week (UTC), split new and returning, over the last 26 whole weeks and this one. From 4.17.9 on; a device is a browser profile, not a person. Its window is fixed in the SQL and does not follow the dashboard date filter.",
+      overview: true,
+      shortId: "oMSSn9SK",
+      query: hogql(
+        [
+          "SELECT week, countIf(nw) AS active_devices, countIf(nw AND fw = toString(week)) AS new_devices,",
+          "  countIf(nw AND fw != toString(week)) AS returning_devices",
+          `FROM (${visitWeeksSql("toStartOfWeek(now() - INTERVAL 26 WEEK, 1)")}) GROUP BY week ORDER BY week LIMIT 1000`,
+        ].join("\n"),
+        {
+          display: "ActionsStackedBar",
+          chartSettings: {
+            xAxis: { column: "week" },
+            yAxis: [
+              { column: "new_devices", settings: { display: { label: "New devices" } } },
+              { column: "returning_devices", settings: { display: { label: "Returning devices" } } },
+            ],
+            leftYAxisSettings: { startAtZero: true },
+            showTotalRow: true,
+          },
+        },
+      ),
+    },
+    {
+      name: "First-week return curve (devices)",
+      description:
+        "Of the devices that first played in week W, how many played again W+k weeks later, every week since 2026-11-30. From 4.17.9 on; returns run low. Its window is fixed in the SQL and does not follow the dashboard date filter.",
+      overview: true,
+      shortId: "wwfmf79I",
+      query: {
+        ...hogql(
+          [
+            "SELECT first_week, weeks_later, devices,",
+            "  round(devices / nullIf(max(if(weeks_later = 0, devices, 0)) OVER (PARTITION BY first_week), 0), 3) AS share_of_first_week",
+            "FROM (",
+            "  SELECT fw AS first_week, dateDiff('week', toDate(fw), week) AS weeks_later, count() AS devices",
+            `  FROM (${visitWeeksSql("toDateTime('2026-11-30 00:00:00')")}) WHERE nw AND fw != 'earlier'`,
+            "  GROUP BY first_week, weeks_later",
+            ") ORDER BY first_week, weeks_later LIMIT 1000",
+          ].join("\n"),
+        ),
+        tableSettings: {
+          columns: [
+            { column: "first_week" },
+            { column: "weeks_later" },
+            { column: "devices" },
+            { column: "share_of_first_week", settings: { formatting: { style: "percent", decimalPlaces: 0 } } },
+          ],
+        },
+      },
     },
     {
       name: "Session length percentiles (seconds)",
