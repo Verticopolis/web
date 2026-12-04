@@ -39,7 +39,7 @@ describe("showHelp offline", () => {
     const { showHelp } = await import("./uiHelp");
     const ui = { sayVisibly: vi.fn() };
     showHelp(ui as never, "game_menu");
-    expect(manual.show).toHaveBeenCalledWith("/help/", "game_menu");
+    expect(manual.show).toHaveBeenCalledWith("/help/?from=game&via=game_menu");
     expect(ui.sayVisibly).not.toHaveBeenCalled();
   });
 

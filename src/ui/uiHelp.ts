@@ -212,7 +212,7 @@ function openPageInTab(ui: UI, href: string, source: GameHelpSource, blocked: ()
   const manual = background ? null : deskManual();
   if (manual) {
     if (!manual.isOpen()) manual.whenClosed(helpPause(ui).hold());
-    manual.show(href, source);
+    manual.show(fromGameHref(helpUrl(href), source));
     return true;
   }
   const tab = window.open(fromGameHref(helpUrl(href), source), "_blank");

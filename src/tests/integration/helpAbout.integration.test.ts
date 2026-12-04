@@ -7,7 +7,7 @@ import { PAUSED_FOR_HELP } from "../../ui/helpPause";
 import { trackAppAction } from "../../analytics";
 import { html } from "lit-html";
 import { drawElement } from "../../ui/testing/litTestUtils";
-import { ManualWindow, setDeskManual } from "../../ui/desk/deskHelpWindow";
+import { buildDeskManual, setDeskManual } from "../../ui/desk/deskHelpWindow";
 
 /**
  * In-game Help (src/ui/uiHelp.ts) on the real UI, with the game's
@@ -236,7 +236,7 @@ describe("About… (About this game)", () => {
   it("on the desk, opens the manual in its window, opens no tab, and holds the pause until the window closes", () => {
     const speed = speedAt(3);
     makeUI({ getSpeed: speed.getSpeed, onSpeed: speed.onSpeed });
-    const manual = new ManualWindow(document, { closed: () => {}, shown: () => {}, menuPicked: () => {} });
+    const manual = buildDeskManual(document, () => {});
     document.body.append(manual.frame.root);
     setDeskManual(manual);
     try {
@@ -259,7 +259,7 @@ describe("About… (About this game)", () => {
   it("on the desk, keeps the tower paused when About opens and closes over the manual window", () => {
     const speed = speedAt(3);
     makeUI({ getSpeed: speed.getSpeed, onSpeed: speed.onSpeed });
-    const manual = new ManualWindow(document, { closed: () => {}, shown: () => {}, menuPicked: () => {} });
+    const manual = buildDeskManual(document, () => {});
     document.body.append(manual.frame.root);
     setDeskManual(manual);
     try {
