@@ -25,6 +25,10 @@ prompt already tells players it is an engine update and shows the new version.
 Entries below 1.51.1 were curated from the commit history after the fact, so they
 are documentation only: no build that a client fetches carries them.
 
+## 4.19.1
+
+- The desktop build keeps your saves, autosave and My Towers as files in the app's own folder. The first launch moves them in from the browser storage it used before and leaves that copy as it was.
+
 ## 4.19.0
 
 - The desktop build plays the game's music as lobby music: the same tunes on electric piano, vibes, bass and brushes.
