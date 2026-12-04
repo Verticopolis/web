@@ -30,7 +30,10 @@ npm run preview    # serve that build on http://localhost:4173
 ```
 
 `npm run dev` serves the game with HMR (the service worker is disabled in dev so
-it can't cache-poison reloads). `npm run build` must succeed. It is one of the
+it can't cache-poison reloads). It listens on localhost only; to test from a
+phone or another machine on your network, run `npm run dev -- --host` and
+stop it when you are done, since anyone who can reach that port can read
+files through the dev server. `npm run build` must succeed. It is one of the
 quality gates below.
 
 Add `?debug=fps` to the game's URL (on a dev server, a preview or the live
