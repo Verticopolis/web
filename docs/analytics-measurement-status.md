@@ -59,17 +59,21 @@ that account. A tab left open across UTC midnight, or into Monday, counts only
 for the day and week its first boot fell in.
 
 Two dashboard tiles read the counter, both defined in
-`scripts/posthog-dashboard.mjs` (`VISIT_WEEKS_SQL`): **Active devices, weekly
+`scripts/posthog-dashboard.mjs` (`visitWeeksSql`): **Active devices, weekly
 (visit note)** and **First-week return curve (devices)**. Each takes, per
 session, the first `boot` row in production on 4.17.9 or later, so a tab that
 updated into 4.17.9 counts from its first 4.17.9 boot, and keeps it only when
-`first_week` is a Monday or `earlier`. Weeks are Monday-to-Sunday in UTC. The
+`first_week` is a Monday or `earlier`. Weeks are Monday-to-Sunday in UTC. Their
+windows are fixed in the SQL: Active devices reads the last 26 whole weeks and
+the current one, and the return curve reads every week from 2026-11-30. Neither
+follows the dashboard's date filter, and neither applies its test-account
+filter, a person-property cohort that these personless events never match. The
 week of 2026-11-30 is partial (from 4.17.9's release on Thursday), so neither
 its device count nor its return-curve cohort compares with a full week. The
-return curve starts with the cohorts whose first week is a Monday; `earlier`
-devices count as active but belong to no cohort. Week 0 of a cohort counts the
-devices that first played that week, and later weeks count those that played
-again, so the share of a week can only be read once that week has ended.
+return curve leaves out `earlier` devices, which count as active but belong to
+no cohort. Week 0 of a cohort counts the devices that first played that week,
+and later weeks count those that played again, so the share of a week can only
+be read once that week has ended.
 
 ## Status values
 
