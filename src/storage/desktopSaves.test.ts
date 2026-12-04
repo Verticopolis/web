@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryAdapter, memoryStore, StorageUnavailableError, type GameStore } from "@verticopolis/storage";
 import { FakeIndexedDb } from "../tests/fakeIndexedDb";
 import { chooseDesktopSaves, MOVED_KEY, MOVED_LOCAL, openDesktopSaves } from "./desktopSaves";
@@ -189,6 +189,15 @@ describe("chooseDesktopSaves", () => {
     const silent = memoryStore();
     shell = () => ({ ...silent, read: () => new Promise<never>(() => {}), close: () => Promise.resolve() });
     expect(await chooseDesktopSaves(SAVE_STORE_KEYS, opts, { ...deps(), timeoutMs: 10 })).toEqual({ where: "browser" });
+  });
+
+  it("gives up on a shell that answers the marker and then stalls, and keeps the browser's copies hidden", async () => {
+    localStorage.setItem(MOVED_LOCAL, "1");
+    const stalls = memoryStore();
+    const read = vi.fn((key: string) => (key === MOVED_KEY ? Promise.resolve(null) : new Promise<never>(() => {})));
+    shell = () => ({ ...stalls, read, close: () => Promise.resolve() });
+    expect(await chooseDesktopSaves(SAVE_STORE_KEYS, opts, { ...deps(), timeoutMs: 10 })).toEqual({ where: "off" });
+    expect(read.mock.calls.map(([key]) => key)).toEqual([MOVED_KEY, "towers/index.json"]);
   });
 });
 

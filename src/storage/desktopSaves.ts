@@ -188,7 +188,7 @@ export interface DesktopDeps {
   readonly openStore?: () => GameStore;
   readonly factory?: IDBFactory;
   readonly now?: () => number;
-  /** How long the first read may take before the shell counts as not answering. */
+  /** How long the shell may take to say whether the files hold the saves before it counts as not answering. */
   readonly timeoutMs?: number;
 }
 
@@ -205,6 +205,19 @@ function answerWithin<T>(read: Promise<T>, ms: number): Promise<T> {
 }
 
 const markerBytes = (from: string, at: number) => new TextEncoder().encode(JSON.stringify({ from, at }));
+
+/**
+ * Whether the files already hold the saves: `moved.json`, or localStorage's
+ * marker while My Towers' list is still in the files (gone means the files
+ * were cleared, and the merge fills them again). Writes the files' marker
+ * back when only localStorage's is left.
+ */
+async function filesInUse(store: GameStore, movedBefore: boolean, at: number): Promise<boolean> {
+  const marker = await store.read(MOVED_KEY);
+  const inUse = marker !== null || (movedBefore && (await store.read(INDEX_KEY)) !== null);
+  if (!marker && inUse) await store.write(MOVED_KEY, markerBytes("files", at));
+  return inUse;
+}
 
 /**
  * Pick where this launch keeps the saves, moving them into files the first
@@ -230,11 +243,9 @@ export async function chooseDesktopSaves(
   const store = (deps.openStore ?? (() => openShellStore({ beforeClose })))();
   let inUse: boolean;
   try {
-    const marker = await answerWithin(store.read(MOVED_KEY), deps.timeoutMs ?? FIRST_READ_TIMEOUT_MS);
-    // localStorage's marker alone keeps the files, unless My Towers' list is
-    // gone too (the files were cleared): then the merge below fills them again.
-    inUse = marker !== null || (movedBefore && (await store.read(INDEX_KEY)) !== null);
-    if (!marker && inUse) await store.write(MOVED_KEY, markerBytes("files", now()));
+    // One deadline for every call before the answer, so a shell that answers
+    // once and then stalls cannot hold the launch either.
+    inUse = await answerWithin(filesInUse(store, movedBefore, now()), deps.timeoutMs ?? FIRST_READ_TIMEOUT_MS);
   } catch {
     void store.close();
     // Only "no answer" means the shell keeps no files; any other refusal is
