@@ -25,6 +25,13 @@ prompt already tells players it is an engine update and shows the new version.
 Entries below 1.51.1 were curated from the commit history after the fact, so they
 are documentation only: no build that a client fetches carries them.
 
+## 4.18.0
+
+- The city behind your tower is fuller: a faint haze of far-off towers, spires and masts with red beacons at night, and office windows that light up as the street lamps come on. On a computer without a graphics card the city stays plainer (no haze and no windows), so the game runs as fast as before.
+- On a short screen, such as a phone held sideways, the loading bar now sits below the logo and tagline instead of covering the tagline.
+- The Player's Manual window on the desk now closes an open menu when the window closes, and its Back and Forward buttons stay right while a page is still loading.
+- With Global Privacy Control turned on in your browser, the game keeps no note of the weeks you played, and the Privacy page says so.
+
 ## 4.17.9
 
 - The game now counts how many players come back each week without recognizing anyone: your browser keeps a note of the week you first played, and the Privacy page explains what is sent.
