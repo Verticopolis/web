@@ -25,6 +25,10 @@ prompt already tells players it is an engine update and shows the new version.
 Entries below 1.51.1 were curated from the commit history after the fact, so they
 are documentation only: no build that a client fetches carries them.
 
+## 4.19.0
+
+- The desktop build plays the game's music as lobby music: the same tunes on electric piano, vibes, bass and brushes.
+
 ## 4.18.0
 
 - The city behind your tower is fuller: a faint haze of far-off towers, spires and masts with red beacons at night, and office windows that light up as the street lamps come on. On a computer without a graphics card the city stays plainer (no haze and no windows), so the game runs as fast as before.
