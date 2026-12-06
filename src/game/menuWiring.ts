@@ -25,7 +25,7 @@ import { overviewMapOpen, setOverviewMapOpen } from "./overviewMapWiring";
 import { callFireRescue } from "./fireRescueCall";
 import { confirmExterminate } from "./appModals";
 import { TOWER_CALL_ITEM, towerCallStates, towerCalls, type TowerCalls } from "./towerCallItems";
-import { fullScreenStates } from "./fullScreenItem";
+import { FULL_SCREEN_ITEM, fullScreenChecked, fullScreenStates, refreshFullScreenTick } from "./fullScreenItem";
 import { firstDragReporter, reportWindowClose } from "./movableWindows";
 import { deskActive } from "../ui/desk/deskController";
 import { deskOptionStates } from "../ui/desk/deskMenus";
@@ -333,7 +333,9 @@ export function wireMenus(app: GameApp): MenuBar | null {
     put("mb-win-map", { checked: overviewMapOpen(app) });
     for (const w of floating) put(w.item, { checked: !!w.win && !w.win.hidden });
     put("mb-win-statusbar", { checked: !document.body.classList.contains(STATUS_BAR_HIDDEN_CLASS) });
-    put("mb-fullscreen", { checked: !!document.fullscreenElement });
+    put(FULL_SCREEN_ITEM, { checked: fullScreenChecked() });
+    if (menu.querySelector(`#${FULL_SCREEN_ITEM}`))
+      refreshFullScreenTick((checked) => setMenuState({ [FULL_SCREEN_ITEM]: { checked } }));
     put("mb-sound", { checked: !ui.cb.isMuted() });
     const bar = topBarView();
     put("mb-undo", { disabled: bar.undoOff });
