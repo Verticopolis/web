@@ -107,6 +107,19 @@ way, so the page's save on hiding runs first. The web build never asks, so
 its Start menu is unchanged; a shell that does not answer the path (it gets a
 404) shows no Exit either.
 
+## Full Screen, for a desktop shell
+
+A desktop shell keeps full screen on its window (the kind F11 gives) and lets
+the page leave the browser's full screen at once, so Esc stays the game's key.
+The page then cannot tell by itself that the window fills the screen. So in
+the desktop build, each time a menu holding **Full Screen** opens (Options, or
+Window on the desk), the game asks its own host (`src/ui/desk/shellFullScreen.ts`):
+a GET of `/api/full-screen` answered with JSON `{ "fullScreen": true }` or
+`false`. The item ticks from the last answer at once, then from the new one
+when it arrives (`refreshFullScreenTick` in `src/game/fullScreenItem.ts`). Any
+other answer, or a failed request, falls back to the browser's full screen, as
+the web build always reads it; the web build never asks.
+
 ## Touchscreens and the pocket desk
 
 The components' `windows/desk/deskPocket` decides the mode (`deskMode`) and

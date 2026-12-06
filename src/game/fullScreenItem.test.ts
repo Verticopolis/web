@@ -95,13 +95,16 @@ describe("the Full Screen tick", () => {
     expect(fullScreenChecked(page(true))).toBe(false);
   });
 
-  it("ticks the item from a fresh answer, and leaves it alone when the shell gives none", async () => {
+  it("ticks the item from a fresh answer, and from the browser's full screen when the shell gives none", async () => {
     const tick = vi.fn();
-    refreshFullScreenTick(tick, async () => true);
-    refreshFullScreenTick(tick, async () => null);
+    refreshFullScreenTick(tick, async () => true, page(false));
     await vi.waitFor(() => expect(tick).toHaveBeenCalledTimes(1));
-    await Promise.resolve();
-    expect(tick).toHaveBeenCalledWith(true);
-    expect(tick).toHaveBeenCalledTimes(1);
+    expect(tick).toHaveBeenLastCalledWith(true);
+    refreshFullScreenTick(tick, async () => null, page(false));
+    await vi.waitFor(() => expect(tick).toHaveBeenCalledTimes(2));
+    expect(tick).toHaveBeenLastCalledWith(false);
+    refreshFullScreenTick(tick, async () => null, page(true));
+    await vi.waitFor(() => expect(tick).toHaveBeenCalledTimes(3));
+    expect(tick).toHaveBeenLastCalledWith(true);
   });
 });

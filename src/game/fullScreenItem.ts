@@ -57,12 +57,13 @@ export function fullScreenChecked(doc: Document = document): boolean {
 
 /** As a menu holding Full Screen opens: asks the desktop shell again (the
  *  player may have pressed F11 since), and hands `tick` the new tick once it
- *  answers. The web build asks nothing and never calls `tick`. */
+ *  answers: the shell's answer, or the browser's full screen when it gives
+ *  none, so a failed ask never leaves an earlier answer's tick on the menu.
+ *  The web build asks nothing and ticks from the browser's full screen. */
 export function refreshFullScreenTick(
   tick: (checked: boolean) => void,
   ask: () => Promise<boolean | null> = askShellFullScreen,
+  doc: Document = document,
 ): void {
-  void ask().then((answer) => {
-    if (answer !== null) tick(answer);
-  });
+  void ask().then((answer) => tick(answer ?? !!doc.fullscreenElement));
 }
