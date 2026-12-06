@@ -13,7 +13,7 @@ import type {
   PriceOptions,
 } from "@verticopolis/engine/model/engineTypes";
 import { priceOptionsFor } from "../../ui/catalogPricing";
-import type { ScheduleDialogCtx } from "../../ui/uiElevatorSchedule";
+import type { ScheduleDialogCtx } from "@verticopolis/components/windows/elevatorSchedule/scheduleState";
 import type { ElevatorSchedule } from "@verticopolis/engine/model/engineTypes";
 import type { Transport, Unit } from "@verticopolis/engine/model/types";
 import type { Picked, TowerEngine } from "@verticopolis/components/render/excalibur/TowerEngine";

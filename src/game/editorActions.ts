@@ -15,7 +15,7 @@ import type { BuildActions } from "./buildActions";
 import type { EnginePort } from "@verticopolis/engine/port/enginePort";
 import { outcome, type PortCodes } from "@verticopolis/engine/port/portCodes";
 import { clockOf } from "../engineHost/headerClock";
-import { scheduleDialogUX } from "../ui/scheduleDialogRules";
+import { scheduleDialogFacts } from "./scheduleDialogFacts";
 import { scheduleSlots } from "@verticopolis/engine/port/scheduleSlots";
 import type { ViewReader } from "@verticopolis/engine/port/viewReader";
 import { groupDigits } from "@verticopolis/components/windows/format";
@@ -152,9 +152,7 @@ export class EditorActions {
     this.deps.ui.showElevatorScheduleDialog(
       {
         title: `Schedule: ${catalogFacility(kit.catalog(), t.kind).name} (floors ${t.bottom}-${t.top})`,
-        ux: scheduleDialogUX(kit.catalog().rules),
-        isExpress: t.kind === "elevatorExpress",
-        classicExpress: t.kind === "elevatorExpress" && kit.catalog().rules.expressStopsOn15thFloors,
+        ...scheduleDialogFacts(t.kind, kit.catalog().rules),
         cars: t.cars,
         bottom: t.bottom,
         top: t.top,

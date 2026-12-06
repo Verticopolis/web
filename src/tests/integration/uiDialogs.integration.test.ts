@@ -14,9 +14,9 @@ import { patchTopBar } from "../../ui/topBar";
 import { ToolPalette } from "@verticopolis/components/windows/palette/toolPalette";
 import { setMode } from "../../ui/uiStatus";
 import { priceOptionsFor } from "../../ui/catalogPricing";
-import { scheduleDialogUX } from "../../ui/scheduleDialogRules";
+import { scheduleDialogUX } from "@verticopolis/components/windows/elevatorSchedule/scheduleRules";
 import type { OriginRings } from "@verticopolis/engine/model/engineTypes";
-import type { ScheduleDialogCtx } from "../../ui/uiElevatorSchedule";
+import type { ScheduleDialogCtx } from "@verticopolis/components/windows/elevatorSchedule/scheduleState";
 import type { GameMode } from "@verticopolis/engine/model/types";
 import type { UnitDetail } from "@verticopolis/engine/port/panels";
 import { unitDetail } from "../fixtures/detailCards";
@@ -25,6 +25,7 @@ import { toggleMute } from "../../game/audioPrefs";
 import { loadPrefs } from "../../storage/Prefs";
 import { noEngine } from "../portKit/rustEngine";
 import { drawElement } from "../../ui/testing/litTestUtils";
+import { scheduleLimits } from "../../game/scheduleDialogFacts";
 
 /** Each mode's schedule dialog options, from the engine catalog's rules as the
  *  game reads them (`editorActions.ts`). */
@@ -2304,7 +2305,7 @@ describe("showBatchPricingDialog — the Classic ladder variant (rung picker + a
 
 // The schedule dialog asks a Rust engine for its answers (the double in
 // `fixtures/autoTuneDouble.ts`), so these cases skip without the package;
-// `src/ui/uiElevatorSchedule.test.ts` covers the dialog with canned answers.
+// the components package tests the dialog itself with canned answers.
 describe.skipIf(noEngine)("showElevatorScheduleDialog — the per-shaft Schedule dialog", () => {
   /** A 4-car standard shaft over floors 1..10, lobby at 1, sky lobby at 8. */
   /** A fake in-memory stops port over floors 1..10 with lobbies at 1 and 8:
@@ -2345,6 +2346,7 @@ describe.skipIf(noEngine)("showElevatorScheduleDialog — the per-shaft Schedule
     const ctx = {
       title: "Schedule: Standard elevator (floors 1-10)",
       ux: MODERN_SCHEDULE_UX,
+      limits: scheduleLimits(catalogFor("modern").rules),
       isExpress: false,
       cars: 4,
       bottom: 1,

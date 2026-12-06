@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mountAppDom, makeUI } from "../uiFixture";
 import { catalogFor } from "../catalogFixture";
-import { scheduleDialogUX } from "../../ui/scheduleDialogRules";
-import type { ScheduleDialogCtx } from "../../ui/uiElevatorSchedule";
+import { scheduleDialogUX } from "@verticopolis/components/windows/elevatorSchedule/scheduleRules";
+import type { ScheduleDialogCtx } from "@verticopolis/components/windows/elevatorSchedule/scheduleState";
 import type { PresetProposal, ScheduleFacts } from "@verticopolis/engine/port/enginePort";
 import { rustScheduleEngine } from "../fixtures/autoTuneDouble";
 import { noEngine } from "../portKit/rustEngine";
+import { scheduleLimits } from "../../game/scheduleDialogFacts";
 
 /**
  * What the schedule dialog does with the engine's advice, staging and preset
@@ -65,6 +66,7 @@ function ctx(over: Partial<ScheduleDialogCtx> = {}): ScheduleDialogCtx {
   return {
     title: "Schedule: Standard elevator (floors 1-4)",
     ux: scheduleDialogUX(catalogFor("modern").rules),
+    limits: scheduleLimits(catalogFor("modern").rules),
     ...base,
     ...rustScheduleEngine(base, true),
     facts: echoHomes(),
