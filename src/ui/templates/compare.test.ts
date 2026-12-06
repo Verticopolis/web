@@ -44,7 +44,7 @@ describe("the Classic and Modern summary", () => {
     announcesStarDuties: "warns what the rating starts asking for",
     starDuties: null, // the duties themselves, which the star-up box words
     skyBridge: "the Sky Bridge tool joins two towers' sky lobbies",
-    emergenciesToggleable: null, // this game offers no switch for fires and bomb threats yet
+    emergenciesToggleable: null, // no summary line
     elevatorSchedule: null, // the Schedule dialog's ranges, the same in both modes
   };
   const RULE_TO_HELP: Record<string, string | null> = {
