@@ -12,6 +12,14 @@ const sponsor = vi.hoisted(() => ({ offered: true, track: vi.fn() }));
 const closer = vi.hoisted(() => ({ closeTower: vi.fn() }));
 const calls = vi.hoisted(() => ({ towerCalls: vi.fn(), exterminate: vi.fn(), fire: vi.fn() }));
 const installed = vi.hoisted(() => ({ isInstalledStandalone: vi.fn(() => false) }));
+const shell = vi.hoisted(() => ({
+  answer: null as boolean | null,
+  ask: vi.fn(async (): Promise<boolean | null> => null),
+}));
+vi.mock("../ui/desk/shellFullScreen", () => ({
+  shellFullScreen: () => shell.answer,
+  askShellFullScreen: shell.ask,
+}));
 vi.mock("../ui/standalone", () => installed);
 vi.mock("./towerCallItems", async (real) => ({
   ...(await real<typeof import("./towerCallItems")>()),
@@ -259,6 +267,20 @@ describe("wireMenus", () => {
     expect(checked("mb-sound")).toBe("false");
     expect($("mb-undo").getAttribute("aria-disabled")).toBe("true");
     expect($("mb-redo").hasAttribute("aria-disabled")).toBe(false);
+  });
+
+  it("ticks Full Screen from the desktop shell's answer as Options opens, and asks only for a menu holding it", async () => {
+    shell.ask.mockClear();
+    shell.ask.mockImplementationOnce(async () => (shell.answer = true));
+    const bar = wireMenus(fakeApp().app)!;
+    bar.open($("mb-file") as HTMLButtonElement, false);
+    expect(shell.ask).not.toHaveBeenCalled();
+    bar.close(false);
+    expect(document.fullscreenElement ?? null).toBeNull();
+    bar.open($("mb-options") as HTMLButtonElement, false);
+    expect(shell.ask).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(checked("mb-fullscreen")).toBe("true"));
+    shell.answer = null;
   });
 
   it("opening a menu leaves Full Screen out of the installed app on a phone, and keeps it in a browser tab", () => {

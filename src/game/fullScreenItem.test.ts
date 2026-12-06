@@ -7,9 +7,12 @@ import {
   DISPLAY_SEPARATOR,
   FULL_SCREEN_ITEM,
   WINDOW_SEPARATOR,
+  fullScreenChecked,
   fullScreenOffered,
   fullScreenStates,
+  refreshFullScreenTick,
 } from "./fullScreenItem";
+import { askShellFullScreen, resetShellFullScreen } from "../ui/desk/shellFullScreen";
 
 describe("fullScreenOffered", () => {
   it("leaves Full Screen out of the installed app on a phone", () => {
@@ -73,5 +76,35 @@ describe("fullScreenStates", () => {
     states = fullScreenStates(true);
     expect(states[FULL_SCREEN_ITEM].hidden).toBe(false);
     expect(states[DISPLAY_SEPARATOR].hidden).toBe(false);
+  });
+});
+
+describe("the Full Screen tick", () => {
+  afterEach(() => resetShellFullScreen());
+  const page = (filling: boolean) => ({ fullscreenElement: filling ? {} : null }) as unknown as Document;
+
+  it("follows the browser's full screen while the shell has not answered", () => {
+    expect(fullScreenChecked(page(true))).toBe(true);
+    expect(fullScreenChecked(page(false))).toBe(false);
+  });
+
+  it("follows the desktop shell's answer about its window once it gave one", async () => {
+    await askShellFullScreen(async () => ({ ok: true, json: async () => ({ fullScreen: true }) }), true);
+    expect(fullScreenChecked(page(false))).toBe(true);
+    await askShellFullScreen(async () => ({ ok: true, json: async () => ({ fullScreen: false }) }), true);
+    expect(fullScreenChecked(page(true))).toBe(false);
+  });
+
+  it("ticks the item from a fresh answer, and from the browser's full screen when the shell gives none", async () => {
+    const tick = vi.fn();
+    refreshFullScreenTick(tick, async () => true, page(false));
+    await vi.waitFor(() => expect(tick).toHaveBeenCalledTimes(1));
+    expect(tick).toHaveBeenLastCalledWith(true);
+    refreshFullScreenTick(tick, async () => null, page(false));
+    await vi.waitFor(() => expect(tick).toHaveBeenCalledTimes(2));
+    expect(tick).toHaveBeenLastCalledWith(false);
+    refreshFullScreenTick(tick, async () => null, page(true));
+    await vi.waitFor(() => expect(tick).toHaveBeenCalledTimes(3));
+    expect(tick).toHaveBeenLastCalledWith(true);
   });
 });

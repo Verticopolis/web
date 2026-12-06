@@ -1,5 +1,6 @@
 import { isInstalledStandalone } from "../ui/standalone";
 import type { MenuEntryState } from "./menuBarHost";
+import { askShellFullScreen, shellFullScreen } from "../ui/desk/shellFullScreen";
 
 /**
  * Whether Options > Full Screen is offered (owner, 2026-11-15).
@@ -45,4 +46,24 @@ export function fullScreenStates(phone: boolean, doc: Document = document): Reco
   const offered = fullScreenOffered({ phone, installed: isInstalledStandalone(), filling: !!doc.fullscreenElement });
   const line = { hidden: phone && !offered };
   return { [FULL_SCREEN_ITEM]: { hidden: !offered }, [DISPLAY_SEPARATOR]: line, [WINDOW_SEPARATOR]: line };
+}
+
+/** Whether Full Screen shows its tick: the desktop shell's last answer about
+ *  its window when it gave one (shellFullScreen.ts), otherwise whether the
+ *  page is in the browser's full screen. */
+export function fullScreenChecked(doc: Document = document): boolean {
+  return shellFullScreen() ?? !!doc.fullscreenElement;
+}
+
+/** As a menu holding Full Screen opens: asks the desktop shell again (the
+ *  player may have pressed F11 since), and hands `tick` the new tick once it
+ *  answers: the shell's answer, or the browser's full screen when it gives
+ *  none, so a failed ask never leaves an earlier answer's tick on the menu.
+ *  The web build asks nothing and ticks from the browser's full screen. */
+export function refreshFullScreenTick(
+  tick: (checked: boolean) => void,
+  ask: () => Promise<boolean | null> = askShellFullScreen,
+  doc: Document = document,
+): void {
+  void ask().then((answer) => tick(answer ?? !!doc.fullscreenElement));
 }

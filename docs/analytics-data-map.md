@@ -522,6 +522,12 @@ and by `state`: from the release that carries the change, rows from phones in
 `standalone` stop, while tablets, computers and browser tabs run on. No new
 event or field was added.
 
+In the desktop build, Full Screen showed no tick before the release that
+carries `src/ui/desk/shellFullScreen.ts`, so every `full_screen` pick there
+reported `state: on`, whichever way the window went. From that release its
+`state` follows the window (the shell's answer as the menu opened), so read
+desktop `full_screen` rows by `state` only from that version on.
+
 Version 4.1 renamed the File items and kept their codes, so a series runs on
 across the rename: `import` is Open…, `export` is Save As…, `quick_save` is
 Save, and `saves` was Saved Towers… (gone in 4.3). File > Load (4.1 and 4.2)
