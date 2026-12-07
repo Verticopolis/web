@@ -25,6 +25,11 @@ prompt already tells players it is an engine update and shows the new version.
 Entries below 1.51.1 were curated from the commit history after the fact, so they
 are documentation only: no build that a client fetches carries them.
 
+## 4.19.2
+
+- The elevator Schedule dialog's Waiting Car Response and Standard Floor Departure stop exactly where the game limits them.
+- An office on notice for crowded elevators recovers only during its workers' hours, so a quiet night no longer cancels the notice while the elevators stay as bad. Towers whose offices wait too long for elevators now lose those tenants.
+
 ## 4.19.1
 
 - The desktop build keeps your saves, autosave and My Towers as files in the app's own folder. The first launch moves them in from the browser storage it used before and leaves that copy as it was.
