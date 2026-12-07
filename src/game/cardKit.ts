@@ -60,7 +60,7 @@ function recyclingCardOf(card: ArrayLike<number>): RecyclingFacts {
 
 /** The states a room does no work in: `isOperational`'s complement (a runtime
  *  import of the engine is off limits to this file; a test pins the two). */
-export const INERT_STATES: ReadonlySet<UnitState> = new Set<UnitState>(["construction", "fire", "gutted"]);
+export const INERT_STATES: ReadonlySet<UnitState> = new Set<UnitState>(["construction", "fire", "gutted", "closed"]);
 
 export function createCardKit(app: { readonly enginePort: EnginePort; readonly reader: ViewReader }): CardKit {
   const port = app.enginePort;

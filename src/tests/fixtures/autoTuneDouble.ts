@@ -1,6 +1,6 @@
 import type { HourlyByDay } from "@verticopolis/engine/model/engineTypes";
 import { scheduleSlots } from "@verticopolis/engine/port/scheduleSlots";
-import type { ScheduleDialogCtx } from "../../ui/uiElevatorSchedule";
+import type { ScheduleDialogCtx } from "@verticopolis/components/windows/elevatorSchedule/scheduleState";
 import { telemetryDocument } from "@verticopolis/engine/host/telemetry";
 import { wasm } from "../conformance/wasmEngine";
 
@@ -84,7 +84,20 @@ function shaftEngine(ctx: DoubleCtx, modern: boolean): { engine: ScheduleEngine;
   const stores = {
     elevatorUtil: new Map<number, number>(),
     elevatorHourly: new Map(hourly ? [[id, hourly]] : []),
-    elevatorOrigins: new Map(ctx.origins ? [[id, ctx.origins]] : []),
+    // The dialog's rings are read-only; the engine's telemetry takes its own copy.
+    elevatorOrigins: new Map(
+      ctx.origins
+        ? [
+            [
+              id,
+              {
+                weekday: ctx.origins.weekday.map((r) => new Map(r)),
+                weekend: ctx.origins.weekend.map((r) => new Map(r)),
+              },
+            ],
+          ]
+        : [],
+    ),
   };
   engine.seedElevatorTelemetry(JSON.stringify(telemetryDocument(stores)));
   const made = { engine, id };

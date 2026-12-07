@@ -310,6 +310,7 @@ describe("the card kit's unit and shaft lines over the port", () => {
       infested: true,
       fire: true,
       gutted: true,
+      closed: true,
     };
     const all = Object.keys(every) as UnitState[];
     for (const state of all) expect(INERT_STATES.has(state), state).toBe(!isOperational({ state }));

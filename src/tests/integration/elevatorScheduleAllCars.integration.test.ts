@@ -2,9 +2,10 @@ import { rustScheduleEngine } from "../fixtures/autoTuneDouble";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mountAppDom, makeUI } from "../uiFixture";
 import { catalogFor } from "../catalogFixture";
-import { scheduleDialogUX } from "../../ui/scheduleDialogRules";
-import type { ScheduleDialogCtx } from "../../ui/uiElevatorSchedule";
+import { scheduleDialogUX } from "@verticopolis/components/windows/elevatorSchedule/scheduleRules";
+import type { ScheduleDialogCtx } from "@verticopolis/components/windows/elevatorSchedule/scheduleState";
 import { noEngine } from "../portKit/rustEngine";
+import { scheduleLimits } from "../../game/scheduleDialogFacts";
 
 /**
  * The schedule dialog's "All cars, all hours" button
@@ -35,6 +36,7 @@ const ctx = (current?: ScheduleDialogCtx["current"]): ScheduleDialogCtx => {
   return {
     title: "Schedule: Service elevator (floors 1-4)",
     ux: scheduleDialogUX(catalogFor("classic").rules),
+    limits: scheduleLimits(catalogFor("classic").rules),
     isExpress: false,
     ...base,
     ...rustScheduleEngine({ ...base, isExpress: false }, false),

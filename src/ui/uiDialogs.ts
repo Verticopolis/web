@@ -30,9 +30,6 @@ import { onTopBar, patchTopBar } from "./topBar";
 // `dialogs.showBatchPricingDialog` callers (UI.ts) are unchanged.
 export { showBatchPricingDialog, type BatchPricingDialogCtx, type BatchPricingDialogCb } from "./uiBatchPricing";
 
-// The elevator Schedule dialog controller likewise lives in its own module.
-export { showElevatorScheduleDialog, type ScheduleDialogCtx } from "./uiElevatorSchedule";
-
 // The Settings controller lives in its own module (readable-size ceiling);
 // re-exported so `UI.showSettings` is unchanged.
 export { showSettings } from "./uiSettings";

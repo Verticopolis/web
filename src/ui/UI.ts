@@ -3,7 +3,9 @@ import type { LogEntry } from "@verticopolis/engine/model/types";
 import type { ExportReport } from "../storage/tdtExportReport";
 import type { ImportReport } from "../storage/tdtImportReport";
 import type { FacilityKind, GameMode } from "@verticopolis/engine/model/types";
-import type { ElevatorSchedule } from "@verticopolis/engine/model/engineTypes";
+import type { ElevatorSchedule } from "@verticopolis/components/windows/elevatorSchedule/scheduleTypes";
+import { showElevatorScheduleDialog } from "@verticopolis/components/windows/elevatorSchedule/elevatorSchedule";
+import type { ScheduleDialogCtx } from "@verticopolis/components/windows/elevatorSchedule/scheduleState";
 import type { CalendarKind } from "@verticopolis/engine/model/engineTypes";
 import type { UpdateInfo } from "../pwa";
 import { downloadFile } from "./downloadFile";
@@ -405,10 +407,10 @@ export class UI {
   }
 
   showElevatorScheduleDialog(
-    ctx: dialogs.ScheduleDialogCtx,
+    ctx: ScheduleDialogCtx,
     cb: { apply: (schedule: ElevatorSchedule) => Promise<void> },
   ): void {
-    dialogs.showElevatorScheduleDialog(this, ctx, cb);
+    showElevatorScheduleDialog(this.modal, ctx, cb);
   }
 
   confirmModal(title: string, body: string, onYes: () => void, yesLabel = "Confirm"): void {
