@@ -26,9 +26,13 @@ import { onTopBar, patchTopBar } from "./topBar";
  * rest of the app keep calling `ui.showHelp()` etc. unchanged.
  */
 
-// The batch-pricing controllers live in their own module; re-exported so
+// The Set all dialog is the components'; re-exported so
 // `dialogs.showBatchPricingDialog` callers (UI.ts) are unchanged.
-export { showBatchPricingDialog, type BatchPricingDialogCtx, type BatchPricingDialogCb } from "./uiBatchPricing";
+export {
+  showBatchPricingDialog,
+  type BatchPricingDialogCtx,
+  type BatchPricingDialogCb,
+} from "@verticopolis/components/windows/batchPricingDialog";
 
 // The Settings controller lives in its own module (readable-size ceiling);
 // re-exported so `UI.showSettings` is unchanged.

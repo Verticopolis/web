@@ -8,7 +8,7 @@ import { catalogFor } from "../tests/catalogFixture";
 import { transportDetail, unitDetail } from "../tests/fixtures/detailCards";
 import { webShaftEditorTemplate } from "../game/editorCard";
 import { unitEditorTemplate } from "./templates/editor";
-import { syncRungSelects } from "./templates/rungPicker";
+import { syncRungSelects } from "@verticopolis/components/windows/rungPicker";
 import { drawElement } from "./testing/litTestUtils";
 
 /**
