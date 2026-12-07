@@ -2,4 +2,5 @@
 app: patch
 ---
 ## Player
-- No change you can see: the room card now comes from the shared components package.
+- Set all now says "Set 1 office" rather than "Set 1 offices" when it changes one room.
+- A movie theater with no films no longer shows an empty row on its card.
