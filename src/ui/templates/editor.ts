@@ -1,44 +1,53 @@
-import { html, nothing, type TemplateResult } from "lit-html";
-import { iconTemplate } from "@verticopolis/components/windows/icons";
-import { editorActionRow, editorCardTemplate, editorFact } from "@verticopolis/components/windows/editorCard";
-import { isOperational, isTenanted } from "@verticopolis/engine/model/unitState";
-import { isCommercialKind, isHotelKind } from "@verticopolis/components/presentation/viewKinds";
+import type { TemplateResult } from "lit-html";
+import {
+  roomEditorTemplate,
+  type RoomCinema,
+  type RoomEditAction,
+  type RoomPrice,
+} from "@verticopolis/components/windows/roomEditor";
+import { isOperational } from "@verticopolis/engine/model/unitState";
+import { isHotelKind } from "@verticopolis/components/presentation/viewKinds";
 import {
   catalogFilmRebook,
   catalogTicketPrice,
   filmEditAction,
   filmPolicyEditAction,
   catalogHouseholdPrice,
-  catalogResidents,
   rungFor,
   type Catalog,
   type CatalogCalendar,
   type CatalogRentCadence,
 } from "@verticopolis/engine/catalog/catalogTypes";
-import { catalogFacility, catalogOpenAt } from "@verticopolis/components/render/catalogIndex";
+import { catalogFacility } from "@verticopolis/components/render/catalogIndex";
 import type { ScreenDetail, UnitDetail } from "@verticopolis/engine/port/panels";
 import { catalogCalendar, priceOptionsFor, rentPerCollection } from "../catalogPricing";
 import type { CalendarKind } from "@verticopolis/engine/model/engineTypes";
-import { hasAccessDiagnostic, occupantsText } from "../../game/cardLines";
-import { rungPickerTemplate, type RungChoice } from "./rungPicker";
+import { hasAccessDiagnostic } from "../../game/cardLines";
 import { groupDigits } from "@verticopolis/components/windows/format";
 
 /**
- * The unit editor card, a pure function of (card, catalog, hour, options),
- * drawn on the components' editor card frame (`windows/editorCard`); a
- * shaft's card is the components' `windows/shaftEditor`. It is rendered every
- * pump: lit's binding diff patches only the values that changed, so the
- * buttons and the rename input keep their element identity across refreshes,
- * and a refresh can never recreate a button mid-click. Each button and select
- * is a lit binding that hands its action to `opts.act`. The `data-edit` and
- * `data-field` attributes stay as markers that tests and tooling read.
+ * The unit editor card: the components' room card (`windows/roomEditor`), with
+ * the lines this game's catalog prices worded here (the price line and its
+ * control, a theater's films and ticket price) and every button offered. It
+ * is rendered every pump: lit patches only what changed, so the buttons and
+ * the rename input keep their elements across refreshes. Each button hands
+ * its action to `opts.act`; the `data-edit` and `data-field` attributes are
+ * markers that tests and tooling read.
  *
- * The mobile diagnostics block folds in the card's diagnostic lines (the
- * engine's facts worded by the components' `windows/problemLines`, shared with the
- * desktop inspector card). The caller builds those lines on mobile only and
- * hands them over as `diag`; the block renders only when there is at least
- * one line.
+ * The phone's card folds in the problem lines (`diag`), the engine's facts
+ * worded by the components' `windows/problemLines`, shared with the desktop
+ * inspector card. The caller builds them on phones only.
  */
+
+/** Every button the room's card can carry: the web game offers them all. */
+const ROOM_OFFERS: ReadonlySet<RoomEditAction> = new Set<RoomEditAction>([
+  "rename",
+  "price",
+  "batchKind",
+  "ticketPrice",
+  "changeVariety",
+  "sell",
+]);
 
 /** A theater's screens, the first from its own fields: none off a cinema,
  *  and a second only where it runs two (#1950). */
@@ -85,6 +94,86 @@ export interface UnitEditorOptions {
   readonly calendar?: CalendarKind;
 }
 
+/** What the room charges and the control that changes it. A sold condo's
+ *  price is what it fetched (scaled by its household) and is locked: the
+ *  ladder shows its picker off, the band shows no control. */
+function roomPrice(u: UnitDetail, catalog: Catalog, calendar: CalendarKind | undefined): RoomPrice | null {
+  const rcfg = catalogFacility(catalog, u.kind).rent;
+  if (!rcfg) return null;
+  let label = "Quarterly rent";
+  if (u.kind === "condo") label = "Sale price";
+  else if (isHotelKind(u.kind)) label = "Room rate";
+  else if (rcfg.cadence === "maintenancePeriod" || leaseLandsMonthly(catalogCalendar(catalog, calendar)))
+    label = "Monthly rent";
+  let value = "No Rate";
+  if (!u.noRate && u.kind === "condo") value = `$${groupDigits(catalogHouseholdPrice(catalog, u.price, u.residents))}`;
+  else if (!u.noRate && isHotelKind(u.kind)) value = `$${groupDigits(u.price)}/night`;
+  else if (!u.noRate) value = rentLine(rcfg.cadence, u.price, catalogCalendar(catalog, calendar));
+  const locked = u.kind === "condo" && u.everOccupied;
+  const shape = priceOptionsFor(catalog, u.kind);
+  if (shape?.shape === "ladder") {
+    let ariaLabel = "Rent level";
+    if (u.kind === "condo") ariaLabel = "Sale price level";
+    else if (isHotelKind(u.kind)) ariaLabel = "Room rate level";
+    const current = u.noRate ? "noRate" : rungFor(shape.rungs, u.price).level;
+    return { label, value, control: { shape: "ladder", rungs: shape.rungs, current, ariaLabel, locked } };
+  }
+  if (locked) return { label, value, control: null };
+  return { label, value, control: { shape: "band", noun: u.kind === "condo" ? "price" : "rent" } };
+}
+
+/** A theater's rows and buttons: a film on each screen, the films to book on
+ *  an open theater, the film each screen books again where the mode rebooks,
+ *  and the ticket price where it has one. A Modern theater runs two screens,
+ *  each named. */
+function roomCinema(u: UnitDetail, catalog: Catalog): RoomCinema | null {
+  if (u.kind !== "cinema") return null;
+  const { films } = catalog.economy;
+  const filmLabel = (tier: string | null) => films.find((film) => film.key === tier)?.label ?? "—";
+  const screens = cinemaScreens(u);
+  const named = screens.length > 1;
+  const facts: { label: string; value: string | number; field: string }[] = [];
+  if (isOperational(u)) {
+    if (named) {
+      screens.forEach((screen, i) => {
+        const days = screen.filmDays === 1 ? "1 day" : `${screen.filmDays} days`;
+        facts.push({
+          label: `Screen ${i + 1}`,
+          value: `${filmLabel(screen.filmTier)}, ${days}`,
+          field: i === 0 ? "showing" : `showing${i + 1}`,
+        });
+      });
+    } else {
+      facts.push({ label: "Now showing", value: filmLabel(u.filmTier), field: "showing" });
+      facts.push({ label: "Days showing", value: u.filmDays ?? 0, field: "filmDays" });
+    }
+  }
+  const ticket = catalogTicketPrice(catalog, u.ticketPrice);
+  return {
+    facts,
+    screens: screens.map((screen, i) => {
+      const rebook = catalogFilmRebook(catalog, screen.filmPolicy);
+      const what = named ? `Screen ${i + 1} auto-rebook` : "Auto-rebook";
+      return {
+        heading: named ? `Book a film on screen ${i + 1}` : null,
+        films: isOperational(u)
+          ? films.map((film) => ({
+              action: filmEditAction(film.key, i),
+              label: `${film.label} ($${groupDigits(film.price)})`,
+            }))
+          : [],
+        rebook: rebook
+          ? {
+              action: filmPolicyEditAction(i),
+              label: `${what}: ${rebook.film === null ? "Off" : filmLabel(rebook.film)} ▸`,
+            }
+          : null,
+      };
+    }),
+    ticket: ticket ? { action: "ticketPrice", label: `Ticket price: ${ticket.label} ▸` } : null,
+  };
+}
+
 /** The unit editor card. */
 export function unitEditorTemplate(
   u: UnitDetail,
@@ -92,244 +181,16 @@ export function unitEditorTemplate(
   hour: number,
   opts: UnitEditorOptions,
 ): TemplateResult {
-  const mobile = opts.mobile ?? false;
-  const diag = opts.diag ?? [];
-  const calendar = opts.calendar;
-  /** A button's or the rung picker's handler: hands its action to the game. */
-  const act = (action: string) => () => opts.act(action);
-  const f = catalogFacility(catalog, u.kind);
-  const floorLabel = u.floor >= 1 ? `Floor ${u.floor}` : `Basement ${1 - u.floor}`;
-  const canRename = u.kind === "office" || u.kind === "condo";
-  const rcfg = f.rent;
-  const rows: TemplateResult[] = [editorFact("Location", floorLabel), editorFact("Status", u.state, "status")];
-  // A venue people come to in person shows its live customer count; "(closed)"
-  // only for a tenanted venue outside business hours, a vacant or
-  // under-construction unit already tells that story in its Status row. The
-  // engine sends null for a venue nobody is sent to in person (a spa, a shop),
-  // whose patronage block counts its customers instead. Everything else reads
-  // occupants against the unit's real occupancy (a Modern condo's household,
-  // the flat catalog value for the rest), never a bare `5/3` for a big family.
-  if (isCommercialKind(u.kind) && f.population > 0) {
-    const closed = isTenanted(u) && !catalogOpenAt(f, hour);
-    if (u.customersIn !== null)
-      rows.push(editorFact("Customers", `${u.customersIn}${closed ? " (closed)" : ""}`, "customers"));
-  } else if (f.population) {
-    rows.push(
-      editorFact(
-        "Occupants",
-        occupantsText(u.occupants, catalogResidents(f, u.residents), u.workersComing),
-        "occupants",
-      ),
-    );
-  }
-  // On mobile the folded-in diagnostics carry the richer access reachability
-  // line, so the plain Yes/No row would duplicate it: drop it there. But keep
-  // it for a zero-population service kind (security/medical/housekeeping/metro),
-  // whose diagnostics emit NO access line, so its connectivity still shows.
-  if (!mobile || !hasAccessDiagnostic(catalog, u)) {
-    const served = u.served;
-    // The third state (#370): the floor is CONNECTED to the lobby (served) yet no
-    // commuter completes the trip, so "Yes" would lie. Reachability is uncapped
-    // now (#503), so this happens only in Classic, when the sole path is a
-    // stair/escalator climb past the walk budget. Only kinds that draw
-    // commuters/visitors read it (hasAccessDiagnostic, the same predicate the
-    // diagnostics line uses); zero-population service kinds keep plain Yes/No.
-    // "No route" echoes the inspector sentence and the stats footnote.
-    const cutOff = served && hasAccessDiagnostic(catalog, u) && !u.reachable;
-    let text = "Yes";
-    if (!served) text = "No";
-    else if (cutOff) text = "No route";
-    rows.push(
-      editorFact(
-        "Elevator access",
-        html`<span style="color:${served && !cutOff ? "var(--good)" : "var(--bad)"}">${text}</span>`,
-        "served",
-      ),
-    );
-  }
-  const evalPct = Math.round(u.satisfaction * 100);
-  rows.push(
-    editorFact("Eval", html`<span class="evalbar"><span style="width:${evalPct}%"></span></span> ${evalPct}%`, "eval"),
-  );
-  if (rcfg) {
-    let label = "Quarterly rent";
-    if (u.kind === "condo") label = "Sale price";
-    else if (isHotelKind(u.kind)) label = "Room rate";
-    else if (rcfg.cadence === "maintenancePeriod" || leaseLandsMonthly(catalogCalendar(catalog, calendar)))
-      label = "Monthly rent";
-    // For a SOLD condo the "Sale price" is what it actually fetched, the
-    // household-scaled amount (and exactly what the buy-back will reclaim), not
-    // the base asking. householdPrice falls back to the base when there's no
-    // household, so Classic and unsold condos are unchanged. "No Rate" reads
-    // where the price normally shows for a unit taken off the market.
-    let rent = "No Rate";
-    if (!u.noRate && u.kind === "condo") rent = `$${groupDigits(catalogHouseholdPrice(catalog, u.price, u.residents))}`;
-    else if (!u.noRate && isHotelKind(u.kind)) rent = `$${groupDigits(u.price)}/night`;
-    else if (!u.noRate) rent = rentLine(rcfg.cadence, u.price, catalogCalendar(catalog, calendar));
-    rows.push(editorFact(label, rent, "rent"));
-  }
-  // A theater shows a film on each screen, and the player pays to show
-  // another; the catalog lists the mode's films and their prices (#1932,
-  // #1950). A Modern theater runs two screens, each with its own row.
-  const { films } = catalog.economy;
-  const filmLabel = (tier: string | null) => films.find((film) => film.key === tier)?.label ?? "—";
-  const screens = cinemaScreens(u);
-  if (u.kind === "cinema" && isOperational(u)) {
-    // A gutted/burning/under-construction cinema shows no film, omit the rows.
-    if (screens.length > 1) {
-      screens.forEach((screen, i) => {
-        const days = screen.filmDays === 1 ? "1 day" : `${screen.filmDays} days`;
-        rows.push(
-          editorFact(
-            `Screen ${i + 1}`,
-            `${filmLabel(screen.filmTier)}, ${days}`,
-            i === 0 ? "showing" : `showing${i + 1}`,
-          ),
-        );
-      });
-    } else {
-      rows.push(editorFact("Now showing", filmLabel(u.filmTier), "showing"));
-      rows.push(editorFact("Days showing", u.filmDays ?? 0, "filmDays"));
-    }
-  }
-  if (u.state === "gutted") {
-    rows.push(editorFact("Scrap value", "$0"));
-    // The pixel warning icon, not the bare glyph: this panel is not a
-    // message rail, so no emoji mapper runs on it, and a bare U+26A0 shows as
-    // a missing-glyph box on a system without symbol fonts (#794). The icon is
-    // hidden from screen readers, so a hidden word keeps the spoken cue.
-    rows.push(
-      editorFact(
-        html`${iconTemplate("warning")}<span class="visually-hidden">Warning</span>`,
-        "Gutted: bulldoze and rebuild.",
-      ),
-    );
-  } else {
-    rows.push(editorFact("Resale value", `$${groupDigits(f.resaleRefund)}`));
-  }
-
-  const actions: TemplateResult[] = [];
-  if (canRename) {
-    // The `value` binding is an ATTRIBUTE (sets the input's default), so a
-    // re-render while the player is typing never clobbers the live text or
-    // caret; the label only changes when a rename commits.
-    actions.push(
-      editorActionRow(
-        html`<input class="field" id="ed-name" value=${u.label} /><button class="btn" data-edit="rename" @click=${act("rename")}>Rename</button>`,
-      ),
-    );
-  }
-  // Price control, chosen off the SHAPE of priceOptions(), never the mode
-  // string: a ladder renders the 1994 rung picker; a band keeps the existing
-  // nudge steppers. A SOLD condo is price-locked: the ladder shows the picker
-  // DISABLED at the locked rung (the design system's "show why a thing cannot
-  // be pressed"); the band keeps today's hidden-row behavior.
-  const priceShape = priceOptionsFor(catalog, u.kind);
-  if (priceShape?.shape === "ladder") {
-    const locked = u.kind === "condo" && u.everOccupied;
-    const current: RungChoice = u.noRate ? "noRate" : rungFor(priceShape.rungs, u.price).level;
-    let ariaLabel = "Rent level";
-    if (u.kind === "condo") ariaLabel = "Sale price level";
-    else if (isHotelKind(u.kind)) ariaLabel = "Room rate level";
-    actions.push(
-      editorActionRow(
-        rungPickerTemplate({
-          id: "ed-rung",
-          rungs: priceShape.rungs,
-          current,
-          ariaLabel,
-          disabled: locked,
-          onChange: act("rung"),
-        }),
-      ),
-    );
-    // Batch-price every unit of this kind at once (no per-room grind); a sold
-    // condo keeps only its locked picker.
-    if (!locked) {
-      actions.push(
-        editorActionRow(
-          html`<button class="btn" data-edit="batchKind" @click=${act("batchKind")}>Set all ${f.name.toLowerCase()}s…</button>`,
-        ),
-      );
-    }
-  } else if (rcfg && !(u.kind === "condo" && u.everOccupied)) {
-    // Price adjuster: offices/hotels any time, condos only while still unsold.
-    const what = u.kind === "condo" ? "price" : "rent";
-    actions.push(
-      editorActionRow(
-        html`<button class="btn" data-edit="rentDown" @click=${act("rentDown")}>– ${what}</button><button class="btn" data-edit="rentUp" @click=${act("rentUp")}>+ ${what}</button>`,
-      ),
-    );
-    // Batch-price every unit of this kind at once (no per-room grind).
-    actions.push(
-      editorActionRow(
-        html`<button class="btn" data-edit="batchKind" @click=${act("batchKind")}>Set all ${f.name.toLowerCase()}s…</button>`,
-      ),
-    );
-  }
-  // Each screen's films to book, then the film it books again once its film
-  // is spent, where the mode rebooks (#1950). Only an open theater shows a
-  // film (the engine refuses the others); with two screens each names itself.
-  screens.forEach((screen, i) => {
-    const named = screens.length > 1;
-    if (isOperational(u)) {
-      const book = films.map(
-        (film) =>
-          html`<button class="btn" data-edit=${filmEditAction(film.key, i)} @click=${act(filmEditAction(film.key, i))}>${film.label} ($${groupDigits(film.price)})</button>`,
-      );
-      if (named) actions.push(html`<div class="ed-screen">Book a film on screen ${i + 1}</div>`);
-      actions.push(editorActionRow(html`${book}`));
-    }
-    const rebook = catalogFilmRebook(catalog, screen.filmPolicy);
-    if (rebook) {
-      const label = rebook.film === null ? "Off" : filmLabel(rebook.film);
-      const what = named ? `Screen ${i + 1} auto-rebook` : "Auto-rebook";
-      actions.push(
-        editorActionRow(
-          html`<button class="btn" data-edit=${filmPolicyEditAction(i)} @click=${act(filmPolicyEditAction(i))}>${what}: ${label} ▸</button>`,
-        ),
-      );
-    }
-  });
-  // The theater's ticket price (#1950), where the mode has one.
-  const ticket = u.kind === "cinema" ? catalogTicketPrice(catalog, u.ticketPrice) : null;
-  if (ticket) {
-    actions.push(
-      editorActionRow(
-        html`<button class="btn" data-edit="ticketPrice" @click=${act("ticketPrice")}>Ticket price: ${ticket.label} ▸</button>`,
-      ),
-    );
-  }
-  // Canon retail reroll: only offer on shop / fastFood / restaurant. Legacy
-  // retail units without a subtype still get the button so a player can opt
-  // into a variant. Kinds without a canon list are gated out at the action
-  // handler (rerollSubtype returns undefined), but the button belongs off
-  // their card to avoid a visible no-op affordance.
-  if (u.kind === "shop" || u.kind === "fastFood" || u.kind === "restaurant") {
-    actions.push(
-      editorActionRow(
-        html`<button class="btn" data-edit="changeVariety" @click=${act("changeVariety")}>Change variety ▸</button>`,
-      ),
-    );
-  }
-  actions.push(
-    editorActionRow(html`<button class="btn danger" data-edit="sell" @click=${act("sell")}>Sell / Bulldoze</button>`),
-  );
-
-  // On mobile, fold the inspector card's diagnostics in as a live block between
-  // the stats and the controls (one panel, no separate card). Desktop leaves
-  // them to the hover card, so the block only exists on mobile.
-  // Only the mobile fold-in shows the diagnostics, so only the mobile caller
-  // pays for computing them (the engine's facts query can walk the tower);
-  // desktop leaves the block to the hover card.
-  const diagnostics = diag.length ? html`<div class="ed-diagnostics" data-field="diagnostics">${diag}</div>` : nothing;
-  // Canon retail variant titles the editor card too, matching the inspector.
-  return editorCardTemplate({
-    key: `unit:${u.id}`,
-    title: u.subtype ?? f.name,
-    facts: rows,
-    block: diagnostics,
-    actions,
+  return roomEditorTemplate(u, catalog, {
+    offers: ROOM_OFFERS,
+    hour,
+    price: roomPrice(u, catalog, opts.calendar),
+    cinema: roomCinema(u, catalog),
+    resale: catalogFacility(catalog, u.kind).resaleRefund,
+    accessLine: hasAccessDiagnostic(catalog, u),
+    mobile: opts.mobile,
+    diag: opts.diag,
+    act: (action) => opts.act(action),
     close: () => opts.close(),
   });
 }

@@ -403,7 +403,7 @@ export class UI {
   }
 
   showBatchPricingDialog(ctx: dialogs.BatchPricingDialogCtx, cb: dialogs.BatchPricingDialogCb): void {
-    dialogs.showBatchPricingDialog(this, ctx, cb);
+    dialogs.showBatchPricingDialog(this.modal, ctx, cb);
   }
 
   showElevatorScheduleDialog(

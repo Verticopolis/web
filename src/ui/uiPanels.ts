@@ -1,6 +1,6 @@
 import { render, nothing, type TemplateResult } from "lit-html";
 import type { UI } from "./UI";
-import { syncRungSelects } from "./templates/rungPicker";
+import { syncRungSelects } from "@verticopolis/components/windows/rungPicker";
 
 /**
  * Editor panel rendering and placement for {@link UI}, as friend
