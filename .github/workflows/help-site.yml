@@ -47,7 +47,7 @@ jobs:
       # The header and the room pictures import the components package and
       # read the engine's catalog, which the game's npm ci installs; the site
       # has its own npm project beside them.
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: ".nvmrc"
           cache: npm
