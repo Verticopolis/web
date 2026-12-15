@@ -101,18 +101,18 @@ describe("posthog-dashboard planAdditions (add-only sync)", () => {
     expect(plan.add.map((a) => a.spec.name)).toContain("Engine cost per game hour by version, tower size and speed");
   });
 
-  it("adds only the per-tower funnel, sky bridge looks and this-game-only tiles for the real spec list today, because the other overview tiles carry the short id of the insight a run made", () => {
+  it("adds only the per-tower funnel and sky bridge looks for the real spec list today, because the other overview tiles carry the short id of the insight a run made", () => {
     const plan = planAdditions(buildInsights({ newGame: 1 }), [], new Set());
     expect(plan.add.map((a) => a.spec.name)).toEqual([
       "First-tower funnel per tower (24h)",
       "Sky bridge looks (Modern)",
-      ...TWINS.map(([, twin]) => twin),
     ]);
     expect(plan.added).toEqual([
       "Active devices, weekly (visit note)",
       "First-week return curve (devices)",
       "Session FPS by tower size and speed",
       "Engine cost per game hour by version, tower size and speed",
+      ...TWINS.map(([, twin]) => twin),
     ]);
   });
 
@@ -179,7 +179,8 @@ describe("posthog-dashboard this-game-only twins", () => {
     expect(original, `the original tile "${name}"`).toBeDefined();
     expect(copy, `the twin "${twin}"`).toBeDefined();
     expect(copy!.overview).toBe(true);
-    expect(copy!.shortId).toBeUndefined();
+    // Each twin is on the dashboard now, so its short id is recorded and a run never adds it again.
+    expect(copy!.shortId).toMatch(/^[A-Za-z0-9]{8}$/);
 
     const theirs = sourceOf(original!);
     const ours = sourceOf(copy!);

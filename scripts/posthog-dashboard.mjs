@@ -368,13 +368,13 @@ function actionSeries(id, name, math = "total") {
  *  it prints here as that entry's `shortId`, so the twin is never added again.
  *  @type {{ of: string; shortId?: string }[]} */
 const THIS_GAME_TWINS = [
-  { of: "Boots, sessions & new games over time" },
-  { of: "Boots (30d)" },
-  { of: "Distinct play sessions (30d)" },
-  { of: "Session length percentiles (seconds)" },
-  { of: "Sessions ended (30d)" },
-  { of: "Session FPS percentiles (median & 5th-percentile low)" },
-  { of: "First-tower funnel (new game → first build → 2★)" },
+  { of: "Boots, sessions & new games over time", shortId: "kC8UB841" },
+  { of: "Boots (30d)", shortId: "gkQUsHPj" },
+  { of: "Distinct play sessions (30d)", shortId: "7rZ2TmQY" },
+  { of: "Session length percentiles (seconds)", shortId: "OXPiLcpF" },
+  { of: "Sessions ended (30d)", shortId: "xGHi1VYe" },
+  { of: "Session FPS percentiles (median & 5th-percentile low)", shortId: "Ul5imNFL" },
+  { of: "First-tower funnel (new game → first build → 2★)", shortId: "PwTu0BXn" },
 ];
 
 /** A new overview tile that copies `spec` with this game's rows only. A trends or
