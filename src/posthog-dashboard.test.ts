@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { planAdditions, runSteps, bottomRow, buildInsights } from "../scripts/posthog-dashboard.mjs";
+import {
+  planAdditions,
+  runSteps,
+  bottomRow,
+  buildInsights,
+  THIS_GAME_SQL,
+  THIS_GAME_GROUP,
+  THIS_GAME_SUFFIX,
+  SESSION_LENGTHS_VIEW,
+  THIS_GAME_SESSION_LENGTHS_VIEW,
+  thisGameTwin,
+} from "../scripts/posthog-dashboard.mjs";
 
 const tile = (name: string, sm?: { x: number; y: number; w: number; h: number }, extra: object = {}) => ({
   insight: { name },
@@ -90,11 +101,12 @@ describe("posthog-dashboard planAdditions (add-only sync)", () => {
     expect(plan.add.map((a) => a.spec.name)).toContain("Engine cost per game hour by version, tower size and speed");
   });
 
-  it("adds only the per-tower funnel and sky bridge looks tiles for the real spec list today, because the other overview tiles carry the short id of the insight a run made", () => {
+  it("adds only the per-tower funnel, sky bridge looks and this-game-only tiles for the real spec list today, because the other overview tiles carry the short id of the insight a run made", () => {
     const plan = planAdditions(buildInsights({ newGame: 1 }), [], new Set());
     expect(plan.add.map((a) => a.spec.name)).toEqual([
       "First-tower funnel per tower (24h)",
       "Sky bridge looks (Modern)",
+      ...TWINS.map(([, twin]) => twin),
     ]);
     expect(plan.added).toEqual([
       "Active devices, weekly (visit note)",
@@ -127,5 +139,101 @@ describe("posthog-dashboard planAdditions (add-only sync)", () => {
       action: true,
       view: true,
     });
+  });
+});
+
+/** Each filtered twin, by the name of the tile it copies and its own name. */
+const TWINS: [string, string][] = [
+  "Boots, sessions & new games over time",
+  "Boots (30d)",
+  "Distinct play sessions (30d)",
+  "Session length percentiles (seconds)",
+  "Sessions ended (30d)",
+  "Session FPS percentiles (median & 5th-percentile low)",
+  "First-tower funnel (new game → first build → 2★)",
+].map((name) => [name, `${name} (this game only)`]);
+
+type Source = { kind: string; properties?: unknown; query?: string };
+const sourceOf = (spec: { query: unknown }): Source => (spec.query as { source: Source }).source;
+
+describe("posthog-dashboard this-game-only twins", () => {
+  const specs = buildInsights({ newGame: 1 });
+  const byName = new Map(specs.map((s) => [s.name, s]));
+  const twinNames = new Set(TWINS.map(([, twin]) => twin));
+
+  it("keeps a row when game is unset or verticopolis, in the HogQL clause and the property group alike", () => {
+    expect(THIS_GAME_SUFFIX).toBe(" (this game only)");
+    expect(THIS_GAME_SQL).toBe("(properties.game IS NULL OR properties.game = 'verticopolis')");
+    expect(THIS_GAME_GROUP).toEqual({
+      type: "OR",
+      values: [
+        { key: "game", operator: "is_not_set", type: "event" },
+        { key: "game", operator: "exact", type: "event", value: ["verticopolis"] },
+      ],
+    });
+  });
+
+  it.each(TWINS)("adds %s as a new overview tile with the filter, and leaves the original without it", (name, twin) => {
+    const original = byName.get(name);
+    const copy = byName.get(twin);
+    expect(original, `the original tile "${name}"`).toBeDefined();
+    expect(copy, `the twin "${twin}"`).toBeDefined();
+    expect(copy!.overview).toBe(true);
+    expect(copy!.shortId).toBeUndefined();
+
+    const theirs = sourceOf(original!);
+    const ours = sourceOf(copy!);
+    expect(ours.kind).toBe(theirs.kind);
+    if (ours.kind === "HogQLQuery") {
+      expect(theirs.query).toContain("FROM session_lengths\n");
+      expect(ours.query).toBe(theirs.query!.replace("FROM session_lengths\n", "FROM session_lengths_this_game\n"));
+    } else {
+      // The original keeps its flat, ANDed production filter.
+      expect(theirs.properties).toEqual([
+        { key: "environment", operator: "exact", type: "event", value: ["production"] },
+      ]);
+      expect(ours.properties).toEqual({
+        type: "AND",
+        values: [{ type: "AND", values: theirs.properties }, THIS_GAME_GROUP],
+      });
+      // Everything but the filter matches the original.
+      expect({ ...ours, properties: null }).toEqual({ ...theirs, properties: null });
+    }
+  });
+
+  it("never adds a twin again once its short id is recorded", () => {
+    const twin = thisGameTwin(byName.get("Boots (30d)")!, "abc12345");
+    expect(twin.shortId).toBe("abc12345");
+    const plan = planAdditions([twin], [], new Set());
+    expect(plan.add).toEqual([]);
+    expect(plan.added).toEqual(["Boots (30d) (this game only)"]);
+  });
+
+  it("refuses to twin a tile it cannot filter", () => {
+    expect(() => thisGameTwin({ name: "No source", query: null })).toThrow(/no source/);
+    expect(() =>
+      thisGameTwin({ name: "Raw SQL", query: { source: { kind: "HogQLQuery", query: "SELECT 1 FROM events" } } }),
+    ).toThrow(/session_lengths exactly once/);
+  });
+
+  it("puts the filter on no tile but the twins", () => {
+    for (const spec of specs) {
+      if (twinNames.has(spec.name)) continue;
+      const json = JSON.stringify(spec.query);
+      expect(json, spec.name).not.toContain('"key":"game"');
+      expect(json, spec.name).not.toContain("properties.game");
+      expect(json, spec.name).not.toContain("session_lengths_this_game");
+    }
+  });
+
+  it("builds the filtered view from the session_lengths view's SQL plus the clause, and leaves that view as it was", () => {
+    expect(SESSION_LENGTHS_VIEW.name).toBe("session_lengths");
+    expect(THIS_GAME_SESSION_LENGTHS_VIEW.name).toBe("session_lengths_this_game");
+    expect(SESSION_LENGTHS_VIEW.query).not.toContain("properties.game");
+    const clause = `      AND ${THIS_GAME_SQL}\n`;
+    expect(THIS_GAME_SESSION_LENGTHS_VIEW.query).toContain(
+      `      AND properties.environment = 'production'\n${clause}`,
+    );
+    expect(THIS_GAME_SESSION_LENGTHS_VIEW.query.replace(clause, "")).toBe(SESSION_LENGTHS_VIEW.query);
   });
 });

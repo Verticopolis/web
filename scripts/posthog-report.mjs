@@ -19,6 +19,11 @@
  * splits the Vercel path could not (Vercel Web Analytics has no session
  * correlation). All numbers are production only (`properties.environment`);
  * preview traffic lands in the same project tagged `preview` and never blends in.
+ * They are also this game's rows only (`THIS_GAME_SQL` in posthog-dashboard.mjs:
+ * `game` unset or `verticopolis`), so they match the dashboard's
+ * " (this game only)" tiles and the `session_lengths_this_game` view rather than
+ * the older tiles, which also count rows a host that bundles the game sends for
+ * anything else. The report's header names the filter (REPORT_FILTER).
  *
  * Runs on plain Node (18+, global fetch), no dependencies. Driven by the
  * manually run GitHub Actions workflow (.github/workflows/analytics-report.yml) or
@@ -34,6 +39,7 @@
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { THIS_GAME_SQL } from "./posthog-dashboard.mjs";
 
 const HOST = (process.env.POSTHOG_HOST || "https://us.posthog.com").replace(/\/+$/, "");
 const PROJECT_ID = process.env.POSTHOG_PROJECT_ID || "524085";
@@ -55,6 +61,7 @@ const KEY = process.env.POSTHOG_PERSONAL_API_KEY;
 /** Everything the HTML and markdown renderers draw.
  *  @typedef {{
  *    window: { since: string; until: string; label: string };
+ *    filter: string;
  *    generated: string;
  *    kpis: [string, number][];
  *    highlights: [string, string][];
@@ -153,11 +160,15 @@ function requireEnv() {
   }
 }
 
-// The production + window guard every query shares. `hours` is a parseWindow
-// integer, so interpolating it into the INTERVAL is safe. Hour granularity so
-// sub-day windows ("12h", "0.5") query exactly what was asked for.
+// The production, this-game and window guard every query shares. `hours` is a
+// parseWindow integer, so interpolating it into the INTERVAL is safe. Hour
+// granularity so sub-day windows ("12h", "0.5") query exactly what was asked for.
 /** @param {number} hours */
-const SCOPE = (hours) => `properties.environment = 'production' AND timestamp >= now() - INTERVAL ${hours} HOUR`;
+const SCOPE = (hours) =>
+  `properties.environment = 'production' AND ${THIS_GAME_SQL} AND timestamp >= now() - INTERVAL ${hours} HOUR`;
+/** The filters SCOPE applies, in words, for the report's header: a published
+ *  figure names the filters it ran over. */
+const REPORT_FILTER = "production, this game's rows only (game unset or verticopolis)";
 
 /** HogQL for the top-line event totals: one row per event with its count and the
  *  number of distinct play sessions (distinct_id) that fired it.
@@ -235,10 +246,11 @@ function buildDepthQuery(event, prop, hours) {
  *  plainly here because the whole point of the builder is to stop publishing a
  *  number whose error is undocumented.
  *
- *  One more thing this does NOT match: the dashboard's `session_lengths` view
- *  groups over a fixed 180 days and its tiles then filter on `ended_at`, so a
- *  session is in when its LAST row is in the window and its length counts every
- *  reading including earlier ones. This query filters inside the grouping, so a
+ *  One more thing this does NOT match: the dashboard's session-length views
+ *  (`session_lengths` and `session_lengths_this_game`) group over a fixed 180
+ *  days and their tiles then filter on `ended_at`, so a session is in when its
+ *  LAST row is in the window and its length counts every reading including
+ *  earlier ones. This query filters inside the grouping, so a
  *  session is in when ANY row is in the window and its readings are cut at the
  *  boundary. For `[50, 10, 60]` with the 50 outside, the dashboard says 110 and
  *  this says 60. Sessions are short (median 91s), so it bites only at the window
@@ -551,7 +563,7 @@ function renderHtml(m) {
 <title>Verticopolis analytics (PostHog)</title><style>${HTML_STYLE}</style></head>
 <body><div class="wrap">
 <div class="titlebar"><h1>Verticopolis analytics</h1>
-<span class="sub">${escapeHtml(m.window.since)} to ${escapeHtml(m.window.until)} &middot; ${escapeHtml(m.window.label)} &middot; production &middot; PostHog</span></div>
+<span class="sub">${escapeHtml(m.window.since)} to ${escapeHtml(m.window.until)} &middot; ${escapeHtml(m.window.label)} &middot; ${escapeHtml(m.filter)} &middot; PostHog</span></div>
 <div class="body">
 <div class="kpis">${kpis}</div>
 <ul class="highlights">${highlights}</ul>
@@ -614,7 +626,7 @@ function renderMarkdown(m) {
   const lines = [
     `# Verticopolis analytics report (PostHog)`,
     ``,
-    `Window: **${m.window.since} to ${m.window.until}** (${m.window.label}), production only. Generated ${m.generated}.`,
+    `Window: **${m.window.since} to ${m.window.until}** (${m.window.label}), ${m.filter}. Generated ${m.generated}.`,
     ``,
     `## Totals`,
     ``,
@@ -649,6 +661,7 @@ function demoModel() {
   const depth = (n, p50, p90, p95, max) => ({ skipped: false, empty: false, n, p50, p90, p95, max });
   return {
     window: { since: "sample", until: "sample", label: "sample" },
+    filter: REPORT_FILTER,
     generated: "sample",
     kpis: [
       ["Towers founded", 1240],
@@ -903,6 +916,7 @@ async function main() {
   /** @type {ReportModel} */
   const model = {
     window: { since, until: stamp, label: WINDOW.label },
+    filter: REPORT_FILTER,
     generated: new Date().toISOString(),
     kpis: [
       // Both names summed: see TOTAL_EVENTS. Neither alone is the real count
@@ -1062,7 +1076,7 @@ function writeAll(model, raw) {
       /* best-effort; a summary write must never fail the run */
     }
   }
-  console.log(JSON.stringify({ window: model.window, raw }, null, 2));
+  console.log(JSON.stringify({ window: model.window, filter: model.filter, raw }, null, 2));
   console.log(`\nWrote ${htmlPath}`);
 }
 
@@ -1091,4 +1105,8 @@ export {
   breakdownRows,
   countRow,
   runQuery,
+  REPORT_FILTER,
+  demoModel,
+  renderHtml,
+  renderMarkdown,
 };

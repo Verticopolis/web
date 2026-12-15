@@ -134,6 +134,21 @@ The fields of each event are documented where they are declared
 tab hide, so never count its rows; the dashboard's `session_lengths` view is
 the governed read.
 
+**This game's rows only.** A host that bundles the game stamps a `game`
+property on every event it sends: `verticopolis` on the game's own rows, and
+other values on rows that are not this game's but share some of its event
+names. The web game never sets `game`. The dashboard's older tiles and the
+`session_lengths` view filter on `environment` only, so they count those other
+rows too. Their " (this game only)" twins (boots, boots over time, distinct
+play sessions, session length percentiles, sessions ended, session FPS
+percentiles and the first-tower funnel) keep a row only when `game` is unset
+or `verticopolis`, and the session-length twins read the
+`session_lengths_this_game` view, which is `session_lengths` with that one
+clause added (`THIS_GAME_SQL` in `scripts/posthog-dashboard.mjs`).
+`scripts/posthog-report.mjs` applies the same filter to every figure and names
+it in its header. A readout quotes the twins or the report, and says which
+filter its figures ran over.
+
 Outside the typed vocabulary:
 
 - **`$exception`** (`src/analyticsErrors.ts`): an uncaught error or rejection,
