@@ -25,6 +25,11 @@ prompt already tells players it is an engine update and shows the new version.
 Entries below 1.51.1 were curated from the commit history after the fact, so they
 are documentation only: no build that a client fetches carries them.
 
+## 4.20.2
+
+- Founding a new tower from the title screen no longer adds an empty "Tower One" to My Towers.
+- The tower you leave when you open or found another is kept in My Towers even if the background save stops partway.
+
 ## 4.20.1
 
 - The Settings window now comes from the shared window kit. It looks and works as before.
