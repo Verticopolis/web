@@ -1,7 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, resolve } from "node:path";
 // The PostHog report generator is a dependency-free Node script (see
 // scripts/posthog-report.mjs). Its pure helpers (the HogQL query builders and
 // the response normalizers) are exported so they can be pinned here without a
@@ -19,7 +16,12 @@ import {
   depthRow,
   breakdownRows,
   countRow,
+  REPORT_FILTER,
+  demoModel,
+  renderHtml,
+  renderMarkdown,
 } from "../scripts/posthog-report.mjs";
+import { SESSION_LENGTHS_VIEW, THIS_GAME_SESSION_LENGTHS_VIEW, THIS_GAME_SQL } from "../scripts/posthog-dashboard.mjs";
 
 describe("parseWindow (look-back parser)", () => {
   it("reads plain numbers as days", () => {
@@ -108,34 +110,53 @@ describe("HogQL query builders", () => {
     expect(q).not.toContain("quantile(0.5)(toFloat(properties.seconds))");
   });
 
-  it("keeps the page-life walk identical to the dashboard view's copy of it", () => {
-    // The walk is the one genuinely subtle expression in this change and it lives
-    // in TWO places: the session_lengths view in scripts/posthog-dashboard.mjs and
-    // the builder here. Neither can be executed from a unit test (both are HogQL
-    // that only ClickHouse runs), so what is guarded instead is the thing that
-    // would actually go wrong: the two drifting apart, leaving the dashboard and
-    // the report quietly computing session length two different ways.
-    const dashboardPath = resolve(dirname(fileURLToPath(import.meta.url)), "../scripts/posthog-dashboard.mjs");
-    const dashboard = readFileSync(dashboardPath, "utf8");
-    // Whitespace is collapsed on both sides before matching, so re-wrapping or
-    // re-indenting either copy is not drift and does not fail this. What must not
-    // change is the tokens and operators. Without this the guard cries wolf on a
-    // formatting pass, and a guard that cries wolf gets deleted.
+  it("keeps the page-life walk identical to the dashboard views' copy of it", () => {
+    // The walk is the one genuinely subtle expression here and it lives in two
+    // places: the session_lengths views in scripts/posthog-dashboard.mjs (the
+    // this-game-only view is built from the same lines) and the builder here.
+    // Neither can be executed from a unit test (both are HogQL that only
+    // ClickHouse runs), so what is checked is the thing that would go wrong: the
+    // two drifting apart, leaving the dashboard and the report quietly computing
+    // session length two different ways. Whitespace is collapsed first, so
+    // re-wrapping either copy is not drift; the tokens and operators are.
     const collapse = (text: string): string => text.replace(/\s+/g, " ");
     const walk =
       /arraySum\(arrayMap\(\(x, i\) -> if\(i = length\((\w+)\) OR \1\[i \+ 1\] < x, x, 0\), \1, arrayEnumerate\(\1\)\)\)/;
-
-    const viewWalk = walk.exec(collapse(dashboard));
-    expect(viewWalk, "the view's page-life walk should be findable in the dashboard script").not.toBeNull();
-
-    const queryWalk = walk.exec(collapse(buildSessionDepthQuery("session_end", "seconds", 720)));
-    expect(queryWalk, "the builder's page-life walk should have the same shape").not.toBeNull();
-
     // Identical once the array alias is normalized: the view calls it `readings`
     // and the builder calls it `r`, and nothing else may differ. Word-bounded,
     // because a one-letter alias otherwise matches inside `array` and friends.
     const normalize = (m: RegExpExecArray): string => m[0].replace(new RegExp(`\\b${m[1]}\\b`, "g"), "ARR");
-    expect(normalize(queryWalk!)).toBe(normalize(viewWalk!));
+
+    const queryWalk = walk.exec(collapse(buildSessionDepthQuery("session_end", "seconds", 720)));
+    expect(queryWalk, "the builder's page-life walk should have the same shape").not.toBeNull();
+    for (const view of [THIS_GAME_SESSION_LENGTHS_VIEW, SESSION_LENGTHS_VIEW]) {
+      const viewWalk = walk.exec(collapse(view.query));
+      expect(viewWalk, `the ${view.name} view's page-life walk`).not.toBeNull();
+      expect(normalize(queryWalk!)).toBe(normalize(viewWalk!));
+    }
+  });
+
+  it("keeps only this game's rows in every query, like the this-game-only tiles and view", () => {
+    const queries = [
+      buildTotalsQuery(["boot"], 720),
+      buildDepthQuery("session_fps", "p50", 720),
+      buildSessionDepthQuery("session_end", "seconds", 720),
+      buildBreakdownQuery("boot", "platform", 720),
+      buildFilteredCountQuery("session_end", "properties.final = true", 720),
+    ];
+    for (const q of queries) {
+      expect(q).toContain(`properties.environment = 'production' AND ${THIS_GAME_SQL} AND timestamp >=`);
+    }
+    expect(THIS_GAME_SESSION_LENGTHS_VIEW.query).toContain(THIS_GAME_SQL);
+  });
+
+  it("names the filter in the report header, in HTML and markdown", () => {
+    expect(REPORT_FILTER).toBe("production, this game's rows only (game unset or verticopolis)");
+    const model = demoModel();
+    expect(renderMarkdown(model)).toContain(`Window: **sample to sample** (sample), ${REPORT_FILTER}.`);
+    expect(renderHtml(model)).toContain(
+      "sample &middot; production, this game&#39;s rows only (game unset or verticopolis) &middot; PostHog",
+    );
   });
 
   it("per-session depth query sums page lives rather than taking a plain max", () => {
