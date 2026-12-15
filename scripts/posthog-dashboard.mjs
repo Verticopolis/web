@@ -15,9 +15,10 @@
  *    that insight or making a second one with the same name.
  *  - Each new tile goes full width below the existing tiles. The mobile layout
  *    stacks tiles in the desktop order, so both stay readable.
- *  - The saved view and the action are created when missing and otherwise left
- *    as they are. Pass --update-view to rewrite the view from SESSION_LENGTHS_SQL;
- *    it works even when there is no tile to add, and then changes the view only.
+ *  - The saved views and the action are created when missing and otherwise left
+ *    as they are. Pass --update-view to rewrite the views from their SQL
+ *    (session_lengths and session_lengths_this_game); it works even when there
+ *    is no tile to add, and then changes the views only.
  *  - The dashboard is never created: if it is missing (or renamed), the run stops.
  *
  * To put a new tile on the dashboard, add its spec to `buildInsights` with
@@ -44,7 +45,10 @@
  *
  * All insights filter to environment=production (per the spec: preview traffic
  * lands in the same project tagged environment=preview but never blends into the
- * production numbers). GeoIP is disabled at the relay, so there are no geo tiles.
+ * production numbers). The " (this game only)" twins also keep only this game's
+ * rows (THIS_GAME_SQL below): a host that bundles the game also sends rows that
+ * are not this game's under some of the same event names, and the tiles the
+ * twins copy count those rows too. GeoIP is disabled at the relay, so there are no geo tiles.
  * The event vocabulary mirrors src/analytics.ts (GameplayEvents).
  */
 
@@ -83,6 +87,26 @@ const DASHBOARD_NAME = "Verticopolis | Gameplay Overview";
 /** The one filter every insight carries: production only.
  *  @type {PropertyFilter[]} */
 const PROD_ONLY = [{ key: "environment", operator: "exact", type: "event", value: ["production"] }];
+
+/** This game's rows only. A host that bundles the game stamps a `game` property
+ *  on every event it sends, `verticopolis` on the game's own rows, and the web
+ *  game never sets it, so a row is the game's when `game` is unset or
+ *  `verticopolis`. Rows such a host sends for anything else share some event
+ *  names, so a tile without this filter counts them too. Only the
+ *  " (this game only)" twins carry it; the tiles they copy stay as they are.
+ *  The HogQL form, for SQL tiles, the filtered view and the report script: */
+const THIS_GAME_SQL = "(properties.game IS NULL OR properties.game = 'verticopolis')";
+/** The same filter as a property group for the trends and funnel builders. A
+ *  flat property list is ANDed, so the OR needs a group of its own. */
+const THIS_GAME_GROUP = {
+  type: "OR",
+  values: [
+    { key: "game", operator: "is_not_set", type: "event" },
+    { key: "game", operator: "exact", type: "event", value: ["verticopolis"] },
+  ],
+};
+/** The name suffix that marks a filtered twin. */
+const THIS_GAME_SUFFIX = " (this game only)";
 const LAST_30D = { date_from: "-30d" };
 
 /** A trends insight source (event counts / breakdowns / percentiles over time).
@@ -201,6 +225,22 @@ const SESSION_LENGTHS_SQL = [
   ")",
 ].join("\n");
 
+/** The production line of the view's inner WHERE, which the filtered view's
+ *  clause follows. */
+const VIEW_PRODUCTION_LINE = "      AND properties.environment = 'production'";
+/** The session_lengths view's SQL with this game's filter added after the
+ *  production line, and nothing else changed. Each page window has its own
+ *  session id, so filtering the rows keeps or drops whole sessions. */
+const THIS_GAME_SESSION_LENGTHS_SQL = (() => {
+  const lines = SESSION_LENGTHS_SQL.split("\n");
+  if (lines.filter((line) => line === VIEW_PRODUCTION_LINE).length !== 1) {
+    throw new Error("the session_lengths SQL must hold its production line exactly once");
+  }
+  return lines
+    .flatMap((line) => (line === VIEW_PRODUCTION_LINE ? [line, `      AND ${THIS_GAME_SQL}`] : [line]))
+    .join("\n");
+})();
+
 /** A SQL insight source, for the questions the trends builder cannot express.
  *  `display` picks the visualization; `chartSettings` maps result columns onto the
  *  axes for a graph (a table or a single number needs neither).
@@ -283,6 +323,18 @@ const SESSION_LENGTHS_VIEW = {
   query: SESSION_LENGTHS_SQL,
 };
 
+/** The session_lengths view with this game's rows only, for the twins of the
+ *  session-length tiles. A view of its own, so the live session_lengths view and
+ *  the tiles that read it keep their numbers. */
+const THIS_GAME_SESSION_LENGTHS_VIEW = {
+  name: "session_lengths_this_game",
+  description: `${SESSION_LENGTHS_VIEW.description} This game's rows only: a row counts when its game property is unset (the web game never sets it) or verticopolis (a host that bundles the game stamps that on the game's rows).`,
+  query: THIS_GAME_SESSION_LENGTHS_SQL,
+};
+
+/** The saved views the tiles read, each created when missing. */
+const VIEWS = [SESSION_LENGTHS_VIEW, THIS_GAME_SESSION_LENGTHS_VIEW];
+
 /** The action the new-tower tiles count, instead of either bare event name.
  *
  *  `game_started` was renamed to `new_game_started` on 2026-09-14. Pointing the
@@ -311,12 +363,75 @@ function actionSeries(id, name, math = "total") {
   return { kind: "ActionsNode", id, name, math };
 }
 
+/** The tiles that get a " (this game only)" twin: the ones read most, by the
+ *  name of the tile each twin copies. Once a run adds a twin, record the short id
+ *  it prints here as that entry's `shortId`, so the twin is never added again.
+ *  @type {{ of: string; shortId?: string }[]} */
+const THIS_GAME_TWINS = [
+  { of: "Boots, sessions & new games over time" },
+  { of: "Boots (30d)" },
+  { of: "Distinct play sessions (30d)" },
+  { of: "Session length percentiles (seconds)" },
+  { of: "Sessions ended (30d)" },
+  { of: "Session FPS percentiles (median & 5th-percentile low)" },
+  { of: "First-tower funnel (new game → first build → 2★)" },
+];
+
+/** A new overview tile that copies `spec` with this game's rows only. A trends or
+ *  funnel source ANDs its production filter with THIS_GAME_GROUP; a SQL tile
+ *  reads the filtered view instead of session_lengths. Anything else throws, so
+ *  a twin never ships without its filter.
+ *  @param {InsightSpec} spec
+ *  @param {string} [shortId] The short id of the twin an earlier run added.
+ *  @returns {InsightSpec} */
+function thisGameTwin(spec, shortId) {
+  const query = structuredClone(/** @type {any} */ (spec.query));
+  const source = query?.source;
+  let readsView = false;
+  if (source?.kind === "HogQLQuery") {
+    const from = /\bFROM session_lengths\b/g;
+    if ((source.query.match(from) || []).length !== 1) {
+      throw new Error(`"${spec.name}" must read session_lengths exactly once to get a twin`);
+    }
+    source.query = source.query.replace(from, `FROM ${THIS_GAME_SESSION_LENGTHS_VIEW.name}`);
+    readsView = true;
+  } else if (Array.isArray(source?.properties)) {
+    source.properties = { type: "AND", values: [{ type: "AND", values: source.properties }, THIS_GAME_GROUP] };
+  } else {
+    throw new Error(`"${spec.name}" has no source this script knows how to filter`);
+  }
+  const via = readsView ? ` Read from the ${THIS_GAME_SESSION_LENGTHS_VIEW.name} view.` : "";
+  return {
+    name: `${spec.name}${THIS_GAME_SUFFIX}`,
+    overview: true,
+    description:
+      `${spec.description ?? ""} This game's rows only: a row counts when its game property is unset (the web game never sets it) or verticopolis (a host that bundles the game stamps that on the game's rows), so rows such a host sends for anything else are left out.${via}`.trim(),
+    query,
+    ...(spec.height ? { height: spec.height } : {}),
+    ...(shortId ? { shortId } : {}),
+  };
+}
+
 /** The reviewed insight definitions. Only those marked `overview: true` are
  *  added to the live dashboard (see the header); the rest record the definitions
- *  of insights that already exist in PostHog.
+ *  of insights that already exist in PostHog. The " (this game only)" twins come
+ *  last, so a run adds them at the end.
  *  @param {{ newGame: number | null }} ids
  *  @returns {InsightSpec[]} */
 function buildInsights(ids) {
+  const specs = baseInsights(ids);
+  const twins = THIS_GAME_TWINS.map(({ of, shortId }) => {
+    const spec = specs.find((s) => s.name === of);
+    if (!spec) throw new Error(`no tile named "${of}" to twin`);
+    return thisGameTwin(spec, shortId);
+  });
+  return [...specs, ...twins];
+}
+
+/** The insight definitions before the twins.
+ *  @param {{ newGame: number | null }} ids
+ *  @returns {InsightSpec[]} */
+function baseInsights(ids) {
   return [
     {
       name: "Boots, sessions & new games over time",
@@ -1688,7 +1803,9 @@ async function main() {
     for (const s of candidates)
       console.log(`  - ${s.name}${s.shortId ? ` (added already as ${s.shortId}; never added again)` : ""}`);
     if (UPDATE_VIEW)
-      console.log(`  --update-view: checking the saved view "${SESSION_LENGTHS_VIEW.name}" needs the key`);
+      console.log(
+        `  --update-view: checking the saved views (${VIEWS.map((v) => `"${v.name}"`).join(", ")}) needs the key`,
+      );
     return;
   }
   const tag = DRY_RUN ? "[dry-run] " : "";
@@ -1733,7 +1850,7 @@ async function main() {
     action = await ensureAction(NEW_GAME_ACTION);
     console.log(`${tag}Action "${NEW_GAME_ACTION.name}": ${action.outcome}`);
   }
-  console.log(`${tag}Saved view "${SESSION_LENGTHS_VIEW.name}": ${await ensureView(SESSION_LENGTHS_VIEW)}`);
+  for (const view of VIEWS) console.log(`${tag}Saved view "${view.name}": ${await ensureView(view)}`);
   if (DRY_RUN || !steps.tiles) return;
   // Set above: a run with tiles to add always ensures the action.
   const actionId = action?.id ?? null;
@@ -1768,7 +1885,7 @@ async function main() {
   if (placed.length) await req("PATCH", `/dashboards/${dashboard.id}/`, { tiles: placed });
   console.log(`Added ${created.length} tile(s). Dashboard: ${HOST}/project/${PROJECT_ID}/dashboard/${dashboard.id}`);
   console.log(
-    "Record each short id on its spec as `shortId`, so a later run never adds the tile again after a rename:",
+    "Record each short id on its spec as `shortId` (for a twin, on its THIS_GAME_TWINS entry), so a later run never adds the tile again after a rename:",
   );
   for (const c of created) console.log(`  ${c.name}: shortId "${c.shortId}"`);
 }
@@ -1782,4 +1899,16 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   });
 }
 
-export { planAdditions, runSteps, bottomRow, buildInsights, DASHBOARD_NAME };
+export {
+  planAdditions,
+  runSteps,
+  bottomRow,
+  buildInsights,
+  DASHBOARD_NAME,
+  THIS_GAME_SQL,
+  THIS_GAME_GROUP,
+  THIS_GAME_SUFFIX,
+  SESSION_LENGTHS_VIEW,
+  THIS_GAME_SESSION_LENGTHS_VIEW,
+  thisGameTwin,
+};
