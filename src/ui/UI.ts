@@ -106,6 +106,10 @@ export class UI {
   cb: UICallbacks;
   /** @internal friend-module access (uiStatus log cursor). */
   lastLogSeq = 0;
+  /** @internal friend-module access (uiStatus: the header revision last read
+   *  and whether the tower had opened then, `towerOpening.ts`). */
+  lastRevision = -1;
+  towerOpen = false;
 
   /** @internal friend-module access (shared DOM handle map). */
   el = {

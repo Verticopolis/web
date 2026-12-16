@@ -187,10 +187,11 @@ function source(
     logAfter: () => new Float64Array(0),
     undoDepths: () => Float64Array.from(depths),
   });
-  const reader = { header: { ...HEADER, ...header }, tower: { towerName: "Tower One" } } as unknown as Pick<
-    SimView,
-    "header" | "tower"
-  >;
+  const reader = {
+    header: { ...HEADER, ...header },
+    tower: { towerName: "Tower One" },
+    structure: [] as unknown[],
+  } as unknown as Pick<SimView, "header" | "tower" | "structure">;
   const src: HudSource = { reader, port, codes: new PortCodes(port) };
   return { src, port };
 }
@@ -255,6 +256,32 @@ describe("resetLog", () => {
     expect(el.log.textContent).toBe("Welcome! Lay a lobby.");
     expect(ui.lastLogSeq).toBe(7);
   });
+
+  /** A tower whose log holds only the founding prompt, with or without a lobby. */
+  function promptOnly(open: boolean) {
+    const { src } = source();
+    const port = { ...src.port, logAfter: () => Float64Array.from([1, 0, 0]), logText: () => "Welcome! Lay a lobby." };
+    const reader = { ...src.reader, structure: open ? [{}] : [] } as unknown as HudSource["reader"];
+    return { ...src, port, reader } as HudSource;
+  }
+
+  it("puts the arrival line over a lone founding prompt once the tower has its lobby", () => {
+    mountPage(html`<footer id="statusbar"></footer>`);
+    const { ui, el } = hud();
+    resetLog(ui, promptOnly(true), "Welcome back to Tower One.");
+    expect(el.log.firstElementChild!.textContent).toBe("Welcome back to Tower One.");
+    expect(document.getElementById("sb-news")!.textContent).toBe("Welcome back to Tower One.");
+    expect(el.log.childElementCount).toBe(2);
+    document.body.replaceChildren();
+  });
+
+  it("says the tower is open over the founding prompt on an undo or redo with no arrival line", () => {
+    const { ui, el } = hud();
+    resetLog(ui, promptOnly(true));
+    expect(el.log.firstElementChild!.textContent).toBe("Tower One is open for business.");
+    resetLog(ui, promptOnly(false));
+    expect(el.log.textContent).toBe("Welcome! Lay a lobby.");
+  });
 });
 
 describe("update", () => {
@@ -295,6 +322,28 @@ describe("update", () => {
     expect(shown(-0.3)).toEqual({ text: "$0", color: "var(--money)" });
     expect(shown(-0.6)).toEqual({ text: "$-1", color: "var(--bad)" });
     expect(shown(NaN).text).toBe("$NaN");
+  });
+
+  it("says the tower is open once, when its first lobby goes down, and again only after an undo empties it", () => {
+    const { ui, el } = hud();
+    const { src } = source();
+    const at = (revision: number, open: boolean) =>
+      ({
+        ...src,
+        reader: { ...src.reader, header: { ...src.reader.header, revision }, structure: open ? [{}] : [] },
+      }) as unknown as HudSource;
+    const opened = () => [...el.log.children].filter((l) => l.textContent === "Tower One is open for business.").length;
+    update(ui, at(1, false));
+    expect(opened()).toBe(0);
+    update(ui, at(2, true));
+    expect(opened()).toBe(1);
+    expect(el.log.firstElementChild!.className).toBe("log-line good");
+    update(ui, at(3, true)); // a second room: already open
+    update(ui, at(3, true)); // same revision: not read again
+    expect(opened()).toBe(1);
+    update(ui, at(4, false)); // undo back to the empty lot
+    update(ui, at(5, true));
+    expect(opened()).toBe(2);
   });
 
   it("grays out Undo and Redo from the engine's steps on every pump", () => {
