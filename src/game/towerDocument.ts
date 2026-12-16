@@ -33,6 +33,14 @@ import { isSplashUp } from "./interactionState";
  * that failed) is given a new file of its own: a tower is never written into
  * a file the game can't prove is its own.
  *
+ * The tag can lag the crash copy: after a hard kill (a crash, End task, a
+ * power cut) the browser may have kept the crash copy and the file it was
+ * written into but lost the tag's last write (#2712). So at boot, once My
+ * Towers is open, a crash copy whose tag does not match finds its file by the
+ * write time instead: the autosave stamps the crash copy and the file with
+ * the same time, so the one tower file written at exactly that time holds this
+ * very crash copy ({@link fileWrittenWith}).
+ *
  * At boot, once My Towers is open, the crash copy is written into its file
  * when it is newer (a tab closed between the crash copy and the file), and a
  * crash copy with no file (every Auto-save from before this change) gets one
@@ -47,7 +55,7 @@ import { isSplashUp } from "./interactionState";
  * file.
  *
  * Analytics (`docs/analytics-data-map.md`): `app_action` `tower_file`
- * (`founded`, `adopted`, `synced` or `forked`), and `autosave_failed` `file`
+ * (`founded`, `adopted`, `relinked`, `synced` or `forked`), and `autosave_failed` `file`
  * once a page life when the file could not be written.
  */
 
@@ -120,6 +128,32 @@ function restoreRef(savedAt: number | undefined): boolean {
   if (ref.file) setCurrentFile(ref.file);
   else if (ref.linked && ref.linked.link === linkedFolder.linkId()) setCurrentLinkedFile(ref.linked.id);
   else return false;
+  return true;
+}
+
+/**
+ * The My Towers file the crash copy written at `savedAt` was written into too,
+ * found by its write time when the tag lags (#2712): the ref's file when it is
+ * one of them, or else the only tower file written at exactly that time. Two
+ * such files (a copy kept with its time) and the ref naming neither is no
+ * proof, so it answers null and the crash copy gets a file of its own.
+ */
+function fileWrittenWith(savedAt: number): TowerFileEntry | null {
+  if (!fileSpace.isOpen()) return null;
+  const written = fileSpace.list().filter((f) => f.kind === "tower" && f.modified === savedAt);
+  const named = readRef()?.file;
+  return written.find((f) => f.id === named) ?? (written.length === 1 ? written[0] : null);
+}
+
+/** Name the live tower's file for the crash copy written at `savedAt`: the
+ *  file its tag names, or else the file written with it. Answers whether one
+ *  was named. */
+function nameCrashCopyFile(savedAt: number | undefined): boolean {
+  if (restoreRef(savedAt)) return true;
+  const file = savedAt === undefined ? null : fileWrittenWith(savedAt);
+  if (!file) return false;
+  setCurrentFile(file.id); // the tag follows (`remember`)
+  trackAppAction("tower_file", "relinked");
   return true;
 }
 
@@ -314,7 +348,7 @@ export function claimsSettled(): Promise<void> {
 export function crashCopyLoaded(app: DocApp): void {
   const { savedAt } = crashListing();
   if (savedAt !== undefined) crash = { generation: app.enginePort.generation(), savedAt };
-  restoreRef(savedAt);
+  nameCrashCopyFile(savedAt);
 }
 
 /**
@@ -334,18 +368,26 @@ export async function bootTowerDocument(app: DocApp, savedAt: number | undefined
     return; // no engine to ask: nothing to find
   }
   crash = { generation, savedAt };
-  restoreRef(savedAt);
+  nameCrashCopyFile(savedAt);
   await ready;
-  await adoptCrashCopy(app, generation, savedAt);
+  await adoptCrashCopy(app, savedAt);
 }
 
 /** {@link bootTowerDocument}'s write, in the file-write queue. */
-function adoptCrashCopy(app: DocApp, generation: number, savedAt: number): Promise<void> {
-  return queue(() => adopt(app, generation, savedAt).catch((err: unknown) => writeFailed(app, err)));
+function adoptCrashCopy(app: DocApp, savedAt: number): Promise<void> {
+  return queue(() => adopt(app, savedAt).catch((err: unknown) => writeFailed(app, err)));
 }
 
-async function adopt(app: DocApp, generation: number, savedAt: number): Promise<void> {
-  if (app.enginePort.generation() !== generation || currentLinkedFile() !== null || !fileSpace.isOpen()) return;
+/** Whether the live tower is still the crash copy written at `savedAt`: the
+ *  one booted, or the same crash copy loaded again (Continue before My Towers
+ *  opened). */
+function liveIsCrashCopy(app: DocApp, savedAt: number): boolean {
+  return crash !== null && crash.savedAt === savedAt && crash.generation === app.enginePort.generation();
+}
+
+async function adopt(app: DocApp, savedAt: number): Promise<void> {
+  if (!liveIsCrashCopy(app, savedAt) || currentLinkedFile() !== null || !fileSpace.isOpen()) return;
+  if (currentFileId() === null) nameCrashCopyFile(savedAt);
   const id = currentFileId();
   const own = id === null ? undefined : fileSpace.get(id);
   if (own && own.kind === "tower" && own.modified >= savedAt) return;
@@ -357,7 +399,7 @@ async function adopt(app: DocApp, generation: number, savedAt: number): Promise<
     return;
   }
   const entry = await fileSpace.add(fileName(crashListing().name), "tower", bytes, savedAt);
-  if (app.enginePort.generation() !== generation || currentLinkedFile() !== null) return;
+  if (!liveIsCrashCopy(app, savedAt) || currentFileId() !== null || currentLinkedFile() !== null) return;
   setCurrentFile(entry.id);
   trackAppAction("tower_file", "adopted");
 }

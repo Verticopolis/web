@@ -337,6 +337,102 @@ describe("the crash copy's file, across a reload", () => {
   });
 });
 
+describe("the crash copy's file after a hard kill (#2712)", () => {
+  /** A tower played until an autosave at `savedAt` wrote its crash copy and file. */
+  async function playedUntil(savedAt: number): Promise<string> {
+    localStorage.setItem("verticopolis-save", SaveGame.packSync(tower("Sky")));
+    const f = await fileSpace.save("Sky Hotel", "tower", Uint8Array.of(5), 500);
+    setCurrentFile(f.id);
+    crashCopyWritten(1, 900, PACKED);
+    crashCopyWritten(1, savedAt, PACKED);
+    await towerDocumentSettled();
+    expect(fileSpace.get(f.id)!.modified, "the autosave stamps the file with the crash copy's time").toBe(savedAt);
+    return f.id;
+  }
+
+  /** The page dies; the tag beside the crash copy kept an older write. */
+  function killedWithTag(ref: object | null): void {
+    resetTowerDocumentForTests();
+    forgetCurrentFile();
+    if (ref) localStorage.setItem(REF_KEY, JSON.stringify(ref));
+    else localStorage.removeItem(REF_KEY);
+    ({ app, swap } = makeApp());
+  }
+
+  it("keeps writing the tower's own file when the tag lags the crash copy, never a new 'Name (2)'", async () => {
+    const id = await playedUntil(1000);
+    killedWithTag({ file: id, savedAt: 900 });
+    listing(1000);
+    await bootTowerDocument(app as never, 1000, Promise.resolve());
+    expect(currentFileId()).toBe(id);
+    expect(fileSpace.list().map((f) => f.name)).toEqual(["Sky Hotel"]);
+    expect(readRef(), "the tag is right again").toEqual({ savedAt: 1000, file: id });
+    expect(m.track).toHaveBeenCalledWith("tower_file", "relinked");
+    // The next autosave writes that same file.
+    crashCopyWritten(1, 1100, PACKED);
+    await towerDocumentSettled();
+    expect(fileSpace.get(id)!.modified).toBe(1100);
+    expect(fileSpace.list()).toHaveLength(1);
+  });
+
+  it("finds the file with no tag at all, and after Continue loaded the crash copy before My Towers opened", async () => {
+    const id = await playedUntil(1000);
+    killedWithTag(null);
+    closeFileSpaceForTests(); // My Towers opens later than the page
+    listing(1000);
+    let resolve!: () => void;
+    const ready = new Promise<void>((r) => (resolve = r));
+    const booting = bootTowerDocument(app as never, 1000, ready);
+    swap(); // Continue loads the Auto-save again: a new generation, the same crash copy
+    crashCopyLoaded(app as never);
+    expect(currentFileId(), "My Towers is not open yet").toBeNull();
+    await fileSpace.open(fake.asFactory());
+    resolve();
+    await booting;
+    expect(currentFileId()).toBe(id);
+    expect(fileSpace.list()).toHaveLength(1);
+  });
+
+  it("names it at Continue once My Towers is open", async () => {
+    const id = await playedUntil(1000);
+    killedWithTag({ file: id, savedAt: 900 });
+    wireTowerDocument(app as never);
+    swap();
+    crashCopyLoadedAt(1000);
+    expect(currentFileId()).toBe(id);
+  });
+
+  it("never guesses between two files written at that time when the tag names neither", async () => {
+    await playedUntil(1000);
+    const twin = await fileSpace.add("Sky Hotel copy", "tower", Uint8Array.of(6), 1000);
+    killedWithTag({ file: "gone", savedAt: 900 });
+    listing(1000);
+    await bootTowerDocument(app as never, 1000, Promise.resolve());
+    const made = fileSpace.get(currentFileId()!)!;
+    expect(made.id).not.toBe(twin.id);
+    expect(m.track).toHaveBeenCalledWith("tower_file", "adopted");
+    expect(await fileSpace.read(twin.id)).toEqual(Uint8Array.of(6));
+  });
+
+  it("prefers the tagged file when two were written at that time", async () => {
+    const id = await playedUntil(1000);
+    await fileSpace.add("Sky Hotel copy", "tower", Uint8Array.of(6), 1000);
+    killedWithTag({ file: id, savedAt: 900 });
+    listing(1000);
+    await bootTowerDocument(app as never, 1000, Promise.resolve());
+    expect(currentFileId()).toBe(id);
+  });
+
+  it("does not take a file written at another time, so another tower's crash copy is never written into it", async () => {
+    const id = await playedUntil(1000);
+    killedWithTag({ file: id, savedAt: 900 });
+    listing(1200, "Other");
+    await bootTowerDocument(app as never, 1200, Promise.resolve());
+    expect(currentFileId()).not.toBe(id);
+    expect(fileSpace.get(id)!.modified).toBe(1000);
+  });
+});
+
 function crashCopyLoadedAt(savedAt: number): void {
   const spy = listing(savedAt);
   crashCopyLoaded(app as never);
