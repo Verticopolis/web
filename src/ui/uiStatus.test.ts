@@ -162,6 +162,7 @@ describe("toast rail", () => {
 /** The header the HUD reads: a 1-star Classic tower at 07:00 on day one. */
 const HEADER = {
   money: 2_000_000,
+  revision: 0,
   star: 1,
   mode: "classic",
   logSeq: 0,
@@ -275,6 +276,22 @@ describe("resetLog", () => {
     document.body.replaceChildren();
   });
 
+  it("adds nothing over a longer log in an open tower, and takes the revision it read", () => {
+    const { ui, el } = hud();
+    const { src } = source({ revision: 9 });
+    const port = {
+      ...src.port,
+      logAfter: () => Float64Array.from([1, 0, 0, 2, 1, 60]),
+      logText: (seq: number) => (seq === 1 ? "Welcome! Lay a lobby." : "Office leased."),
+    };
+    const reader = { ...src.reader, structure: [{}] } as unknown as HudSource["reader"];
+    resetLog(ui, { ...src, port, reader } as HudSource, "Loaded Tower One.");
+    expect(el.log.childElementCount).toBe(2);
+    expect(el.log.firstElementChild!.textContent).toBe("Office leased.");
+    expect(ui.lastRevision).toBe(9);
+    expect(ui.towerOpen).toBe(true);
+  });
+
   it("says the tower is open over the founding prompt on an undo or redo with no arrival line", () => {
     const { ui, el } = hud();
     resetLog(ui, promptOnly(true));
@@ -325,12 +342,21 @@ describe("update", () => {
   });
 
   it("says the tower is open once, when its first lobby goes down, and again only after an undo empties it", () => {
+    mountPage(html`<footer id="statusbar"></footer>`);
     const { ui, el } = hud();
     const { src } = source();
+    let reads = 0;
     const at = (revision: number, open: boolean) =>
       ({
         ...src,
-        reader: { ...src.reader, header: { ...src.reader.header, revision }, structure: open ? [{}] : [] },
+        reader: {
+          ...src.reader,
+          header: { ...src.reader.header, revision },
+          get structure() {
+            reads++;
+            return open ? [{}] : [];
+          },
+        },
       }) as unknown as HudSource;
     const opened = () => [...el.log.children].filter((l) => l.textContent === "Tower One is open for business.").length;
     update(ui, at(1, false));
@@ -338,8 +364,11 @@ describe("update", () => {
     update(ui, at(2, true));
     expect(opened()).toBe(1);
     expect(el.log.firstElementChild!.className).toBe("log-line good");
+    expect(document.getElementById("sb-news")!.textContent).toBe("Tower One is open for business.");
     update(ui, at(3, true)); // a second room: already open
+    const before = reads;
     update(ui, at(3, true)); // same revision: not read again
+    expect(reads).toBe(before);
     expect(opened()).toBe(1);
     update(ui, at(4, false)); // undo back to the empty lot
     update(ui, at(5, true));
