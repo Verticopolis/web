@@ -67,7 +67,8 @@ async function startupAt(at: number): Promise<void> {
 
 /**
  * Frame the README's pair: close the Bulletin (the canon tower is built in its
- * first game minute, so it still holds the founding "Lay a lobby" line), hide
+ * first game minute, so it holds only the founding prompt and the game's
+ * "open for business" line), hide
  * the pan and zoom hint, focus the tower window and park the pointer (owner,
  * 2026-11-16).
  */

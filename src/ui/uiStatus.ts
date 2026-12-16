@@ -13,6 +13,7 @@ import type { UI } from "./UI";
 import { html, render } from "lit-html";
 import { ifDefined } from "lit-html/directives/if-defined.js";
 import { renderDetached } from "@verticopolis/components/windows/detached";
+import { openingLine, towerIsOpen } from "./towerOpening";
 import { messageWithIcons } from "@verticopolis/components/windows/icons";
 import { groupDigits } from "@verticopolis/components/windows/format";
 import { relabelPalette, scanTools } from "./toolsWindow";
@@ -43,7 +44,7 @@ import { bindViewKinds } from "@verticopolis/components/presentation/viewKinds";
  *  by name. The game hands out a source whose members it reads per call
  *  (`src/game/hudSource.ts`). */
 export interface HudSource {
-  readonly reader: Pick<SimView, "header" | "tower">;
+  readonly reader: Pick<SimView, "header" | "tower" | "structure">;
   readonly port: Pick<EnginePort, "statsStrip" | "logAfter" | "logText" | "undoDepths">;
   readonly codes: Pick<PortCodes, "code" | "slot">;
 }
@@ -159,7 +160,24 @@ export function update(ui: UI, src: HudSource): void {
   render(towerStatsTemplate(stats), ui.el.towerStats);
 
   setHistoryButtons(src.port);
+  noteOpening(ui, src);
   renderLog(ui, src);
+}
+
+/** Say the tower is open the moment its first lobby goes down, so the
+ *  founding prompt is no longer the newest line. Read only when the header's
+ *  revision moves; an undo back to the empty lot arms it again. */
+function noteOpening(ui: UI, src: HudSource): void {
+  const revision = src.reader.header.revision;
+  if (revision === ui.lastRevision) return;
+  ui.lastRevision = revision;
+  const open = towerIsOpen(src.reader);
+  if (open && !ui.towerOpen) {
+    const text = openingLine(src.reader.tower.towerName);
+    ui.el.log.prepend(logLine({ text, kind: "good" }));
+    showNewsInStatusBar(text);
+  }
+  ui.towerOpen = open;
 }
 
 /** Gray out Undo or Redo while the engine holds no step that way, so the
@@ -314,8 +332,15 @@ function logLine(e: Pick<LogEntry, "text" | "kind">): HTMLDivElement {
 export function resetLog(ui: UI, src: HudSource, greeting?: string): void {
   const lines = readLog(src, 0);
   ui.lastLogSeq = lines.length ? lines[lines.length - 1].seq : 0;
+  ui.lastRevision = src.reader.header.revision;
+  ui.towerOpen = towerIsOpen(src.reader);
   const shown: Pick<LogEntry, "text" | "kind">[] = lines.slice(-LOG_DOM_CAP);
   if (greeting && shown.length === 0) shown.push({ text: greeting, kind: "info" });
+  // A log of one line in an open tower is the founding prompt ("Lay a
+  // lobby"), which the tower has outgrown: the arrival line, or the opening
+  // line on an undo or redo, goes on top of it (`towerOpening.ts`).
+  else if (ui.towerOpen && lines.length === 1)
+    shown.push({ text: greeting ?? openingLine(src.reader.tower.towerName), kind: "info" });
   // Newest first, as `renderLog` adds them.
   ui.el.log.replaceChildren(...shown.map((e) => logLine(e)).reverse());
   showNewsInStatusBar(shown[shown.length - 1]?.text ?? "");

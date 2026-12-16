@@ -87,6 +87,7 @@ function sourceOf(tower: HudTower): HudSource {
       get tower() {
         return { towerName: tower.towerName };
       },
+      structure: [],
     } as unknown as HudSource["reader"];
     src = { reader, port, codes: new PortCodes(port) };
     sources.set(tower, src);
