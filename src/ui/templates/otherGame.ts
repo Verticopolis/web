@@ -23,7 +23,7 @@ export function otherGameTemplate(storeUrl: string): ModalView {
     body: html`
     <img src=${cover} srcset=${`${cover} 1x, ${cover2x} 2x`} width="420" height="333" alt=${`The cover of ${OTHER_GAME_NAME}: two tall towers joined by a sky bridge.`} style="display:block;width:100%;max-width:420px;height:auto;margin:0 auto 10px" />
     <p><b>Our scenario game, made from this one.</b> Ten towers to fix or build, each with a deadline and a boss who wants change back.</p>
-    <p>A paid game for PC (Windows and Linux) that includes the full Verticopolis game. Verticopolis here stays free, with nothing locked.</p>
+    <p>A paid game for PC (Windows and Linux) that includes the full Verticopolis game, coming soon to itch.io and Steam. Verticopolis here stays free, with nothing locked.</p>
     <p class="help-links-status" role="status"></p>
     <div class="modal-actions modal-footer"><a class="btn primary" data-act="store" href=${storeUrl} target="_blank" rel="noopener noreferrer" style="text-decoration:none">See it on itch.io<span class="visually-hidden"> (opens in a new tab)</span></a><button class="btn" data-act="close" autofocus>Close</button></div>
   `,
