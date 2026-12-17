@@ -1,6 +1,8 @@
 import { html, nothing, render as litRender } from "lit-html";
 import type { EnginePort } from "@verticopolis/engine/port/enginePort";
 import { splashTemplate, type SplashHandlers } from "./splashTemplate";
+import { leaveForShell, shellExitAnswer } from "./desk/shellExit";
+import { trapSplashTab } from "./splashTabTrap";
 import { isDialogOpen, isEngineStopped } from "../game/interactionState";
 import { openFoldedToolsAround } from "./toolsWindow";
 import { DESK_TITLE_CLASS } from "@verticopolis/components/windows/desk/deskTitle";
@@ -250,6 +252,7 @@ export class OnboardingController {
       // The native prompt or how-to stacks over the mounted, paused title screen (like Help).
       onInstall: o.onInstall,
       onOtherGame: this.opts.showOtherGame, // the other game's window stacks over the splash, like Help
+      onExit: () => void leaveForShell(),
     };
     // Offerability is read ONCE at mount, with a handler (CAP-5: no reveal race).
     const installOffered = (o.installOffered?.() ?? false) && !!o.onInstall;
@@ -261,29 +264,15 @@ export class OnboardingController {
     document.body.classList.add("splash-up");
     this.splashEl = el;
     this.splashDraw = draw;
+    // The desktop shell's answer about Exit can come back after the first draw: draw again with it.
+    void shellExitAnswer().then((offered) => {
+      if (offered && this.splashDraw === draw) draw();
+    });
 
     const q = (sel: string) => el.querySelector<HTMLElement>(sel);
-    // Move initial focus into the overlay, then TRAP Tab within it so keyboard users can't reach the game
-    // behind the modal (its buttons are the only focusable controls, so Tab just cycles among them).
+    // Move initial focus into the overlay, then trap Tab within it (splashTabTrap.ts).
     (q('[data-splash="continue"]') ?? q('[data-splash="new"]'))?.focus();
-    el.addEventListener("keydown", (e) => {
-      if (e.key !== "Tab") return;
-      const items = Array.from(el.querySelectorAll<HTMLElement>("button:not([disabled])"));
-      if (items.length === 0) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-      const active = document.activeElement;
-      if (!el.contains(active)) {
-        e.preventDefault();
-        first.focus();
-      } else if (e.shiftKey && active === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && active === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    });
+    trapSplashTab(el);
 
     // Esc / backdrop: Continue if a save exists, else no-op. On the desk the
     // overlay IS the title window, so a click on its face never dismisses (#2355).
