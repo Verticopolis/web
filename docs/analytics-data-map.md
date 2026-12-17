@@ -369,8 +369,9 @@ renames a file on the player's computer (owner, 2026-11-15).
 `app_action` `title_pick` counts a press on a title-screen button (owner,
 2026-11-16), on a phone or a computer alike. `detail` is the button:
 `continue`, `open` (Open Tower…), `new` (New Tower), `help` (How to Play),
-`mute` (the speaker corner button), `install`, `sponsor` or `other_game` (the
-news line's link to the window about our other game). Continue counts
+`mute` (the speaker corner button), `install`, `sponsor`, `other_game` (the
+news line's link to the window about our other game) or `exit` (Exit, shown
+only in the desktop build when its shell offers it, `src/ui/desk/shellExit.ts`). Continue counts
 however it was chosen: its button, Escape, or a click on the title
 screen's empty background (on the 1994 desk that is the title window's own
 empty face or poster; a click on the desk outside it does nothing). Each button's own event still follows (`files_open`

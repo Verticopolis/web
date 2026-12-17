@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { askShellExit, leaveForShell, resetShellExit, SHELL_EXIT_PATH, shellExitOffered } from "./shellExit";
+import {
+  askShellExit,
+  leaveForShell,
+  resetShellExit,
+  SHELL_EXIT_PATH,
+  shellExitAnswer,
+  shellExitOffered,
+} from "./shellExit";
 
 const answer = (status: number) => vi.fn(async () => ({ status, ok: status >= 200 && status < 300 }));
 
@@ -61,5 +68,18 @@ describe("leaveForShell", () => {
       throw new TypeError("Failed to fetch");
     });
     expect(await leaveForShell(fetcher)).toBe(false);
+  });
+});
+
+describe("shellExitAnswer", () => {
+  it("is false when nothing has asked", async () => {
+    expect(await shellExitAnswer()).toBe(false);
+  });
+
+  it("follows the latest ask", async () => {
+    void askShellExit(answer(204), true);
+    expect(await shellExitAnswer()).toBe(true);
+    void askShellExit(answer(404), true);
+    expect(await shellExitAnswer()).toBe(false);
   });
 });

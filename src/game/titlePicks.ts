@@ -33,6 +33,7 @@ export const TITLE_PICK = {
   install: "install",
   sponsor: "sponsor",
   news: "other_game",
+  exit: "exit",
 } as const;
 
 /** The `title_pick` detail Continue reports, from every way it is chosen. */

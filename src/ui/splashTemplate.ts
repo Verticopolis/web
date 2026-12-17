@@ -9,6 +9,7 @@ import { platformLabel } from "../analyticsEnrichment";
 import { trackAppAction } from "../analytics";
 import { DESKTOP_BUILD } from "../deployTarget";
 import { OTHER_GAME_NAME } from "./otherGameLink";
+import { shellExitOffered } from "./desk/shellExit";
 
 /**
  * The game's side of the "Metropolis Dusk" title screen, which the components
@@ -81,6 +82,10 @@ export interface SplashHandlers {
   /** Open the window about our other game from the news line. The line shows
    *  only with it, and only where the Sponsor link does. */
   onOtherGame?: () => void;
+  /** Close the game and go back to the desktop shell's own screen. The
+   *  button shows only with it, and only when the shell offers Exit
+   *  (`shellExit.ts`), so the web game never shows it. */
+  onExit?: () => void;
 }
 
 /** The small print along the bottom of the title screen. */
@@ -97,7 +102,8 @@ const ATTRIBUTION =
  * and `aria-pressed` carries its state; without `onToggleMute` it is inert
  * (SPEC-splash-mute CAP-2). Install shows only when offered and bound
  * (SPEC-pwa-install CAP-5), and Sponsor everywhere but the Android app. The
- * news line about our other game shows where Sponsor does, when bound.
+ * news line about our other game shows where Sponsor does, when bound. Exit
+ * comes last, and only where a desktop shell offers it, when bound.
  */
 export function splashView(
   hasSave: boolean,
@@ -115,6 +121,7 @@ export function splashView(
     { id: "new", label: "New Tower", icon: "plus", look: hasSave ? undefined : "primary", onPress: h.onNewTower },
     { id: "help", label: "How to Play", icon: "help", look: "ghost", onPress: h.onHelp },
   );
+  if (h.onExit && shellExitOffered()) actions.push({ id: "exit", label: "Exit", look: "ghost", onPress: h.onExit });
   const onInstall = h.onInstall;
   const onOtherGame = h.onOtherGame;
   return {
