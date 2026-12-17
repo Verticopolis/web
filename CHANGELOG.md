@@ -25,6 +25,12 @@ prompt already tells players it is an engine update and shows the new version.
 Entries below 1.51.1 were curated from the commit history after the fact, so they
 are documentation only: no build that a client fetches carries them.
 
+## 4.20.4
+
+- The Bulletin and the status bar no longer keep saying "Lay a lobby" after your lobby is built: they now say the tower is open for business.
+- Good and bad news in the Bulletin now color their text as well as their edge, and both stay readable in every color scheme.
+- Tab and Shift+Tab now stay inside an open window instead of slipping out to the page behind it.
+
 ## 4.20.3
 
 - After the game is closed suddenly (a crash, a forced quit, a power cut), Continue keeps saving your tower to its own file in My Towers instead of starting a new "Name (2)" copy.
