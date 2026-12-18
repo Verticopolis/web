@@ -212,6 +212,21 @@ describe("EditorActions: extend drag", () => {
     expect(deps.ui.toast, "a drag that went where aimed says nothing").not.toHaveBeenCalled();
   });
 
+  it.each([null, { type: "transport" as const, id: 99 }])(
+    "extends the shaft named by the handle regardless of selection (%j)",
+    (selected) => {
+      const { actions, port, deps, cards } = dragging([
+        rec("extendShaft", true, { bottom: 1, top: 6, added: 1 }),
+      ]);
+      deps.selected.mockReturnValue(selected);
+      actions.extendSelectedTo("up", 6, lift.id);
+      expect(cards.shaft).toHaveBeenCalledExactlyOnceWith(lift.id);
+      expect(port.startExtend).toHaveBeenCalledExactlyOnceWith(lift.id);
+      expect(port.extendShaft).toHaveBeenCalledExactlyOnceWith(lift.id, true, 6);
+      expect(actions.endExtend()).toBe(true);
+    },
+  );
+
   it("a step that moved nothing or was refused is silent while the drag moves", () => {
     const { actions, deps } = dragging([
       rec("extendShaft", true, { bottom: 1, top: 5 }),

@@ -279,12 +279,33 @@ describe("secondary + extend", () => {
   it("onExtendTo delegates to the editor and onExtendEnd commits once the drag has closed", () => {
     const app = makeApp();
     wireEngine(app);
-    app.engine.onExtendTo!("top", 12);
-    expect(app.editor.extendSelectedTo).toHaveBeenCalledWith("top", 12);
+    expect(app.engine.shaftHandles).toBe(true);
+    app.engine.onExtendTo!("up", 12, 7);
+    expect(app.editor.extendSelectedTo).toHaveBeenCalledExactlyOnceWith("up", 12, 7);
+    app.engine.onExtendTo!("up", 12, null);
+    expect(app.editor.extendSelectedTo).toHaveBeenCalledTimes(1);
     app.engine.onExtendEnd!();
     expect(app.editor.endExtend).toHaveBeenCalled();
     expect(app.commitUndo).toHaveBeenCalledTimes(1);
   });
+
+  it.each(["elevatorStandard", "elevatorExpress", "elevatorService"])(
+    "lets a shaft handle beat the %s tool",
+    (kind) => {
+      const app = makeApp({ type: "build", kind });
+      wireEngine(app);
+      expect(app.engine.handleBeatsTool!(7)).toBe(true);
+    },
+  );
+
+  it.each([{ type: "build", kind: "office" }, { type: "bulldoze" }])(
+    "does not let a shaft handle beat another tool (%j)",
+    (tool) => {
+      const app = makeApp(tool);
+      wireEngine(app);
+      expect(app.engine.handleBeatsTool!(7)).toBe(false);
+    },
+  );
 
   it("onExtendEnd leaves the open gesture alone when something ended the drag first", () => {
     const app = makeApp();
