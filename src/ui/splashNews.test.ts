@@ -38,7 +38,7 @@ describe("the title screen's news line about our other game", () => {
     const host = mount(open);
     const line = host.querySelector<HTMLElement>(".splash-news")!;
     expect(line.textContent).toBe(
-      `New from us: ${OTHER_GAME_NAME}, ten towers to fix or build, each against a deadline.`,
+      `New from us: ${OTHER_GAME_NAME}, 18 towers to fix or build, and a Drafting Table to make your own.`,
     );
     const link = line.querySelector<HTMLButtonElement>('[data-splash="news"]')!;
     expect(link.tagName).toBe("BUTTON");
