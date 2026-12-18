@@ -180,7 +180,7 @@ jobs:
       # written nor writes one for later runs (cache poisoning). `vercel build`
       # runs a clean npm ci of the tag's lockfile.
       - name: Use Node.js (from .nvmrc)
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version-file: ".nvmrc"
           package-manager-cache: false
