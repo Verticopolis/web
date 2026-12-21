@@ -1277,11 +1277,21 @@ function baseInsights(ids) {
     {
       name: "Other game window",
       description:
-        "The window about our other game opening (app_action other_game_open), taps on its See it on itch.io button (other_game_click) and on its Watch the trailer button (other_game_trailer), split by action and by where the window was opened from (detail: menu for the menu bar's Help menu, title for the title screen's news line), production. The tap only: no destination is sent, and whether anyone bought is not known. The window is offered wherever the Sponsor link is.",
+        "The window about our other game opening (app_action other_game_open) and taps on its See it on itch.io button (other_game_click), split by action and by where the window was opened from (detail: menu for the menu bar's Help menu, title for the title screen's news line), production. The tap only: no destination is sent, and whether anyone bought is not known. The window is offered wherever the Sponsor link is.",
       query: trends([series("app_action", "Other game window")], {
         breakdown: ["action", "detail"],
         display: "ActionsBar",
-        where: [inAction(["other_game_open", "other_game_click", "other_game_trailer"])],
+        where: [inAction(["other_game_open", "other_game_click"])],
+      }),
+    },
+    {
+      name: "Other game trailer",
+      description:
+        "Taps on the Watch the trailer button in the window about our other game (app_action other_game_trailer), which opens the trailer on YouTube in a new tab, split by where the window was opened from (detail: menu for the menu bar's Help menu, title for the title screen's news line), production. The tap only: nothing from YouTube loads in the game, and whether anyone watched is not known.",
+      query: trends([series("app_action", "Other game trailer")], {
+        breakdown: "detail",
+        display: "ActionsBar",
+        where: [inAction(["other_game_trailer"])],
       }),
     },
     // The version 4 menu bar (owner, 2026-11-14): menu_open, menu_pick and
