@@ -15,6 +15,7 @@ import {
   setCurrentLinkedFile,
 } from "./currentFile";
 import { isSplashUp } from "./interactionState";
+import { wireTowerFileName } from "./towerFileName";
 
 /**
  * The tower is the document (owner, 2026-11-16; save-model party verdict
@@ -408,6 +409,7 @@ async function adopt(app: DocApp, savedAt: number): Promise<void> {
 export function wireTowerDocument(app: DocApp): void {
   live = app;
   unsubscribe ??= onCurrentFileChange(remember);
+  wireTowerFileName();
 }
 
 /** Forget this page's state, for tests. */

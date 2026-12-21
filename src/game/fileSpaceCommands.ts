@@ -17,7 +17,7 @@ import { showFileDialog, type FileNote } from "../ui/fileDialog";
 import type { FileRow } from "../ui/templates/fileDialog";
 import { decodeTowerText, isBinaryTowerFile, openImport, readPickedFile } from "../ui/uiImport";
 import { isDialogOpen, isEngineStopped, isSplashUp } from "./interactionState";
-import { foldersOffered, linkedFolder } from "../storage/linkedFolder";
+import { foldersOffered } from "../storage/linkedFolder";
 import { noteTowersFile } from "../storage/recentTowers";
 import { currentFileId, currentLinkedFile, setCurrentFile } from "./currentFile";
 import { linkedPlace, saveCurrentLinked } from "./linkedFolderCommands";
@@ -26,6 +26,7 @@ import { openLive } from "./loadMenu";
 import { exportFile } from "./portLifecycle";
 import { keptSettled, openingFile } from "./keepOutgoing";
 import { claimTower, liveFileId } from "./towerDocument";
+import { currentFileName } from "./towerFileName";
 import { showVersions } from "./versionCommands";
 
 /**
@@ -354,12 +355,6 @@ export function places(app: GameApp) {
   };
 }
 
-/** The live tower's file name in the linked folder, when it came from there. */
-function linkedName(): string | null {
-  const id = currentLinkedFile();
-  return id === null ? null : (linkedFolder.find(id)?.name ?? id.slice(0, id.lastIndexOf(".")));
-}
-
 /** File > Save As…: the Save As window, or the download while My Towers is
  *  closed. */
 export function showSaveAsDialog(app: GameApp): void {
@@ -371,7 +366,7 @@ export function showSaveAsDialog(app: GameApp): void {
   if (!settled) trackAppAction("files_waited", "save_as");
   showFileDialog(app.ui, {
     mode: "saveAs",
-    initialName: currentFile()?.name ?? linkedName() ?? cleanFileName(app.enginePort.towerName() ?? ""),
+    initialName: currentFileName() ?? cleanFileName(app.enginePort.towerName() ?? ""),
     auto: () => null,
     open: () => {},
     save: async (name, replace) => {

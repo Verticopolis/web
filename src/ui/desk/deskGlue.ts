@@ -94,8 +94,17 @@ export function towerName(doc: Document): string {
   return text.split(" · ")[0]?.trim() || "Verticopolis";
 }
 
+/** The body attribute holding the name of the file the live tower is, which
+ *  the game keeps current (`towerFileName.ts`). */
+export const TOWER_FILE_ATTR = "data-tower-file";
+
+/** The open document's name: its file's, or the tower's while it has none. */
+export function documentName(doc: Document): string {
+  return doc.body?.getAttribute(TOWER_FILE_ATTR)?.trim() || towerName(doc);
+}
+
 /** The tower window's title, in the period's "Document - Program" form. */
 export function towerTitleText(doc: Document): string {
-  const name = towerName(doc);
+  const name = documentName(doc);
   return name === "Verticopolis" ? name : `${name} - Verticopolis`;
 }

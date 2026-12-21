@@ -15,12 +15,15 @@ vi.mock("./autosaveMirror", async (actual) => ({
   mirrorAutosave: m.mirror,
   writeLinkedTower: m.linked,
 }));
-vi.mock("../storage/linkedFolder", () => ({ linkedFolder: { linkId: () => m.linkId } }));
+vi.mock("../storage/linkedFolder", () => ({
+  linkedFolder: { linkId: () => m.linkId, find: () => undefined, onChange: () => () => {} },
+}));
 
 import type { SlotInfo } from "../storage/slotInfo";
 import { closeFileSpaceForTests, fileSpace } from "../storage/fileSpace";
 import { SaveGame } from "../storage/SaveGame";
 import { FakeIndexedDb } from "../tests/fakeIndexedDb";
+import { TOWER_FILE_ATTR } from "../ui/desk/deskGlue";
 import {
   currentFileId,
   currentLinkedFile,
@@ -90,6 +93,12 @@ beforeEach(async () => {
 afterEach(() => closeFileSpaceForTests());
 
 describe("the tower's own file, written by the autosave", () => {
+  it("puts the new file's name on the page, where the desk titles the tower window (#2726)", async () => {
+    crashCopyWritten(1, 1000, PACKED);
+    await towerDocumentSettled();
+    expect(document.body.getAttribute(TOWER_FILE_ATTR)).toBe("Sky Hotel");
+  });
+
   it("gives a new tower a file under its name with the autosave's own bytes, then writes that same file", async () => {
     crashCopyWritten(1, 1000, PACKED);
     await towerDocumentSettled();

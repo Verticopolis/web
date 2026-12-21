@@ -9,6 +9,7 @@ import { trackAppAction, trackAppActionOnce } from "../../analyticsActions";
 import { DESK_MINIMIZED_CLASS } from "@verticopolis/components/windows/desk/deskWindow";
 import { DESK_ANY_SCREEN_MQ, DESK_MQ } from "@verticopolis/components/windows/desk/deskScreen";
 import { DESK_CLASS, DESK_KEY, DeskController, deskActive, wireDesk } from "./deskController";
+import { TOWER_FILE_ATTR } from "./deskGlue";
 import { deskManual } from "./deskHelpWindow";
 import { askShellExit, resetShellExit, SHELL_EXIT_ITEM, SHELL_EXIT_PATH } from "./shellExit";
 
@@ -533,5 +534,20 @@ describe("DeskController analytics", () => {
     doc.querySelector<HTMLElement>("#desk-win-control .desk-btn-close")!.click();
     expect(doc.getElementById("desk-win-control")!.hidden).toBe(true);
     expect(trackAppAction).toHaveBeenCalledWith("desk_window", "control_panel_close");
+  });
+});
+
+describe("the tower window's title (#2726)", () => {
+  it("names the open file once it has one, so Save As retitles the window", async () => {
+    doc.getElementById("statusbar")!.textContent = "";
+    doc.getElementById("statusbar")!.append(Object.assign(doc.createElement("span"), { id: "sb-tower" }));
+    doc.getElementById("sb-tower")!.textContent = "Tower One · Classic";
+    new DeskController(doc).start();
+    const title = () => doc.querySelector("#desk-win-tower > .win-title")!.textContent ?? "";
+    expect(title()).toContain("Tower One - Verticopolis");
+    doc.body.setAttribute(TOWER_FILE_ATTR, "Plain Name");
+    await Promise.resolve();
+    expect(title()).toContain("Plain Name - Verticopolis");
+    expect(title()).not.toContain("Tower One");
   });
 });
