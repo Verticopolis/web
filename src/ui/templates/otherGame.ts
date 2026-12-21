@@ -7,8 +7,8 @@ import { OTHER_GAME_NAME } from "../otherGameLink";
 /**
  * The window about our other game (owner's pick, 2026-12-13), which the Help
  * menu's item and the title screen's news line open: its cover, two short
- * lines on what it is and that this game stays free, and a button to its
- * store page in a new tab. The controller (`showOtherGame` in src/ui/uiHelp.ts) pauses
+ * lines on what it is and that this game stays free, and buttons to its
+ * store page and its trailer, each in a new tab. The controller (`showOtherGame` in src/ui/uiHelp.ts) pauses
  * the tower while it is open and wires the actions by `data-act`; this
  * template stays presentational.
  *
@@ -17,7 +17,7 @@ import { OTHER_GAME_NAME } from "../otherGameLink";
  * weighs on the install, and offline the window still opens with the words
  * alone.
  */
-export function otherGameTemplate(storeUrl: string): ModalView {
+export function otherGameTemplate(storeUrl: string, trailerUrl: string): ModalView {
   return {
     title: OTHER_GAME_NAME,
     body: html`
@@ -26,7 +26,7 @@ export function otherGameTemplate(storeUrl: string): ModalView {
     <p>Make your own jobs at the Drafting Table and share them with a code. Play the ones friends send you, and put your wins on the online Boards.</p>
     <p>A paid game for PC (Windows and Linux) that includes the full Verticopolis game, coming soon to itch.io and Steam. Verticopolis here stays free, with nothing locked.</p>
     <p class="help-links-status" role="status"></p>
-    <div class="modal-actions modal-footer"><a class="btn primary" data-act="store" href=${storeUrl} target="_blank" rel="noopener noreferrer" style="text-decoration:none">See it on itch.io<span class="visually-hidden"> (opens in a new tab)</span></a><button class="btn" data-act="close" autofocus>Close</button></div>
+    <div class="modal-actions modal-footer"><a class="btn primary" data-act="store" href=${storeUrl} target="_blank" rel="noopener noreferrer" style="text-decoration:none">See it on itch.io<span class="visually-hidden"> (opens in a new tab)</span></a><a class="btn" data-act="trailer" href=${trailerUrl} target="_blank" rel="noopener noreferrer" style="text-decoration:none">Watch the trailer<span class="visually-hidden"> (opens in a new tab)</span></a><button class="btn" data-act="close" autofocus>Close</button></div>
   `,
   };
 }

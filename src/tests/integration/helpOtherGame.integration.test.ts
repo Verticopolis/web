@@ -4,7 +4,7 @@ import { mountAppDom, makeUI } from "../uiFixture";
 import { patchTopBar } from "../../ui/topBar";
 import type { TopBarSpeed } from "@verticopolis/components/windows/bars/topBar";
 import { trackAppAction } from "../../analytics";
-import { OTHER_GAME_NAME, OTHER_GAME_URL } from "../../ui/otherGameLink";
+import { OTHER_GAME_NAME, OTHER_GAME_TRAILER_URL, OTHER_GAME_URL } from "../../ui/otherGameLink";
 
 /**
  * The window about our other game (src/ui/uiHelp.ts `showOtherGame`) on the
@@ -47,8 +47,8 @@ function openWindow(source: "menu" | "title", start = 2) {
 }
 
 /** Press the store button without letting happy-dom navigate. */
-function pressStore(): HTMLAnchorElement {
-  const a = inDialog<HTMLAnchorElement>('a[data-act="store"]');
+function pressStore(act = "store"): HTMLAnchorElement {
+  const a = inDialog<HTMLAnchorElement>(`a[data-act="${act}"]`);
   a.addEventListener("click", (e) => e.preventDefault());
   a.click();
   return a;
@@ -115,5 +115,28 @@ describe("the window about our other game", () => {
     expect(inDialog(".help-links-status").textContent).toContain("needs an internet connection");
     expect(trackAppAction).not.toHaveBeenCalledWith("other_game_click", "menu");
     expect(speed.now()).toBe(0);
+  });
+
+  it("opens the trailer in a new tab, counts the tap with where the window came from, and holds the pause", () => {
+    const { speed } = openWindow("menu", 2);
+    const trailer = pressStore("trailer");
+    expect([trailer.href, trailer.target, trailer.rel]).toEqual([
+      OTHER_GAME_TRAILER_URL,
+      "_blank",
+      "noopener noreferrer",
+    ]);
+    expect(trackAppAction).toHaveBeenCalledWith("other_game_trailer", "menu");
+    expect(trackAppAction).not.toHaveBeenCalledWith("other_game_click", "menu");
+    expect(dialog().open).toBe(false);
+    expect(speed.now()).toBe(0);
+  });
+
+  it("offline, keeps the trailer closed, says it needs the internet, and counts no tap", () => {
+    Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false });
+    openWindow("title", 2);
+    pressStore("trailer");
+    expect(dialog().open).toBe(true);
+    expect(inDialog(".help-links-status").textContent).toContain("The trailer needs an internet connection");
+    expect(trackAppAction).not.toHaveBeenCalledWith("other_game_trailer", "title");
   });
 });
