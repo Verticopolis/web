@@ -1,14 +1,7 @@
 import type { GameApp } from "../main";
 import { updateBuildPreview } from "./buildPreview";
-import {
-  BRIDGE_LOOK_STEP,
-  quoteSkyBridge,
-  quotedTiles,
-  SKY_BRIDGE_STEP,
-  tapLays,
-  type ArmedSkyBridge,
-  type SkyBridgeClick,
-} from "./skyBridgeTool";
+import { BRIDGE_LOOK_STEP, quoteSkyBridge, quotedTiles, SKY_BRIDGE_STEP, type SkyBridgeClick } from "./skyBridgeTool";
+import { secondTapLays, type ArmedBridge } from "@verticopolis/components/render/touchBuild";
 import { finishedSkyBridgeAt } from "@verticopolis/engine/port/skyBridgeView";
 import { groupDigits } from "@verticopolis/components/windows/format";
 
@@ -21,7 +14,7 @@ import { groupDigits } from "@verticopolis/components/windows/format";
  */
 
 /** The bridge each app's first phone tap showed, which a second tap lays. */
-const armed = new WeakMap<GameApp, ArmedSkyBridge>();
+const armed = new WeakMap<GameApp, ArmedBridge>();
 
 /** Lay the bridge a click or a keyboard Enter at a cell names, as one undo
  *  step. The caller commits the step when its gesture ends. */
@@ -53,7 +46,7 @@ export function tapSkyBridge(app: GameApp, tile: number, floor: number): void {
     return;
   }
   const q = quoteSkyBridge(app.enginePort, app.portCodes, floor, tile);
-  if (tapLays(armed.get(app) ?? null, floor, q)) {
+  if (secondTapLays(armed.get(app) ?? null, floor, q)) {
     app.captureUndo(SKY_BRIDGE_STEP);
     placeSkyBridge(app, tile, floor);
     app.commitUndo();

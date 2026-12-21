@@ -4,15 +4,13 @@ import { dragRemoves } from "./bulldozeDrag";
 import { TowerEngine } from "@verticopolis/components/render/excalibur/TowerEngine";
 import { catalogFacility } from "@verticopolis/components/render/catalogIndex";
 import { snapX } from "../ui/placement";
-import { classifyGesture, isPaintKind } from "./gesture";
 import {
-  placeSimpleBuild,
-  isTransportTool,
-  isPaintTool,
-  updateBuildPreview,
-  touchBuildLiftFloors,
-  clearBuildRefusal,
-} from "./buildPreview";
+  classifyToolGesture,
+  isPaintKind,
+  moveRoomAim,
+  startRoomAim,
+} from "@verticopolis/components/render/touchBuild";
+import { placeSimpleBuild, isTransportTool, isPaintTool, updateBuildPreview, clearBuildRefusal } from "./buildPreview";
 import { runFrame, SPEEDS } from "./frameLoop";
 import { applyReducedMotion } from "./audioPrefs";
 import { catalogOf, isUnlocked, quoteShaft } from "./portAccess";
@@ -74,7 +72,7 @@ export function wireEngine(app: GameApp): void {
     drag !== null && app.undoGesture() === drag.gesture && app.enginePort.generation() === drag.generation;
 
   // Decide whether a press pans the camera or performs the active tool.
-  // Pan vs act is pure routing in ./game/gesture (unit-tested). On touch a
+  // Pan vs act is pure routing in the components' touchBuild (unit-tested there). On touch a
   // paint tool (floor/lobby/parking) owns the one-finger drag so mobile can
   // paint a run; panning is via the inspect tool or a two-finger drag (which
   // also zooms). Before this, a floor/lobby/parking drag only ever panned on
@@ -84,7 +82,7 @@ export function wireEngine(app: GameApp): void {
   let pressPanKey = false;
   app.engine.classifyDown = (button, touch, panKey) => {
     pressPanKey = panKey;
-    return classifyGesture(catalogOf(app), app.tool, button, touch, panKey);
+    return classifyToolGesture(catalogOf(app), app.tool, button, touch, panKey);
   };
   // Space pans only while the game follows it (inputKeys), read per press.
   app.engine.spacePanKey = (press) => app.spacePanKey(press);
@@ -179,7 +177,7 @@ export function wireEngine(app: GameApp): void {
         // Touch ROOM build: defer to the release. Preview at the FINGER on the
         // press so a precise tap places exactly there; the lift only engages once
         // you drag (onActionMove), floating the ghost above the thumb to aim.
-        app.buildAnchor = { tile, floor, oTile: tile, oFloor: floor, lifting: false };
+        app.buildAnchor = startRoomAim(tile, floor);
         updateBuildPreview(app, tile, floor, false); // false: red ghost carries validity, no DOM reason card on touch
       } else {
         // A drag-sized shaft anchors here; anything else places on the press.
@@ -248,13 +246,11 @@ export function wireEngine(app: GameApp): void {
     } else if (app.buildAnchor) {
       // Touch room-build drag. The lift latches once this is a deliberate drag
       // (moved to a different floor, or a couple of tiles across), not a tap's
-      // jitter; once lifted, the ghost floats above the finger to aim. Nothing
-      // places until release.
-      const a = app.buildAnchor;
-      const lifting = a.lifting || floor !== a.oFloor || Math.abs(tile - a.oTile) >= 2;
-      const target = lifting ? floor + touchBuildLiftFloors(app) : floor;
-      app.buildAnchor = { tile, floor: target, oTile: a.oTile, oFloor: a.oFloor, lifting };
-      updateBuildPreview(app, tile, target, false);
+      // jitter; once lifted, the ghost floats above the finger to aim (the
+      // components' moveRoomAim, shared with every game). Nothing places until
+      // release.
+      app.buildAnchor = moveRoomAim(app.buildAnchor, tile, floor, app.engine.cam.zoom);
+      updateBuildPreview(app, app.buildAnchor.tile, app.buildAnchor.floor, false);
     }
   };
 

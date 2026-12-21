@@ -1,4 +1,5 @@
 import { createAppHistory, type AppHistory } from "./game/appHistory";
+import type { RoomAim } from "@verticopolis/components/render/touchBuild";
 import type { FacilityKind } from "@verticopolis/engine/model/types";
 import type { TransportView, UnitView } from "@verticopolis/engine/port/view";
 import { TowerEngine, type Picked } from "@verticopolis/components/render/excalibur/TowerEngine";
@@ -186,7 +187,7 @@ class GameApp implements GameAppPorts {
   paintAnchor: { tile: number; floor: number } | null = null;
   /** In-progress touch room-build gesture: `tile`/`floor` is the deferred room's
    *  target (finger for a tap, lifted on a drag); `o*`/`lifting` gate the latch. @internal */
-  buildAnchor: { tile: number; floor: number; oTile: number; oFloor: number; lifting: boolean } | null = null;
+  buildAnchor: RoomAim | null = null;
   /** The lobby tool's height (#308): the card's pick, or Ctrl / Ctrl+Shift held. @internal */
   readonly lobbyHeight = new LobbyHeightChoice();
   /** What a bulldoze drag clears: one kind (#644) or everything. @internal */
