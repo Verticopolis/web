@@ -29,13 +29,15 @@ export interface FakeEngine {
   onContextLost?: () => void;
   preview?: unknown;
   transportPreview?: unknown;
+  cam?: { zoom: number };
 }
 
 /** Let the settled command promises run their follow-ups (the undo commit). */
 export const flush = () => new Promise((r) => setTimeout(r, 0));
 
 export function makeApp(toolOver: Record<string, unknown> = {}) {
-  const engine: FakeEngine = {};
+  // Zoom 0.5: a touch room drag lifts its ghost two floors (components' touchLiftFloors).
+  const engine: FakeEngine = { cam: { zoom: 0.5 } };
   const canvas = drawElement<HTMLCanvasElement>(html`<canvas></canvas>`);
   // A drag latch (generation) and a shaft quote; the real answers: shaftPreview.integration.test.ts.
   const enginePort = mockPort({

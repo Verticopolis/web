@@ -23,7 +23,6 @@ vi.mock("./buildPreview", () => ({
   isTransportTool: vi.fn(() => false),
   isPaintTool: vi.fn(() => false),
   updateBuildPreview: vi.fn(),
-  touchBuildLiftFloors: vi.fn(() => 2),
   clearBuildRefusal: vi.fn(),
 }));
 

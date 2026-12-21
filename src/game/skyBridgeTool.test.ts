@@ -8,14 +8,7 @@ import { groupDigits } from "@verticopolis/components/windows/format";
 import { BuildActions, type BuildActionsDeps } from "./buildActions";
 import { pickSkyBridgeLook } from "../ui/skyBridgeLookStrip";
 import type { SkyBridgeView } from "@verticopolis/engine/port/view";
-import {
-  finishesHalfBridge,
-  quoteSkyBridge,
-  quotedTiles,
-  skyBridgeLabel,
-  tapLays,
-  type SkyBridgeQuote,
-} from "./skyBridgeTool";
+import { finishesHalfBridge, quoteSkyBridge, quotedTiles, skyBridgeLabel, type SkyBridgeQuote } from "./skyBridgeTool";
 
 /**
  * The Sky Bridge tool over a mock port: how the shell reads the engine's quote,
@@ -66,16 +59,6 @@ describe("the ghost's tag and the tap flow", () => {
     expect(skyBridgeLabel(quote({ cost: 44_000, from: 120, to: 124 }), groupDigits)).toBe("$44,000, 4 tiles");
     expect(skyBridgeLabel(quote({ cost: 11_000, from: 7, to: 8 }), groupDigits)).toBe("$11,000, 1 tile");
     expect(skyBridgeLabel(quote({ ok: false }), groupDigits)).toBeUndefined();
-  });
-
-  it("lays on a second tap only on the same bridge the first tap showed", () => {
-    const shown = { floor: 30, from: 120, to: 124 };
-    const same = quote({ from: 120, to: 124 });
-    expect(tapLays(shown, 30, same)).toBe(true);
-    expect(tapLays(null, 30, same)).toBe(false);
-    expect(tapLays(shown, 45, same)).toBe(false);
-    expect(tapLays(shown, 30, quote({ from: 120, to: 125 }))).toBe(false);
-    expect(tapLays({ floor: 30, from: 0, to: 0 }, 30, quote({ ok: false }))).toBe(false);
   });
 
   it("names a bridge that finishes a half bridge from an old save", () => {

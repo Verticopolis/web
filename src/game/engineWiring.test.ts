@@ -1,17 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { wireEngine } from "./engineWiring";
 import { code, record } from "../tests/portKit/mockPort";
-import {
-  placeSimpleBuild,
-  isTransportTool,
-  isPaintTool,
-  updateBuildPreview,
-  touchBuildLiftFloors,
-} from "./buildPreview";
+import { placeSimpleBuild, isTransportTool, isPaintTool, updateBuildPreview } from "./buildPreview";
 import { runFrame } from "./frameLoop";
 import { noteEngineThrow, watchEngineTraps } from "./engineFault";
 import { flush, makeApp } from "./engineWiring.fixture";
 import { pickPersonAt } from "@verticopolis/components/render/excalibur/personFocus";
+import { AIM_VECTORS, ROUTING_VECTORS, VECTOR_CATALOG } from "@verticopolis/components/render/touchBuildVectors";
 
 /** Headless wireEngine callback tests; rebuildEngine has separate tests. */
 
@@ -20,7 +15,6 @@ vi.mock("./buildPreview", () => ({
   isTransportTool: vi.fn(() => false),
   isPaintTool: vi.fn(() => false),
   updateBuildPreview: vi.fn(),
-  touchBuildLiftFloors: vi.fn(() => 2),
   clearBuildRefusal: vi.fn(),
 }));
 
@@ -36,7 +30,6 @@ const mockPlaceSimpleBuild = vi.mocked(placeSimpleBuild);
 const mockIsTransportTool = vi.mocked(isTransportTool);
 const mockIsPaintTool = vi.mocked(isPaintTool);
 const mockUpdateBuildPreview = vi.mocked(updateBuildPreview);
-const mockLift = vi.mocked(touchBuildLiftFloors);
 const mockRunFrame = vi.mocked(runFrame);
 
 beforeEach(() => {
@@ -248,7 +241,7 @@ describe("onLongPress (touch peek)", () => {
   });
 
   it("a hold with Bulldoze also DISCARDS: touch bulldoze acts on the tap, never the press", () => {
-    // classifyGesture routes touch bulldoze through pan/tap, so a stationary
+    // classifyToolGesture routes touch bulldoze through pan/tap, so a stationary
     // hold opened no capture of its own; the only thing pending could be a
     // STALE capture a pinch-canceled build gesture left behind (pinch-start
     // skips onActionUp). Committing that would rewind unrelated sim state.
@@ -406,11 +399,10 @@ describe("touch room-build offset-ghost flow", () => {
     expect(mockPlaceSimpleBuild).not.toHaveBeenCalled();
     expect(app.buildAnchor).toMatchObject({ tile: 10, floor: 5, lifting: false });
     expect(mockUpdateBuildPreview).toHaveBeenLastCalledWith(app, 10, 5, false);
-    // Drag to a different floor: the lift latches, ghost floats above the finger (lift is 2 in the mock).
+    // Drag to a different floor: the lift latches, ghost floats above the finger (two floors at the fixture's zoom 0.5).
     app.engine.onActionMove!(12, 8, () => null);
     expect(app.buildAnchor).toMatchObject({ tile: 12, floor: 10, lifting: true });
     expect(mockUpdateBuildPreview).toHaveBeenLastCalledWith(app, 12, 10, false);
-    expect(mockLift).toHaveBeenCalled();
     expect(mockPlaceSimpleBuild).not.toHaveBeenCalled();
     // Release over a VALID spot: commit at the lifted anchor, clear the ghost.
     app.engine.preview = { kind: "office", floor: 10, x: 12, valid: true };
@@ -418,6 +410,39 @@ describe("touch room-build offset-ghost flow", () => {
     expect(mockPlaceSimpleBuild).toHaveBeenCalledWith(app, "office", 12, 10);
     expect(app.buildAnchor).toBeNull();
     expect(app.engine.preview).toBeNull();
+  });
+
+  // A kind the shared catalog lacks may be one this game lists (a metro), so
+  // only the kinds it names run here.
+  const routed = ROUTING_VECTORS.filter(
+    (v) =>
+      v.tool.type !== "build" || VECTOR_CATALOG.facilities.some((f) => f.key === (v.tool as { kind: string }).kind),
+  );
+
+  it.each(routed)("routes a press as the shared vector says: $id", (v) => {
+    const app = makeApp(v.tool);
+    wireEngine(app);
+    expect(app.engine.classifyDown!(0, true, false)).toBe(v.touch);
+    expect(app.engine.classifyDown!(0, false, false)).toBe(v.mouse);
+    // A non-left button and a held pan key pan with every tool.
+    expect(app.engine.classifyDown!(2, false, false)).toBe("pan");
+    expect(app.engine.classifyDown!(0, true, true)).toBe("pan");
+  });
+
+  it.each(AIM_VECTORS)("runs the shared touch aim case: $id", (v) => {
+    const app = makeApp({ type: "build", kind: "office" });
+    wireEngine(app);
+    app.engine.cam.zoom = v.zoom;
+    app.engine.onActionDown!(v.down.tile, v.down.floor, true, () => null);
+    v.moves.forEach((m, i) => {
+      app.engine.onActionMove!(m.tile, m.floor, () => null);
+      expect(mockUpdateBuildPreview).toHaveBeenLastCalledWith(app, v.aims[i].tile, v.aims[i].floor, false);
+    });
+    const last = v.aims[v.aims.length - 1] ?? v.down;
+    app.engine.preview = { kind: "office", floor: last.floor, x: last.tile, valid: true };
+    app.engine.onActionUp!();
+    expect(mockPlaceSimpleBuild).toHaveBeenCalledOnce();
+    expect(mockPlaceSimpleBuild).toHaveBeenCalledWith(app, "office", last.tile, last.floor);
   });
 
   it("a quick touch tap (no drag) places a room at the FINGER, not lifted", () => {

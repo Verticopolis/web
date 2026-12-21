@@ -5,8 +5,7 @@ import { catalogBuildKind, catalogTileCost, type Catalog } from "@verticopolis/e
 import { catalogFacility } from "@verticopolis/components/render/catalogIndex";
 import { brushTiles, snapX, type PlaceOutcome } from "../ui/placement";
 import { refusalCardTemplate } from "@verticopolis/components/windows/inspectCard";
-import { isPaintKind } from "./gesture";
-import { FLOOR } from "@verticopolis/components/render/scale";
+import { isPaintKind } from "@verticopolis/components/render/touchBuild";
 import { catalogOf, isUnlocked, quoteBuild, quoteShaft, type BuildQuote } from "./portAccess";
 import { NOT_ENOUGH_MONEY } from "@verticopolis/engine/port/request";
 import { lobbyHeightFor } from "./lobbyHeight";
@@ -14,29 +13,6 @@ import { quoteSkyBridge, quotedTiles, skyBridgeLabel } from "./skyBridgeTool";
 import { finishedSkyBridgeAt } from "@verticopolis/engine/port/skyBridgeView";
 import { pickedSkyBridgeLook } from "../ui/skyBridgeLookStrip";
 import { groupDigits } from "@verticopolis/components/windows/format";
-
-/**
- * How far above the touch point a room's placement ghost floats, in SCREEN pixels
- * (about a fingertip). Touch has no hover, so a build used to drop blind under the
- * thumb; the offset lifts the ghost (and the placed room) to where the finger is
- * not covering it. See {@link touchBuildLiftFloors} for how it converts to floors.
- */
-const TOUCH_BUILD_LIFT_PX = 46;
-
-/** The MOST floors the ghost is lifted above the finger. The lift is a fixed screen
- *  distance, but when zoomed out a fingertip spans many floors, so an uncapped lift
- *  drifts the ghost far up the tower (reads as "too far"). Capping the FLOOR count
- *  keeps the ghost close to the finger in the world at any zoom. */
-const TOUCH_BUILD_LIFT_MAX_FLOORS = 2;
-
-/** The room-placement lift in FLOORS at the current zoom: a fingertip of screen
- *  distance, at least one floor so it always clears the thumb, and at most
- *  {@link TOUCH_BUILD_LIFT_MAX_FLOORS} so it never drifts far up when zoomed out.
- *  Touch build only; mouse hover is exact. */
-export function touchBuildLiftFloors(app: GameApp): number {
-  const floors = Math.round(TOUCH_BUILD_LIFT_PX / (FLOOR * app.engine.cam.zoom));
-  return Math.max(1, Math.min(TOUCH_BUILD_LIFT_MAX_FLOORS, floors));
-}
 
 /**
  * Build-preview, placement, and pick resolution, split out of the `GameApp`

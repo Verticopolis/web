@@ -36,13 +36,6 @@ export interface SkyBridgeQuote {
   readonly reason?: string;
 }
 
-/** The bridge a first tap on a phone showed, which a second tap lays. */
-export interface ArmedSkyBridge {
-  readonly floor: number;
-  readonly from: number;
-  readonly to: number;
-}
-
 /** `quoteSkyBridge` as the callers read it. Call it before the next
  *  status-producing member, which replaces `lastReason()`. */
 export function quoteSkyBridge(port: EnginePort, codes: PortCodes, floor: number, x: number): SkyBridgeQuote {
@@ -77,11 +70,4 @@ export function skyBridgeLabel(q: SkyBridgeQuote, money: (n: number) => string):
   const tiles = quotedTiles(q);
   if (tiles === 0) return undefined;
   return `$${money(q.cost)}, ${tiles} ${tiles === 1 ? "tile" : "tiles"}`;
-}
-
-/** The touch flow: a first tap shows the ghost and its price, and a second tap
- *  on the same bridge lays it. A touch has no hover, so the price would
- *  otherwise first show on the bill. */
-export function tapLays(armed: ArmedSkyBridge | null, floor: number, q: SkyBridgeQuote): boolean {
-  return armed !== null && armed.floor === floor && armed.from === q.from && armed.to === q.to && quotedTiles(q) > 0;
 }
