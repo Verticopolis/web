@@ -200,7 +200,7 @@ export class EditorActions {
     );
   }
 
-  /** Drag-extend the selected shaft so `end` reaches `targetFloor`. The
+  /** Drag-extend the named or selected shaft so `end` reaches `targetFloor`. The
    *  engine bills each floor past the drag's high-water mark (so dragging out
    *  and back doesn't bill twice) and grows only as far as the budget pays;
    *  shrinking is free (`Simulation.extendTransport`). Any floor laid behind
@@ -208,8 +208,8 @@ export class EditorActions {
    *  separate floor-build step"; at $5,000 per shaft-floor the extend costs
    *  more per floor than laying the footprint with the floor tool, so it is
    *  never an exploit. */
-  extendSelectedTo(end: "up" | "down", targetFloor: number): void {
-    const selected = this.deps.selected();
+  extendSelectedTo(end: "up" | "down", targetFloor: number, shaftId?: number): void {
+    const selected = shaftId === undefined ? this.deps.selected() : { type: "transport" as const, id: shaftId };
     if (!selected || selected.type !== "transport") return;
     const engine = this.deps.engine();
     const generation = engine.generation();

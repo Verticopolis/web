@@ -281,7 +281,7 @@ often a drag runs into a rule. It carries no floor, place or reason text.
 
 | `action` | `detail` | When |
 | --- | --- | --- |
-| `drag_stopped` | `extend` or `bulldoze` | The release of an elevator's extend arrow (`extend`) or of a bulldoze drag (`bulldoze`) said why the drag stopped. For `extend` that is any stop: a floor the shaft can't serve (an unbuilt lobby, another shaft), too little money, the kind's longest span or the edge of the lot. A refusal the press already said is not said again and not counted |
+| `drag_stopped` | `extend` or `bulldoze` | The release of an elevator's machine room or buffer pit drag (`extend`) or of a bulldoze drag (`bulldoze`) said why the drag stopped. For `extend` that is any stop: a floor the shaft can't serve (an unbuilt lobby, another shaft), too little money, the kind's longest span or the edge of the lot. A refusal the press already said is not said again and not counted |
 
 ## The star-up message box
 

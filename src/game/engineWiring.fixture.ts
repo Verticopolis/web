@@ -19,7 +19,9 @@ export interface FakeEngine {
   onLongPress?: (tile: number, floor: number, pick: () => unknown) => void;
   onLongPressEnd?: () => void;
   onSecondary?: (pick: () => unknown) => void;
-  onExtendTo?: (end: unknown, target: unknown) => void;
+  shaftHandles?: boolean;
+  handleBeatsTool?: (shaft: number) => boolean;
+  onExtendTo?: (end: unknown, target: unknown, shaft: number | null) => void;
   onExtendEnd?: () => void;
   onUpdate?: (ms: number) => void;
   onFrameError?: (err: unknown) => void;

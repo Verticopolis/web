@@ -393,9 +393,13 @@ export function wireEngine(app: GameApp): void {
 
   // Right-click inspects whatever's under the cursor, whatever tool is held.
   app.engine.onSecondary = (pick) => app.selectPicked(pick());
-  // In-world extend arrows on the selected elevator: drag an end to grow or
-  // shrink the shaft floor-by-floor.
-  app.engine.onExtendTo = (end, target) => app.editor.extendSelectedTo(end, target);
+  // Every elevator has its own resize handles, even with no selection.
+  app.engine.shaftHandles = true;
+  app.engine.handleBeatsTool = () =>
+    app.tool.type === "build" && catalogFacility(catalogOf(app), app.tool.kind).maxCars !== null;
+  app.engine.onExtendTo = (end, target, shaft) => {
+    if (shaft !== null) app.editor.extendSelectedTo(end, target, shaft);
+  };
   app.engine.onExtendEnd = () => {
     // An undo, a redo or another gesture that ended the drag closed its step.
     if (!app.editor.endExtend()) return undefined;
