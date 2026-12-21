@@ -1284,6 +1284,16 @@ function baseInsights(ids) {
         where: [inAction(["other_game_open", "other_game_click"])],
       }),
     },
+    {
+      name: "Other game trailer",
+      description:
+        "Taps on the Watch the trailer button in the window about our other game (app_action other_game_trailer), which opens the trailer on YouTube in a new tab, split by where the window was opened from (detail: menu for the menu bar's Help menu, title for the title screen's news line), production. The tap only: nothing from YouTube loads in the game, and whether anyone watched is not known.",
+      query: trends([series("app_action", "Other game trailer")], {
+        breakdown: "detail",
+        display: "ActionsBar",
+        where: [inAction(["other_game_trailer"])],
+      }),
+    },
     // The version 4 menu bar (owner, 2026-11-14): menu_open, menu_pick and
     // menu_dismiss (src/analyticsMenus.ts, docs/analytics-data-map.md "The
     // menu bar"), and the app_action codes for its windows and the welcome.

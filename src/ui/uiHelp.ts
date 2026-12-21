@@ -5,7 +5,7 @@ import type { UI } from "./UI";
 import { HelpPause, PAUSED_FOR_HELP } from "./helpPause";
 import { aboutTemplate } from "./templates/about";
 import { otherGameTemplate } from "./templates/otherGame";
-import { OTHER_GAME_URL } from "./otherGameLink";
+import { OTHER_GAME_TRAILER_URL, OTHER_GAME_URL } from "./otherGameLink";
 import { compareModalTemplate, towerRulesModalTemplate } from "./templates/compare";
 import { fromGameHref, type GameHelpSource } from "./fromGame";
 import { isSplashUp } from "../game/interactionState";
@@ -356,25 +356,30 @@ export function showAbout(ui: UI): void {
  *  the title screen's news line. */
 export type OtherGameSource = "menu" | "title";
 
-/** The window about our other game: its cover, what it is, and See it on
- *  itch.io, which opens the store page in a new tab and holds the pause
- *  until the player is back. Opening it counts `other_game_open` and the
- *  store button `other_game_click`, each with where the window came from. */
+/** The window about our other game, from the Help menu (`menu`) or the
+ *  title screen's news line (`title`). It pauses the tower like the other
+ *  Help windows. See it on itch.io opens the store page and Watch the trailer
+ *  the trailer on YouTube, each in a new tab, and both hold the pause until
+ *  the player is back. Opening it counts `other_game_open`, the store button
+ *  `other_game_click` and the trailer button `other_game_trailer`, each with
+ *  where the window came from. Offline either button opens and counts nothing. */
 export function showOtherGame(ui: UI, source: OtherGameSource): void {
   trackAppAction("other_game_open", source);
-  const { box } = openHelpDialog(ui, otherGameTemplate(OTHER_GAME_URL));
-  const link = box.querySelector<HTMLAnchorElement>('a[data-act="store"]');
+  const { box } = openHelpDialog(ui, otherGameTemplate(OTHER_GAME_URL, OTHER_GAME_TRAILER_URL));
   const status = box.querySelector<HTMLElement>(".help-links-status");
-  link?.addEventListener("click", (e) => {
-    if (!navigator.onLine) {
-      e.preventDefault();
-      if (status)
-        status.textContent = "The store page needs an internet connection. Try again once you are back online.";
-      return;
-    }
-    trackAppAction("other_game_click", source);
-    leaveForTab(ui, e);
-  });
+  const wire = (act: string, action: "other_game_click" | "other_game_trailer", what: string): void => {
+    box.querySelector<HTMLAnchorElement>(`a[data-act="${act}"]`)?.addEventListener("click", (e) => {
+      if (!navigator.onLine) {
+        e.preventDefault();
+        if (status) status.textContent = `${what} needs an internet connection. Try again once you are back online.`;
+        return;
+      }
+      trackAppAction(action, source);
+      leaveForTab(ui, e);
+    });
+  };
+  wire("store", "other_game_click", "The store page");
+  wire("trailer", "other_game_trailer", "The trailer");
 }
 
 /** GitHub's bug form, prefilled with what About this game shows as it opens. */
