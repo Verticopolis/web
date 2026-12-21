@@ -37,9 +37,7 @@ describe("the title screen's news line about our other game", () => {
     const open = vi.fn();
     const host = mount(open);
     const line = host.querySelector<HTMLElement>(".splash-news")!;
-    expect(line.textContent).toBe(
-      `New from us: ${OTHER_GAME_NAME}, towers to fix or build against a deadline, and a Drafting Table to make your own.`,
-    );
+    expect(line.textContent).toBe(`New from us: ${OTHER_GAME_NAME}, towers to fix or build against a deadline.`);
     const link = line.querySelector<HTMLButtonElement>('[data-splash="news"]')!;
     expect(link.tagName).toBe("BUTTON");
     link.click();

@@ -253,6 +253,16 @@ test.describe("the desk on a computer", () => {
     await expect(panel.locator(".desk-control-icon")).toHaveCount(4);
     await expect(page.locator("#mb-desk")).toHaveCount(0);
   });
+
+  test("the title screen's news line stays clear of the line under it", async ({ page }) => {
+    await load(page);
+    const news = page.locator(".splash-news");
+    await expect(news).toBeVisible();
+    // The title window is a fixed width, and the line under the news sits a
+    // fixed distance below it, so a news line that wraps runs into it.
+    const at = await box(news);
+    expect(at.y + at.height).toBeLessThanOrEqual((await box(page.locator(".splash-attrib"))).y);
+  });
 });
 
 test.describe("the desk on a computer-sized touch screen", () => {
