@@ -22,7 +22,7 @@ export function otherGameTemplate(storeUrl: string): ModalView {
     title: OTHER_GAME_NAME,
     body: html`
     <img src=${cover} srcset=${`${cover} 1x, ${cover2x} 2x`} width="420" height="333" alt=${`The cover of ${OTHER_GAME_NAME}: two tall towers joined by a sky bridge.`} style="display:block;width:100%;max-width:420px;height:auto;margin:0 auto 10px" />
-    <p><b>Our scenario game, made from this one.</b> 18 towers to fix or build, each with a deadline and a boss who wants change back.</p>
+    <p><b>Our scenario game, made from this one.</b> City jobs and 1930s jobs: towers to fix or build, each with a deadline and a boss who wants change back.</p>
     <p>Make your own jobs at the Drafting Table and share them with a code. Play the ones friends send you, and put your wins on the online Boards.</p>
     <p>A paid game for PC (Windows and Linux) that includes the full Verticopolis game, coming soon to itch.io and Steam. Verticopolis here stays free, with nothing locked.</p>
     <p class="help-links-status" role="status"></p>

@@ -132,7 +132,7 @@ export function splashView(
         ? {
             before: "New from us: ",
             link: OTHER_GAME_NAME,
-            after: ", 18 towers to fix or build, and a Drafting Table to make your own.",
+            after: ", towers to fix or build against a deadline, and a Drafting Table to make your own.",
             onOpen: onOtherGame,
           }
         : undefined,
