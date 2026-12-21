@@ -10,7 +10,7 @@ const build = (kind: FacilityKind): Tool => ({ type: "build", kind });
 const TOUCH = true;
 const MOUSE = false;
 
-describe("classifyGesture — the pan-vs-act routing matrix", () => {
+describe("classifyToolGesture: the pan-vs-act routing matrix", () => {
   it("paint tools (floor/lobby/parking) drag-paint on touch AND mouse — mobile can lay a run", () => {
     for (const k of ["floor", "lobby", "parking"] as const) {
       expect(classifyToolGesture(CAT, build(k), 0, TOUCH, false)).toBe("action");

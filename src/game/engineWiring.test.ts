@@ -6,7 +6,7 @@ import { runFrame } from "./frameLoop";
 import { noteEngineThrow, watchEngineTraps } from "./engineFault";
 import { flush, makeApp } from "./engineWiring.fixture";
 import { pickPersonAt } from "@verticopolis/components/render/excalibur/personFocus";
-import { AIM_VECTORS } from "@verticopolis/components/render/touchBuildVectors";
+import { AIM_VECTORS, ROUTING_VECTORS, VECTOR_CATALOG } from "@verticopolis/components/render/touchBuildVectors";
 
 /** Headless wireEngine callback tests; rebuildEngine has separate tests. */
 
@@ -241,7 +241,7 @@ describe("onLongPress (touch peek)", () => {
   });
 
   it("a hold with Bulldoze also DISCARDS: touch bulldoze acts on the tap, never the press", () => {
-    // classifyGesture routes touch bulldoze through pan/tap, so a stationary
+    // classifyToolGesture routes touch bulldoze through pan/tap, so a stationary
     // hold opened no capture of its own; the only thing pending could be a
     // STALE capture a pinch-canceled build gesture left behind (pinch-start
     // skips onActionUp). Committing that would rewind unrelated sim state.
@@ -410,6 +410,23 @@ describe("touch room-build offset-ghost flow", () => {
     expect(mockPlaceSimpleBuild).toHaveBeenCalledWith(app, "office", 12, 10);
     expect(app.buildAnchor).toBeNull();
     expect(app.engine.preview).toBeNull();
+  });
+
+  // A kind the shared catalog lacks may be one this game lists (a metro), so
+  // only the kinds it names run here.
+  const routed = ROUTING_VECTORS.filter(
+    (v) =>
+      v.tool.type !== "build" || VECTOR_CATALOG.facilities.some((f) => f.key === (v.tool as { kind: string }).kind),
+  );
+
+  it.each(routed)("routes a press as the shared vector says: $id", (v) => {
+    const app = makeApp(v.tool);
+    wireEngine(app);
+    expect(app.engine.classifyDown!(0, true, false)).toBe(v.touch);
+    expect(app.engine.classifyDown!(0, false, false)).toBe(v.mouse);
+    // A non-left button and a held pan key pan with every tool.
+    expect(app.engine.classifyDown!(2, false, false)).toBe("pan");
+    expect(app.engine.classifyDown!(0, true, true)).toBe("pan");
   });
 
   it.each(AIM_VECTORS)("runs the shared touch aim case: $id", (v) => {

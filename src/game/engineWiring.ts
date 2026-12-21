@@ -148,7 +148,7 @@ export function wireEngine(app: GameApp): void {
     if (app.tool.type === "build" && refuseAppPlacementWhilePaused(app)) return;
     // A mouse click with the Sky Bridge tool lays the whole bridge, or dresses
     // a bridge in the picked look (a touch pans and taps instead:
-    // classifyGesture); the release closes the step.
+    // classifyToolGesture); the release closes the step.
     if (app.tool.type === "skyBridge") {
       app.captureUndo(skyBridgeStep(app, tile, floor));
       drag = { gesture: app.undoGesture(), generation: app.enginePort.generation() };
