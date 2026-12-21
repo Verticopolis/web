@@ -15,7 +15,9 @@ vi.mock("./autosaveMirror", async (actual) => ({
   mirrorAutosave: m.mirror,
   writeLinkedTower: m.linked,
 }));
-vi.mock("../storage/linkedFolder", () => ({ linkedFolder: { linkId: () => m.linkId } }));
+vi.mock("../storage/linkedFolder", () => ({
+  linkedFolder: { linkId: () => m.linkId, find: () => undefined, onChange: () => () => {} },
+}));
 
 import type { SlotInfo } from "../storage/slotInfo";
 import { closeFileSpaceForTests, fileSpace } from "../storage/fileSpace";

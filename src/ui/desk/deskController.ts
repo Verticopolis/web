@@ -48,8 +48,9 @@ import {
   runStartItem,
   startItems,
   startItemShown,
+  documentName,
+  TOWER_FILE_ATTR,
   towerTitleText,
-  towerName,
 } from "./deskGlue";
 import { deskOptionStates, setDeskMenus, wireOptionsControlPanel } from "./deskMenus";
 import { addDeskManual, removeDeskManual } from "./deskHelpWindow";
@@ -337,7 +338,7 @@ export class DeskController {
       rest: Partial<DeskSlot> & Pick<DeskSlot, "isOpen">,
     ): DeskSlot => ({ id, el, label, layer: "tool", limits: null, canMax: false, ...rest });
     manager.add(
-      slot("tower", tower.root, () => (pocket ? towerName(doc) : towerTitleText(doc)), {
+      slot("tower", tower.root, () => (pocket ? documentName(doc) : towerTitleText(doc)), {
         layer: "app",
         limits: TOWER_LIMITS,
         canMax: true,
@@ -483,6 +484,7 @@ export class DeskController {
     for (const el of [bulletin, pocketMap]) if (el) watcher.observe(el, { ...attrs, attributeFilter: ["hidden"] });
     const name = this.doc.getElementById("sb-tower");
     if (name) watcher.observe(name, { childList: true, characterData: true, subtree: true });
+    watcher.observe(this.doc.body, { attributes: true, attributeFilter: [TOWER_FILE_ATTR] });
     this.watcher = watcher;
   }
 }
