@@ -4,15 +4,22 @@
  * never replaces another. Split out of `fileSpace.ts` at the 500-line guard.
  */
 
+/** Control characters (C0, DEL and C1), the direction marks, embeddings,
+ *  overrides and isolates (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066
+ *  to U+2069), and the characters a disk refuses in a file name. */
+// eslint-disable-next-line no-control-regex
+const DROPPED = /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069/\\:*?"<>|]/g;
+
 /** The longest name a file may have. */
 export const FILE_NAME_MAX = 60;
 
-/** A name as a file keeps it: control characters and the characters a disk
- *  refuses in a file name are dropped, runs of spaces become one, and it is
- *  cut at {@link FILE_NAME_MAX}. Empty when nothing is left. */
+/** A name as a file keeps it: control characters, the characters a disk
+ *  refuses in a file name and the invisible marks that turn text right to
+ *  left (which would flip the rest of a message or list line around it) are
+ *  dropped, runs of spaces become one, and it is cut at
+ *  {@link FILE_NAME_MAX}. Empty when nothing is left. */
 export function cleanFileName(name: string): string {
-  // eslint-disable-next-line no-control-regex
-  const kept = name.replace(/[\u0000-\u001f\u007f/\\:*?"<>|]/g, "");
+  const kept = name.replace(DROPPED, "");
   return kept.replace(/\s+/g, " ").trim().slice(0, FILE_NAME_MAX).trim();
 }
 

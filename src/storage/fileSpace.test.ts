@@ -37,6 +37,15 @@ describe("cleanFileName", () => {
     expect(cleanFileName("x".repeat(FILE_NAME_MAX + 9))).toHaveLength(FILE_NAME_MAX);
     expect(cleanFileName(' <>|*" ')).toBe("");
   });
+
+  it("drops the marks that would turn the rest of a line right to left (#2725)", () => {
+    expect(cleanFileName("My \u202eevil tower")).toBe("My evil tower");
+    expect(cleanFileName("a\u202ab\u202bc\u202cd\u202de")).toBe("abcde");
+    expect(cleanFileName("a\u2066b\u2067c\u2068d\u2069e")).toBe("abcde");
+    expect(cleanFileName("a\u200eb\u200fc\u061cd")).toBe("abcd");
+    expect(cleanFileName("a\u0085b\u009fc")).toBe("abc");
+    expect(cleanFileName("\u202e")).toBe("");
+  });
 });
 
 describe("copyName", () => {
