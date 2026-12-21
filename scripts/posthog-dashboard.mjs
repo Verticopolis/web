@@ -1277,7 +1277,7 @@ function baseInsights(ids) {
     {
       name: "Other game window",
       description:
-        "The window about our other game opening (app_action other_game_open) taps on its See it on itch.io button (other_game_click) and on its Watch the trailer button (other_game_trailer), split by action and by where the window was opened from (detail: menu for the menu bar's Help menu, title for the title screen's news line), production. The tap only: no destination is sent, and whether anyone bought is not known. The window is offered wherever the Sponsor link is.",
+        "The window about our other game opening (app_action other_game_open), taps on its See it on itch.io button (other_game_click) and on its Watch the trailer button (other_game_trailer), split by action and by where the window was opened from (detail: menu for the menu bar's Help menu, title for the title screen's news line), production. The tap only: no destination is sent, and whether anyone bought is not known. The window is offered wherever the Sponsor link is.",
       query: trends([series("app_action", "Other game window")], {
         breakdown: ["action", "detail"],
         display: "ActionsBar",
