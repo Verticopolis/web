@@ -52,6 +52,14 @@ describe("the open tower's file name on the page (#2726)", () => {
     expect(shown()).toBe("Renamed");
   });
 
+  it("follows a change in the linked folder, such as the open file renamed there", () => {
+    setCurrentLinkedFile("Lobby.vctower");
+    expect(shown()).toBe("Lobby");
+    m.linked.set("Lobby.vctower", { name: "Lobby Renamed" });
+    for (const fn of m.linkedListeners) fn();
+    expect(shown()).toBe("Lobby Renamed");
+  });
+
   it("names a linked folder's file, and clears when the tower has no file", () => {
     m.linked.set("Lobby.vctower", { name: "Lobby" });
     setCurrentLinkedFile("Lobby.vctower");
