@@ -13,6 +13,7 @@ import { autosaveIfLive, startAutosave } from "./autosaveSchedule";
 import { showCrashScreen } from "../ui/crashScreen";
 import { showGraphicsRecovery } from "../ui/graphicsRecovery";
 import { OnboardingController, isOnboarded } from "../ui/Onboarding";
+import { coachReport } from "../analyticsCoach";
 import { resolveBootScreen } from "../bootScreen";
 import { finishBootCover } from "../bootCover";
 import { rebuildEngine } from "./engineWiring";
@@ -323,15 +324,12 @@ export function runBootFlow(app: GameApp, savedAtBoot?: number): void {
     // or a 1994 .TDT. dismissSplash has already re-paused through pauseForSplash, so this is only the
     // greeting that says why the tower is sitting still, matching Continue's.
     onEnterTower: () => app.ui.toast("Welcome back. Press Play to resume.", "info"),
-    // Splash theme on the start screen, calm bed in the tower. Web audio is
-    // gesture-gated (the desktop build starts it at once: inputKeys.ts), so
-    // the theme is heard on the New Tower path, where the splash stays up
-    // through the rule-set modal while the audio chunk loads, then crossfades
-    // to the bed. An instant Continue dismiss has no earlier gesture to sound
-    // under, so it lands straight on the bed. That is by design: browsers
-    // block audio until a gesture, and Continue's own click dismisses the
-    // splash.
+    // Splash theme on the start screen, calm bed in the tower. Web audio is gesture-gated (the desktop
+    // build starts it at once: inputKeys.ts), so the theme is heard on the New Tower path, where the
+    // splash stays up through the rule-set modal while the audio chunk loads, then crossfades to the bed.
+    // An instant Continue has no earlier gesture to sound under, so it lands straight on the bed, by design.
     setMusicProgram: (onSplash) => app.audio.setProgram(onSplash ? "splash" : "game"),
+    report: coachReport,
   });
   // The title screen loads on every boot, so its branding, the attribution
   // line, and the Continue-vs-New-Tower (rule-set) choice greet the player each

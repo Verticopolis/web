@@ -416,6 +416,9 @@ const EVERY_EVENT: { [K in keyof GameplayEvents]: GameplayEvents[K] } = {
     utm_campaign: null,
   },
   file_exported: { format: "vctower", mode: "modern", star: 2, population: 90 },
+  coach_opened: { at: "lobby", replay: false },
+  coach_step: { step: "floor", index: 1 },
+  coach_closed: { at: "office" },
   tdt_import_read: {
     star: 3,
     floors: 40,

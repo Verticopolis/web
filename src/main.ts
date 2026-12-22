@@ -403,7 +403,7 @@ class GameApp implements GameAppPorts {
     if (isSplashUp()) return; // never arm behind the splash
     OnboardingController.clearOnboarded();
     this.ui.closeModal();
-    if (!this.onboarding.arm(this.enginePort)) {
+    if (!this.onboarding.arm(this.enginePort, true)) {
       this.ui.toast("You've already completed Getting Started.", "info");
     }
   }
