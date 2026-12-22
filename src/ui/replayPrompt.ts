@@ -19,10 +19,15 @@ export const RECORDINGS_PROMPT_ID = "recordings-prompt";
 export const RECORDINGS_PRIVACY_HREF = fromGameHref(helpUrl("/help/privacy/"), "recordings_prompt");
 
 /** The window's words and buttons. */
-/** Both answers share one width, so OK is as easy to tap as No thanks. */
-const ACTION_WIDTH = "min-width:7em";
+/** Both answers share one width, and on a touch screen one 44px height, so OK
+ *  is as easy to tap as No thanks. */
+function actionSize(): string {
+  const touch = globalThis.matchMedia?.("(pointer: coarse)").matches ?? false;
+  return touch ? "min-width:7em;min-height:44px" : "min-width:7em";
+}
 
 export function recordingsPromptTemplate(answer: (a: PromptAnswer) => void): TemplateResult {
+  const size = actionSize();
   return html`<div class="win-title">
       <span id="recordings-prompt-title">Help improve Verticopolis</span
       ><button type="button" class="btn xs" aria-label="Close" @click=${() => answer("close")}>✕</button>
@@ -46,8 +51,8 @@ export function recordingsPromptTemplate(answer: (a: PromptAnswer) => void): Tem
         <a style="margin-right:auto" href=${RECORDINGS_PRIVACY_HREF} target="_blank" rel="noopener noreferrer"
           >Privacy<span class="visually-hidden"> (opens in a new tab)</span></a
         >
-        <button type="button" class="btn" style=${ACTION_WIDTH} data-act="yes" @click=${() => answer("yes")}>OK</button>
-        <button type="button" class="btn" style=${ACTION_WIDTH} data-act="no" @click=${() => answer("no")}>No thanks</button>
+        <button type="button" class="btn" style=${size} data-act="yes" @click=${() => answer("yes")}>OK</button>
+        <button type="button" class="btn" style=${size} data-act="no" @click=${() => answer("no")}>No thanks</button>
       </div>
     </div>`;
 }

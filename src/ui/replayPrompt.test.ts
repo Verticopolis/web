@@ -27,6 +27,19 @@ describe("showRecordingsPrompt", () => {
     expect(box.querySelector('[data-act="yes"]')!.parentElement!.classList.contains("modal-actions")).toBe(true);
     for (const act of ["yes", "no"]) {
       expect(box.querySelector<HTMLElement>(`[data-act="${act}"]`)!.style.minWidth).toBe("7em");
+      expect(box.querySelector<HTMLElement>(`[data-act="${act}"]`)!.style.minHeight).toBe("");
+    }
+  });
+
+  it("makes both answers 44px tall on a touch screen", () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q === "(pointer: coarse)" }));
+    try {
+      showRecordingsPrompt(vi.fn());
+      for (const act of ["yes", "no"]) {
+        expect(document.querySelector<HTMLElement>(`[data-act="${act}"]`)!.style.minHeight).toBe("44px");
+      }
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 
