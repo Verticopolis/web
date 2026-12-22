@@ -28,6 +28,7 @@ import type { ModalOpts, ModalPrecedence, NoticeKind } from "@verticopolis/compo
 import { ModalShell, type ModalView } from "@verticopolis/components/windows/uiModal";
 import { isEngineStopped } from "../game/interactionState";
 import { onMenuItem, setMenuState } from "../game/menuBarHost";
+import { pauseForDownload } from "./filePause";
 
 export type Tool =
   { type: "build"; kind: FacilityKind } | { type: "bulldoze" } | { type: "inspect" } | { type: "skyBridge" };
@@ -328,6 +329,7 @@ export class UI {
     // downloads our made-up .vctower type instead of trying to display it.
     try {
       downloadFile(filename, contents, "application/octet-stream");
+      pauseForDownload(this);
       return true;
     } catch (err) {
       console.error("[export] download failed:", err);

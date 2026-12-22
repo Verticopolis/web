@@ -65,7 +65,12 @@ export class HelpPause {
   /** The open Help windows holding the pause ({@link hold}), one token each. */
   private readonly holders = new Set<object>();
 
-  constructor(private readonly ports: HelpPausePorts) {}
+  /** `pausedLine` is what the pause says as it takes the tower: Help's own
+   *  line by default, or another for a pause built the same way (filePause.ts). */
+  constructor(
+    private readonly ports: HelpPausePorts,
+    private readonly pausedLine: string = PAUSED_FOR_HELP,
+  ) {}
 
   /** Whether a Help pause is held. */
   get held(): boolean {
@@ -104,7 +109,7 @@ export class HelpPause {
     if (speed === PAUSED) return;
     this.ports.setSpeed(PAUSED);
     this.ports.markToolbar(true);
-    this.ports.announce(PAUSED_FOR_HELP);
+    this.ports.announce(this.pausedLine);
   }
 
   /** End a Help dialog's or tab's hold on the pause, once. The speed comes
