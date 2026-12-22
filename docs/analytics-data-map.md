@@ -430,7 +430,7 @@ it once and takes both marks out of the address bar, so a copied or shared
 link never carries them. The codes: `game_menu` (Help > Player's Manual, or
 the desk's Start menu), `title` (How to Play), `mode_badge` (the Tower
 panel's mode badge), `compare` (a link in the Classic vs Modern table),
-`welcome` (the version 4 welcome, through 4.22.0; the welcome is gone from the release after it), `update_prompt` (All release notes),
+`welcome` (the version 4 welcome, through 4.22.0; the welcome is gone from the release after it, so a tab or installed app still on 4.22.0 or older that opens the manual from it reports `game`), `update_prompt` (All release notes),
 `about` (the privacy link), `inspector` and `stats` (a problem line's Help
 link on the room card or in Tower Statistics, #2036), and `help_key` (F1 with
 no room card up); `game` for a page the game opened without naming where (an older build,

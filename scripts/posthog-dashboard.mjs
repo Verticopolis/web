@@ -1197,7 +1197,7 @@ function baseInsights(ids) {
     {
       name: "Help landings by source",
       description:
-        "Manual and release notes landings (app_action page_help / page_changelog) by page and by where the visit started (detail, #2037): a place in the game (game_menu, title, mode_badge, compare, welcome, update_prompt, about, inspector or stats for a problem line's Help link, help_key for F1 with no card up), game (an older build) or direct (not opened by the game), production. One per visit; older builds send no detail.",
+        "Manual and release notes landings (app_action page_help / page_changelog) by page and by where the visit started (detail, #2037): a place in the game (game_menu, title, mode_badge, compare, welcome through 4.22.0, update_prompt, about, inspector or stats for a problem line's Help link, help_key for F1 with no card up), game (an older build) or direct (not opened by the game), production. One per visit; older builds send no detail.",
       query: trends([series("app_action", "Landings")], {
         breakdown: ["action", "detail"],
         display: "ActionsTable",
@@ -1374,7 +1374,7 @@ function baseInsights(ids) {
     {
       name: "Version 4 windows and welcome",
       description:
-        "app_action for the windows and cards that came with the menu bar: window_close (detail tower, bulletin or map) and window_move (tower, bulletin, map, dialog or card), bulletin_read_back (the player scrolled back through the Bulletin, once per page life, from the release after 4.8.0; from the release after 4.11.1 the Bulletin carries no meal rush lines, #2090), welcome_shown, welcome_close (detail ok, x, escape, backdrop, displaced) and welcome_link (first_tower, modes, whats_new), production.",
+        "app_action for the windows and cards that came with the menu bar: window_close (detail tower, bulletin or map) and window_move (tower, bulletin, map, dialog or card), bulletin_read_back (the player scrolled back through the Bulletin, once per page life, from the release after 4.8.0; from the release after 4.11.1 the Bulletin carries no meal rush lines, #2090), welcome_shown, welcome_close (detail ok, x, escape, backdrop, displaced) and welcome_link (first_tower, modes, whats_new) through 4.22.0 (the release after it removed the welcome window), production.",
       query: trends([series("app_action", "Actions")], {
         breakdown: ["action", "detail"],
         display: "ActionsTable",
