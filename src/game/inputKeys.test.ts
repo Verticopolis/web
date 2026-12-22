@@ -379,6 +379,18 @@ describe("audio kick + pagehide", () => {
     expect(app.audio.start).toHaveBeenCalledTimes(1);
   });
 
+  it("starts audio on a key another window listener stops from going further, as the studio intro's skip does", () => {
+    const app = makeApp();
+    const keep = (e: Event) => e.stopPropagation();
+    window.addEventListener("keydown", keep, true);
+    try {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+      expect(app.audio.start).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener("keydown", keep, true);
+    }
+  });
+
   it("skips audio behind the crash screen but stays armed for the next gesture", () => {
     const app = makeApp();
     const crash = drawElement<HTMLDivElement>(html`<div></div>`);
