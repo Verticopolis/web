@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { MAX_FRAMES, stackFrames } from "./analyticsStackFrames";
+import { MAX_FRAMES, MAX_NAME, stackFrames, utf8Bytes } from "./analyticsStackFrames";
 
 const ORIGIN = "https://verticopolis.com";
 
@@ -92,6 +92,27 @@ describe("stackFrames", () => {
   it("sends no chunk id when nothing is stamped", () => {
     const frames = stackFrames("    at boom (https://verticopolis.com/a.js:1:1)", ORIGIN);
     expect(frames[0]).not.toHaveProperty("chunk_id");
+  });
+
+  it("cuts long file and function names to MAX_NAME characters", () => {
+    const long = "f".repeat(MAX_NAME + 50);
+    const [frame] = stackFrames(`    at ${long} (https://verticopolis.com/${long}.js:1:1)`, ORIGIN);
+    expect(frame.function).toHaveLength(MAX_NAME);
+    expect(frame.filename).toHaveLength(MAX_NAME);
+  });
+
+  it("marks no frame as the game's own when the page has no origin", () => {
+    const [frame] = stackFrames("    at f (https://verticopolis.com/a.js:1:1)", "");
+    expect(frame.in_app).toBe(false);
+  });
+
+  it("keeps the frames nearest the throw whose JSON fits in the byte budget", () => {
+    const lines = Array.from({ length: 6 }, (_, i) => `    at f${i} (https://verticopolis.com/a.js:${i + 1}:1)`);
+    const all = stackFrames(lines.join("\n"), ORIGIN);
+    const budget = utf8Bytes(JSON.stringify(all.slice(-3)));
+    const kept = stackFrames(lines.join("\n"), ORIGIN, budget);
+    expect(kept.map((f) => f.function)).toEqual(["f2", "f1", "f0"]);
+    expect(utf8Bytes(JSON.stringify(kept))).toBeLessThanOrEqual(budget);
   });
 
   it("returns no frames for an empty stack or one with no locations", () => {

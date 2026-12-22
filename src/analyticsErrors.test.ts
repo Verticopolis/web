@@ -81,6 +81,30 @@ describe("cookieless error tracking", () => {
     });
   });
 
+  it("drops the oldest frames until the whole relay body fits its 8 KB cap", () => {
+    const wide = "\u6f22".repeat(400);
+    const e = new Error(wide);
+    e.name = "\u6f22".repeat(100);
+    const frames = Array.from(
+      { length: 12 },
+      (_, i) => `    at ${wide}${i} (${location.origin}/${wide}.js:${i + 1}:1)`,
+    );
+    e.stack = `${e.name}: ${wide}\n${frames.join("\n")}`;
+    fireError({ error: e, message: wide });
+    const props = sentProps();
+    const relayBody = JSON.stringify({
+      event: "$exception",
+      properties: { ...props, $session_id: "0".repeat(36), $window_id: "0".repeat(36) },
+      session: "0".repeat(36),
+      ts: new Date(0).toISOString(),
+    });
+    expect(new TextEncoder().encode(relayBody).length).toBeLessThanOrEqual(8_192);
+    const sent = (sentException().stacktrace as { frames: { lineno: number }[] }).frames;
+    expect(sent.length).toBeGreaterThan(0);
+    expect(sent.length).toBeLessThan(12);
+    expect(sent[sent.length - 1].lineno).toBe(1); // the throw site is kept
+  });
+
   it("carries a top-level $exception_type for dashboard breakdowns", () => {
     fireError({ error: new TypeError("nope"), message: "nope" });
     // A top-level copy of the type, so a trends breakdown need not reach into

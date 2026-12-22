@@ -162,7 +162,9 @@ Outside the typed vocabulary:
   PostHog Error Tracking can map them through the build's source maps.
   A `file:` frame is left out (its path can hold an account name), and a
   frame in a chunk `posthog-cli` stamped names that chunk's uploaded map
-  (`chunk_id`). Player text is scrubbed before it is sent
+  (`chunk_id`). A report with wide text is fitted to the relay's 8 KB body
+  cap: the frames nearest the throw are kept, then the raw stack is cut to
+  what is left. Player text is scrubbed before it is sent
   (#607, `src/analyticsPlayerText.ts`): every whole-word, any-case match of a
   name the game knows becomes `<player text>` in the type, message, stack,
   source and fingerprint. The known names are the open tower's (from the engine and from the name box

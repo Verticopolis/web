@@ -27,7 +27,7 @@ export interface ExceptionFrame {
 /** Most frames one report carries, so a deep stack stays inside the relay's 8 KB body cap. */
 export const MAX_FRAMES = 12;
 /** Longest file name or function name kept (characters). */
-const MAX_NAME = 200;
+export const MAX_NAME = 200;
 
 const CHROME = /^\s*at (?:(.+?) \()?((?:https?|app|blob):[^\s)]+?):(\d+):(\d+)\)?\s*$/;
 const GECKO = /^\s*(.*?)@((?:https?|app|blob):\S+?):(\d+):(\d+)\s*$/;
@@ -62,17 +62,24 @@ function chunkIdsByFile(): ReadonlyMap<string, string> | null {
   return byFile;
 }
 
+/** UTF-8 bytes of `text`, as a report's body is measured. */
+export function utf8Bytes(text: string): number {
+  return new TextEncoder().encode(text).length;
+}
+
 /** The frames in `stack`, oldest call first and the throw site last, as
- *  PostHog orders them. `origin` marks which files are the game's own. */
-export function stackFrames(stack: string, origin: string): ExceptionFrame[] {
+ *  PostHog orders them. `origin` marks which files are the game's own. The
+ *  frames nearest the throw are kept while their JSON fits in `maxBytes`. */
+export function stackFrames(stack: string, origin: string, maxBytes = Infinity): ExceptionFrame[] {
   const frames: ExceptionFrame[] = [];
+  let spent = 1; // the list's brackets, less the comma the first frame does not need
   const chunks = chunkIdsByFile();
   for (const line of stack.split("\n")) {
     const m = parseLine(line);
     if (!m) continue;
     const filename = m[2].slice(0, MAX_NAME);
     const chunk = chunks?.get(m[2]);
-    frames.push({
+    const frame: ExceptionFrame = {
       platform: "web:javascript",
       filename,
       function: m[1]?.trim().slice(0, MAX_NAME) || "?",
@@ -80,7 +87,10 @@ export function stackFrames(stack: string, origin: string): ExceptionFrame[] {
       colno: Number(m[4]),
       in_app: origin !== "" && filename.startsWith(origin),
       ...(chunk ? { chunk_id: chunk } : {}),
-    });
+    };
+    spent += utf8Bytes(JSON.stringify(frame)) + 1;
+    if (spent > maxBytes) break;
+    frames.push(frame);
     if (frames.length >= MAX_FRAMES) break;
   }
   return frames.reverse();
