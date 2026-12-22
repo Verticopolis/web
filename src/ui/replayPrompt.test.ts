@@ -46,6 +46,13 @@ describe("showRecordingsPrompt", () => {
     expect(document.querySelectorAll(`#${RECORDINGS_PROMPT_ID}`)).toHaveLength(1);
   });
 
+  it("lets a second show take down the window already up", () => {
+    showRecordingsPrompt(vi.fn());
+    const close = showRecordingsPrompt(vi.fn());
+    close();
+    expect(document.getElementById(RECORDINGS_PROMPT_ID)).toBeNull();
+  });
+
   it("takes the window down unanswered through the returned close", () => {
     const onAnswer = vi.fn();
     const close = showRecordingsPrompt(onAnswer);

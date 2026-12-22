@@ -1,6 +1,7 @@
+import type { SimView } from "@verticopolis/engine/port/view";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { knownPlayerText, resetPlayerTextForTest } from "../analyticsPlayerText";
-import { namedRooms, wirePlayerTextSources } from "./playerTextSources";
+import { namedRooms, roomNamesOf, wirePlayerTextSources } from "./playerTextSources";
 
 const noRooms = (): null => null;
 
@@ -12,6 +13,7 @@ const m = vi.hoisted(() => ({
 vi.mock("../storage/fileSpace", () => ({ fileSpace: { list: m.files } }));
 vi.mock("../storage/linkedFolder", () => ({ linkedFolder: { list: m.linked } }));
 vi.mock("../storage/recentTowers", () => ({ recentTowers: m.recent }));
+vi.mock("./portAccess", () => ({ catalogOf: () => ({ facilities: [{ name: "Office" }, { name: "Condo" }] }) }));
 
 describe("the game's player text sources (#607)", () => {
   beforeEach(() => {
@@ -91,6 +93,14 @@ describe("the game's player text sources (#607)", () => {
   it("lists no room before a tower is up", () => {
     wirePlayerTextSources({ enginePort: { towerName: vi.fn(() => undefined) } }, () => null);
     expect(knownPlayerText()).toEqual([]);
+  });
+
+  it("roomNamesOf reads the open tower's room labels and the catalog's kind names", () => {
+    const app: { enginePort: object; reader: SimView | null } = { enginePort: {}, reader: null };
+    const rooms = roomNamesOf(app);
+    expect(rooms()).toBeNull();
+    app.reader = { rooms: [{ label: "Office" }, { label: "Glass Spire Suites" }] } as unknown as SimView;
+    expect(rooms()).toEqual({ labels: ["Office", "Glass Spire Suites"], kindNames: ["Office", "Condo"] });
   });
 
   it("namedRooms skips the catalog's own names", () => {

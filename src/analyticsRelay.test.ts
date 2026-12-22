@@ -30,6 +30,16 @@ describe("sendToRelay", () => {
     vi.restoreAllMocks();
   });
 
+  it("sends an error report as $exception with its properties", async () => {
+    const { sendException } = await load();
+    const beacon = vi.fn((_path: string, _body?: BodyInit) => true);
+    vi.stubGlobal("navigator", { sendBeacon: beacon });
+    sendException({ $exception_level: "error" });
+    const body = bodyOf(beacon.mock.calls[0][1]);
+    expect(body.event).toBe("$exception");
+    expect(body.properties).toEqual({ $exception_level: "error" });
+  });
+
   it("beacons the typed event to /api/ingest with a session id", async () => {
     const { sendToRelay } = await load();
     const beacon = vi.fn((_path: string, _body?: BodyInit) => true);

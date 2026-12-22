@@ -1748,7 +1748,7 @@ function baseInsights(ids) {
       overview: true,
       shortId: "fz5hirDe",
       description:
-        "Unique visits (per-tab session id) whose page view came from gumlark.com or www.gumlark.com, production web game only, per day. Follows the dashboard date filter, 30 days by default.",
+        "Unique visits (per-tab session id) whose page view came from gumlark.com or www.gumlark.com, production web game only, per day. A lower bound: a link that sends no referrer reads as a direct visit. Follows the dashboard date filter, 30 days by default.",
       query: {
         kind: "DataVisualizationNode",
         source: {
