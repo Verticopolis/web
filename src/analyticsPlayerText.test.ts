@@ -7,6 +7,7 @@ import {
   mentionsJson,
   nameAndStem,
   playerTextMatcher,
+  playerTextVersion,
   rememberFileName,
   rememberPlayerText,
   resetPlayerTextForTest,
@@ -173,5 +174,17 @@ describe("the known player text", () => {
     rememberFileName("My Tower.TDT");
     rememberFileName(null);
     expect(knownPlayerText()).toEqual(["My Tower.TDT", "My Tower"]);
+  });
+
+  it("moves the version on each remembered name and each source added or removed", () => {
+    const start = playerTextVersion();
+    rememberPlayerText("Glass Spire");
+    const afterRemember = playerTextVersion();
+    expect(afterRemember).not.toBe(start);
+    const off = addPlayerTextSource(() => ["Lobby Cafe"]);
+    const afterAdd = playerTextVersion();
+    expect(afterAdd).not.toBe(afterRemember);
+    off();
+    expect(playerTextVersion()).not.toBe(afterAdd);
   });
 });

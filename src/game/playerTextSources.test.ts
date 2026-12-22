@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { knownPlayerText, resetPlayerTextForTest } from "../analyticsPlayerText";
 import { namedRooms, wirePlayerTextSources } from "./playerTextSources";
 
+const noRooms = (): null => null;
+
 const m = vi.hoisted(() => ({
   files: vi.fn(() => [] as { name: string }[]),
   linked: vi.fn(() => [] as { name: string }[]),
@@ -27,7 +29,7 @@ describe("the game's player text sources (#607)", () => {
       { place: "towers", id: "f1", name: "Old Mill" },
       { place: "folder", id: "Harbor Point.TDT", name: "Harbor" },
     ]);
-    wirePlayerTextSources(app);
+    wirePlayerTextSources(app, noRooms);
 
     expect(knownPlayerText().sort()).toEqual(
       [
@@ -54,13 +56,13 @@ describe("the game's player text sources (#607)", () => {
       },
       ui: { el: { towerName: { value: "Harmony Tower" } } },
     };
-    wirePlayerTextSources(app);
+    wirePlayerTextSources(app, noRooms);
     expect(knownPlayerText()).toEqual(["Harmony Tower"]);
   });
 
   it("reads the open tower at report time, so a renamed or swapped tower is current", () => {
     const app = { enginePort: { towerName: vi.fn(() => "First") } };
-    wirePlayerTextSources(app);
+    wirePlayerTextSources(app, noRooms);
     expect(app.enginePort.towerName).not.toHaveBeenCalled();
     app.enginePort.towerName.mockReturnValue("Second");
     expect(knownPlayerText()).toEqual(["Second"]);
@@ -69,8 +71,8 @@ describe("the game's player text sources (#607)", () => {
   it("replaces its sources when wired again, never doubling them", () => {
     const first = { enginePort: { towerName: vi.fn(() => "First") } };
     const second = { enginePort: { towerName: vi.fn(() => "Second") } };
-    wirePlayerTextSources(first);
-    wirePlayerTextSources(second);
+    wirePlayerTextSources(first, noRooms);
+    wirePlayerTextSources(second, noRooms);
     expect(knownPlayerText()).toEqual(["Second"]);
     expect(first.enginePort.towerName).not.toHaveBeenCalled();
     expect(m.files).toHaveBeenCalledOnce();

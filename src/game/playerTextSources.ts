@@ -70,7 +70,7 @@ function* recentNames(list: readonly RecentTower[]): Iterable<string> {
 let unwire: (() => void) | null = null;
 
 /** Register the game's sources once; a second call replaces the first. */
-export function wirePlayerTextSources(app: PlayerTextApp, rooms: RoomNames = () => null): void {
+export function wirePlayerTextSources(app: PlayerTextApp, rooms: RoomNames): void {
   unwire?.();
   const off = [
     addPlayerTextSource(() => [app.enginePort.towerName()]),
