@@ -62,6 +62,7 @@ import { openFile, saveFile } from "./game/fileSpaceCommands";
 import { jumpToTraffic, refreshTraffic } from "./game/trafficHud";
 import { onUpdateAvailable } from "./game/updateFlow";
 import { bootGame } from "./bootstrap";
+import { gumlarkIntroOnPage } from "./ui/gumlarkIntro/start";
 import { gameplaySession } from "./analytics";
 import { adoptToolingSim, followToolingEdit, syncToolingSim, toolingSim } from "./game/toolingSim";
 import type { ToolingTower } from "./game/toolingTower";
@@ -571,6 +572,10 @@ class GameApp implements GameAppPorts {
 }
 
 export { GameApp };
+
+// The studio intro plays over the loading screen while the game boots under
+// it; nothing waits for it.
+void gumlarkIntroOnPage(window);
 
 // Bootstrap once the DOM is ready. `bootGame` takes the factory (kept in
 // bootstrap.ts) and calls it after this module has fully initialized, so the

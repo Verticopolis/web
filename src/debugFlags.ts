@@ -19,6 +19,9 @@ export const DEBUG_FLAG = {
   /** Play the 4.0 launch fireworks on this load (`src/ui/launchFireworks.ts`),
    *  whatever the version and whether or not they already played. */
   fireworks: "fireworks",
+  /** Play the whole Gumlark studio intro on this load
+   *  (`src/ui/gumlarkIntro/start.ts`), whether or not it already played. */
+  intro: "intro",
 } as const;
 
 export type DebugFlag = (typeof DEBUG_FLAG)[keyof typeof DEBUG_FLAG];

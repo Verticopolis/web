@@ -569,15 +569,15 @@ export function bindKeys(app: GameApp, signal?: AbortSignal): void {
   // crash screen the same way the keydown handler is: a stray key or tap behind
   // the crash card must not start the audio bed. A gesture that lands behind the
   // card is ignored WITHOUT removing the listeners, so the first real gesture
-  // still unlocks audio; this holds no matter how the card is later dismissed.
+  // still unlocks audio. Capture, so a key the studio intro keeps still does.
   const kick = () => {
     if (isCrashed() || isEngineStopped()) return;
     app.audio.start();
-    window.removeEventListener("pointerdown", kick);
-    window.removeEventListener("keydown", kick);
+    window.removeEventListener("pointerdown", kick, true);
+    window.removeEventListener("keydown", kick, true);
   };
-  window.addEventListener("pointerdown", kick, { signal });
-  window.addEventListener("keydown", kick, { signal });
+  window.addEventListener("pointerdown", kick, { signal, capture: true });
+  window.addEventListener("keydown", kick, { signal, capture: true });
   // The desktop build's shell lets sound play without a gesture, so the
   // title screen's theme starts as the game opens, from the shell's beat when
   // it passed one. The listeners stay, in case a shell holds sound back.

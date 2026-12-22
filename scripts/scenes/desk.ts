@@ -56,6 +56,9 @@ async function startupAt(at: number): Promise<void> {
   document.getElementById("boot-cover")?.remove();
   document.body.appendChild(document.importNode(cover, true));
   const live = document.getElementById("boot-cover")!;
+  // The studio intro's cream sits over the loading screen until the intro
+  // takes over; these shots show the loading screen under it.
+  live.querySelector("#boot-studio")?.remove();
   const ease = at * at * (3 - 2 * at);
   const set = (sel: string, css: Record<string, string>) =>
     Object.assign(live.querySelector<HTMLElement>(sel)!.style, { animation: "none", ...css });

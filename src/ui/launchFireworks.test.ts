@@ -7,6 +7,7 @@ import {
   LAUNCH_FIREWORKS_SEEN_KEY,
   latchLaunchFireworks,
   majorOf,
+  fireworksAfterIntro,
   maybeLaunchFireworks,
   shouldPlayLaunchFireworks,
   showLaunchFireworks,
@@ -16,6 +17,8 @@ import {
 // A preview deployment plays the show whatever the build's version, so the
 // boot tests below can reach the playing path on this 3.x checkout.
 vi.mock("../deployTarget", () => ({ PREVIEW_DEPLOY: true, DESKTOP_BUILD: false }));
+const intro = vi.hoisted(() => ({ afterGumlarkIntro: vi.fn(() => Promise.resolve()) }));
+vi.mock("./gumlarkIntro/start", () => intro);
 const analytics = vi.hoisted(() => ({ trackAppAction: vi.fn() }));
 vi.mock("../analytics", () => analytics);
 // The show itself is the components' (and tested there); these tests check
@@ -333,6 +336,19 @@ describe("the boot call", () => {
     maybeLaunchFireworks(ui, () => true);
     expect(ui.openModal).toHaveBeenCalledTimes(2);
     localStorage.removeItem(LAUNCH_FIREWORKS_SEEN_KEY);
+  });
+
+  it("waits for the studio intro to go before it shows the welcome", async () => {
+    vi.spyOn(navigator, "webdriver", "get").mockReturnValue(false);
+    let gone = () => {};
+    intro.afterGumlarkIntro.mockReturnValueOnce(new Promise<void>((r) => (gone = r)));
+    const { ui } = dialogPort();
+    const shown = fireworksAfterIntro(ui, () => true);
+    await Promise.resolve();
+    expect(ui.openModal).not.toHaveBeenCalled();
+    gone();
+    await shown;
+    expect(ui.openModal).toHaveBeenCalledTimes(1);
   });
 
   it("never sets the latch when a `?debug=fireworks` preview closes", () => {
