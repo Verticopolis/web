@@ -67,6 +67,7 @@ export function positionPanels(app: GameApp): void {
   // card that closes or loses its room also forgets where the player dragged
   // it, so the next card follows its room (or docks, on a phone) again.
   if (!editorAnchored) {
+    heldTops.delete(app);
     forgetEditorPlacement(app);
     app.ui.clearEditorAnchor();
   }
@@ -79,6 +80,7 @@ export function selectedScreenRect(app: GameApp): { x: number; y: number; w: num
   if (!app.selected) return null;
   let left: number, right: number, topFloor: number;
   if (app.selected.type === "unit") {
+    heldTops.delete(app);
     const u = app.selectedUnit();
     if (!u) return null;
     left = u.x;
@@ -89,8 +91,23 @@ export function selectedScreenRect(app: GameApp): { x: number; y: number; w: num
     if (!t) return null;
     left = t.x;
     right = t.x + t.width;
-    topFloor = t.top;
+    topFloor = heldTop(app, app.selected.id, t.top);
   }
   const sx = app.engine.worldToScreenX(left);
   return { x: sx, y: app.engine.worldToScreenY(topFloor), w: app.engine.worldToScreenX(right) - sx };
+}
+
+/** The floor each app's open shaft card is pinned beside, by shaft. */
+const heldTops = new WeakMap<GameApp, { id: number; floor: number }>();
+
+/** The floor a shaft's card sits beside: the shaft's top as the card opened.
+ *  Extend up grows the shaft under the card without moving it, so a second
+ *  click in the same spot lands on Extend up again and never on Sell /
+ *  Bulldoze below it. A top that drops under the held floor (an undo) moves
+ *  the card down to it, and the card forgets the floor once it closes or moves to a room. */
+function heldTop(app: GameApp, id: number, top: number): number {
+  const held = heldTops.get(app);
+  if (held && held.id === id && held.floor <= top) return held.floor;
+  heldTops.set(app, { id, floor: top });
+  return top;
 }
