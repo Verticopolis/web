@@ -56,6 +56,8 @@ export interface IntroPlay {
   readonly ready?: Promise<unknown>;
   /** Called once the layer is gone, or at once when there is nothing to show. */
   readonly gone?: () => void;
+  /** Called when the clip's sound starts, so the page knows it may play sound. */
+  readonly heard?: () => void;
 }
 
 /** The browser's own clocks, canvas and audio. */
@@ -104,7 +106,12 @@ interface IntroSound {
  * seconds, so sound the page lets start late still lines up with it. A page
  * that may not play sound (no press so far) stays silent. Never throws.
  */
-function startSound(make: () => Float32Array<ArrayBuffer>, at: () => number, host: IntroHost): IntroSound {
+function startSound(
+  make: () => Float32Array<ArrayBuffer>,
+  at: () => number,
+  host: IntroHost,
+  heard?: () => void,
+): IntroSound {
   let audio: IntroAudio | null = null;
   let source: AudioBufferSourceNode | null = null;
   let stopped = false;
@@ -126,6 +133,7 @@ function startSound(make: () => Float32Array<ArrayBuffer>, at: () => number, hos
       source.buffer = buffer;
       source.connect(ctx.destination);
       source.start(0, at());
+      heard?.();
     } catch {
       source = null; // no sound here: the picture still plays
     }
@@ -231,7 +239,7 @@ export function playIntro(doc: Document, play: IntroPlay, host: IntroHost): Prom
     }
     const start = host.now();
     const at = () => play.from + Math.max(0, (host.now() - start) / 1000);
-    if (play.sound) sound = startSound(play.sound, at, host);
+    if (play.sound) sound = startSound(play.sound, at, host, play.heard);
     const step = (now: number) => {
       if (ended) return;
       const t = play.from + Math.max(0, (now - start) / 1000);

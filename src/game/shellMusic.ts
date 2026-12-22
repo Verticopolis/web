@@ -1,6 +1,8 @@
 import type { MusicStyle } from "@verticopolis/components/audio/Audio";
 import { DESKTOP_BUILD } from "../deployTarget";
 import type { ShellAddress } from "../storage/shellMute";
+import { afterGumlarkIntro, soundAllowedAfterIntro } from "../ui/gumlarkIntro/start";
+import { isCrashed, isEngineStopped } from "./interactionState";
 
 /**
  * The desktop build's title theme carried on from a desktop shell's own
@@ -63,9 +65,39 @@ export function startShellSound(audio: ShellMusicAudio, at: ShellAddress): void 
   }
 }
 
+/** The part of the audio engine the start after the intro needs. */
+export interface OpeningAudio {
+  readonly started: boolean;
+  start(): void;
+}
+
+/** What the start after the intro reads from the page. */
+export interface OpeningPage {
+  /** Settles once the studio intro has gone (at once when none played). */
+  readonly introGone: () => Promise<unknown>;
+  /** Whether the page may play sound without a new press. */
+  readonly soundAllowed: () => boolean;
+  /** Whether the game has stopped (a crash card or an engine that is down). */
+  readonly stopped: () => boolean;
+}
+
+/** Starts the sound once the studio intro has gone, where the page may play
+ *  sound by then; otherwise the player's first press starts it, as before. */
+export async function startSoundAfterIntro(audio: OpeningAudio, page: OpeningPage): Promise<void> {
+  await page.introGone();
+  if (audio.started || page.stopped() || !page.soundAllowed()) return;
+  audio.start();
+}
+
 /** In the desktop build, whose shell lets sound play without a gesture, starts
- *  it as the game opens ({@link startShellSound}); the web build waits for the
- *  player's first press. */
-export function startDesktopSound(audio: ShellMusicAudio): void {
-  if (DESKTOP_BUILD) startShellSound(audio, { loc: window.location, history: window.history });
+ *  it as the game opens ({@link startShellSound}); the web build starts it
+ *  when the intro goes if the page may play sound, or else on the player's
+ *  first press. */
+export function startOpeningSound(audio: ShellMusicAudio & OpeningAudio): void {
+  if (DESKTOP_BUILD) return startShellSound(audio, { loc: window.location, history: window.history });
+  void startSoundAfterIntro(audio, {
+    introGone: afterGumlarkIntro,
+    soundAllowed: () => soundAllowedAfterIntro(window.navigator),
+    stopped: () => isCrashed() || isEngineStopped(),
+  });
 }

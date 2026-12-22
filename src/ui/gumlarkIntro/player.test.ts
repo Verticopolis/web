@@ -209,11 +209,14 @@ describe("the intro's sound", () => {
   it("plays from where the picture starts when the page may play sound, and stops on a skip", async () => {
     const { audio, source, buffer } = fakeAudio("running");
     const sound = vi.fn(() => new Float32Array(10));
+    const heard = vi.fn();
     const h = testHost({ audio });
-    const played = playIntro(document, { clip: clip(), from: 1.5, sound, reducedMotion: false }, h.host);
+    const played = playIntro(document, { clip: clip(), from: 1.5, sound, reducedMotion: false, heard }, h.host);
     expect(sound).toHaveBeenCalledTimes(1);
     expect(buffer.copyToChannel).toHaveBeenCalled();
     expect(source.start).toHaveBeenCalledWith(0, 1.5);
+    expect(heard).toHaveBeenCalledOnce();
+    expect(source.start.mock.invocationCallOrder[0]).toBeLessThan(heard.mock.invocationCallOrder[0]);
     layer()!.dispatchEvent(new Event("pointerdown"));
     await played;
     expect(source.stop).toHaveBeenCalled();
@@ -256,12 +259,14 @@ describe("the intro's sound", () => {
   it("stays silent when the page never lets sound play", async () => {
     const fake = fakeAudio("suspended", () => Promise.reject(new Error("blocked")));
     const sound = vi.fn(() => new Float32Array(10));
+    const heard = vi.fn();
     const h = testHost({ audio: fake.audio });
-    const played = playIntro(document, { clip: clip(), from: 0, sound, reducedMotion: false }, h.host);
+    const played = playIntro(document, { clip: clip(), from: 0, sound, reducedMotion: false, heard }, h.host);
     await Promise.resolve();
     layer()!.dispatchEvent(new Event("pointerdown"));
     await played;
     expect(sound).not.toHaveBeenCalled();
+    expect(heard).not.toHaveBeenCalled();
     expect(fake.audio.close).toHaveBeenCalled();
   });
 

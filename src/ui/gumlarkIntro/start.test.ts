@@ -15,6 +15,7 @@ import {
   STUDIO_COVER_ID,
   SHORT_INTRO_AFTER_POP,
   gumlarkIntroOnPage,
+  soundAllowedAfterIntro,
   startGumlarkIntro,
   type IntroPage,
 } from "./start";
@@ -162,6 +163,33 @@ describe("startGumlarkIntro", () => {
     expect(gone).toBe(false);
     await Promise.resolve();
     expect(gone).toBe(true);
+  });
+
+  it("says the page may play sound after a press, not after a silent intro", async () => {
+    const done = startGumlarkIntro(page({}));
+    skip();
+    await done;
+    expect(soundAllowedAfterIntro({} as Navigator)).toBe(false);
+    expect(soundAllowedAfterIntro({ userActivation: { hasBeenActive: true } } as unknown as Navigator)).toBe(true);
+  });
+
+  it("says the page may play sound after an intro whose sound played", async () => {
+    const source = { buffer: null, connect: () => {}, start: () => {}, stop: () => {} };
+    const audio = {
+      state: "running",
+      destination: {} as AudioNode,
+      resume: () => Promise.resolve(),
+      close: () => Promise.resolve(),
+      createBuffer: () => ({ copyToChannel: () => {} }) as unknown as AudioBuffer,
+      createBufferSource: () => source as unknown as AudioBufferSourceNode,
+    };
+    const p = page({});
+    const done = startGumlarkIntro({ ...p, host: { ...p.host, audio: () => audio } });
+    skip();
+    await done;
+    expect(soundAllowedAfterIntro({} as Navigator)).toBe(true);
+    await startGumlarkIntro(page({ automated: true }));
+    expect(soundAllowedAfterIntro({} as Navigator)).toBe(false);
   });
 
   it("asks for no sound when the game is muted", async () => {

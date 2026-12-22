@@ -154,17 +154,14 @@ type CountingWindow = Window & { __audioCounts?: AudioCounts };
  * no lobby there yet.
  */
 export async function expectSoundsAfterGesture(page: Page): Promise<void> {
-  const before = await page.evaluate(() => ({
-    started: window.game.audio.started,
-    muted: window.game.audio.muted,
-  }));
-  expect(before, "the game starts no audio before a gesture, and is not muted").toEqual({
-    started: false,
-    muted: false,
-  });
+  const muted = await page.evaluate(() => window.game.audio.muted);
+  expect(muted, "the game is not muted").toBe(false);
 
   // The first gesture starts the audio (src/game/inputKeys.ts's kick). A
   // click is a real user activation; a modifier-only key press is not.
+  // Playwright's page.evaluate also counts as a press on the page, so the
+  // game may have started its sound already as the intro went
+  // (src/game/shellMusic.ts); the click then leaves it playing.
   const box = await page.locator("#view").boundingBox();
   expect(box, "the tower canvas is on screen").not.toBeNull();
   await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
