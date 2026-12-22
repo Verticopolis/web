@@ -412,13 +412,14 @@ renames a file on the player's computer (owner, 2026-11-15).
 2026-11-16), on a phone or a computer alike. `detail` is the button:
 `continue`, `open` (Open Tower…), `new` (New Tower), `help` (How to Play),
 `mute` (the speaker corner button), `install`, `sponsor`, `other_game` (the
-news line's link to the window about our other game) or `exit` (Exit, shown
+news line's link to the window about our other game), `credit` (the credit
+line's "A Gumlark game" link) or `exit` (Exit, shown
 only in the desktop build when its shell offers it, `src/ui/desk/shellExit.ts`). Continue counts
 however it was chosen: its button, Escape, or a click on the title
 screen's empty background (on the 1994 desk that is the title window's own
 empty face or poster; a click on the desk outside it does nothing). Each button's own event still follows (`files_open`
 `open_title`, `help_open`, `mute`, `install_offer` `splash`, `sponsor_click`
-`splash`, `other_game_open` `title`; New Tower's `new_game_started` once the tower is founded), so a
+`splash`, `other_game_open` `title`, `maker_click` `title`; New Tower's `new_game_started` once the tower is founded), so a
 command's total stays its own event and `title_pick` says what people did on
 the title screen. A menu item that presses a title button for the player (File
 > New… and Options > Sound on the title screen, or the desk's Start
@@ -548,6 +549,8 @@ from the first build that sends them.
 ## The window about our other game
 
 `app_action` `other_game_open` counts the window about our other game opening, `other_game_click` a tap on its See it on itch.io button, which opens the game's store page in a new tab (owner, 2026-12-13), and `other_game_trailer` a tap on its Watch the trailer button, which opens the trailer on YouTube in a new tab (owner, 2026-12-21; a link only, nothing from YouTube loads in the game). `detail` is where the window was opened from: `menu` for the menu bar's Help menu item or `title` for the title screen's news line. Neither carries a destination, campaign tag or other identifier, and the button adds none to the address. A tap is the tap only: whether anyone went on to buy is never known here. The window is offered wherever the Sponsor link is, so the Android app and the desktop build offer none. Neither is latched, so read opens and taps, or sessions that opened or tapped, and say which. Offline neither button opens or counts anything. The "Other game window" dashboard tile shows the opens and store taps, split by `action` and `detail`, and the "Other game trailer" tile the trailer taps, split by `detail`.
+
+`app_action` `maker_click` counts a tap on the title screen's credit line, "A Gumlark game", which opens the studio's site (gumlark.com) in a new tab (owner, 2026-12-22). `detail` is `title`. It carries no destination or campaign tag, and the link adds none to the address. The line shows wherever the Sponsor link does, so the Android app and the desktop build show none. It is not latched, so read taps, or sessions that tapped, and say which. A click or keyboard Enter counts; a middle-click or a link opened from the right-click menu does not.
 
 ## Page not found
 

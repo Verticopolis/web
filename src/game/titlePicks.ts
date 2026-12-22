@@ -16,7 +16,7 @@ import { trackAppAction } from "../analyticsActions";
  *
  * Each button's own event still follows (`files_open` `open_title`,
  * `help_open`, `mute`, `install_offer` `splash`, `sponsor_click` `splash`,
- * `other_game_open` `title`),
+ * `other_game_open` `title`, `maker_click` `title`),
  * so `title_pick` says what the title screen was used for and never replaces
  * a command's total.
  *
@@ -33,6 +33,7 @@ export const TITLE_PICK = {
   install: "install",
   sponsor: "sponsor",
   news: "other_game",
+  credit: "credit",
   exit: "exit",
 } as const;
 

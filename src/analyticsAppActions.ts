@@ -173,6 +173,10 @@ export type AppActionName =
   | "other_game_open"
   | "other_game_click"
   | "other_game_trailer"
+  // A tap on the title screen's credit line, "A Gumlark game" (owner,
+  // 2026-12-22), which opens the studio's site in a new tab. `detail` is
+  // `title`. NOT latched, like sponsor_click.
+  | "maker_click"
   // The version 4 windows and cards (owner, 2026-11-14, with the menu events).
   // `window_close` is a player's press on a Tower Info, Bulletin or Map
   // window's ✕, `detail` `tower`, `bulletin` or `map`; `window_move` is the

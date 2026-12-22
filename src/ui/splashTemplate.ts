@@ -28,6 +28,11 @@ const APP_VERSION = typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "
  *  free and nothing in it is locked; this is a tip jar. */
 export const SPONSOR_URL = "https://github.com/sponsors/maniator";
 
+/** The studio that makes the game, which the title screen's credit line
+ *  ("A Gumlark game") names and links to in a new tab (owner, 2026-12-22). */
+export const STUDIO_CREDIT = "A Gumlark game";
+export const STUDIO_URL = "https://gumlark.com";
+
 /** sessionStorage key that remembers this tab launched as the Android app, so
  *  a later title screen in the same tab (after Back to game from the help site,
  *  which drops the `?src=twa` marker) still knows. */
@@ -59,6 +64,13 @@ export function sponsorOffered(storage: () => Storage = () => sessionStorage): b
  *  here. */
 function noteSponsorClick(): void {
   trackAppAction("sponsor_click", "splash");
+}
+
+/** Count a tap on the title screen's credit line as the `maker_click` app
+ *  action (`detail` "title"). The link still opens the studio's site in a new
+ *  tab; nothing about the visit is known here. */
+function noteCreditClick(): void {
+  trackAppAction("maker_click", "title");
 }
 
 /** Click handlers the splash template binds through lit `@click`. `onToggleMute`
@@ -102,7 +114,8 @@ const ATTRIBUTION =
  * and `aria-pressed` carries its state; without `onToggleMute` it is inert
  * (SPEC-splash-mute CAP-2). Install shows only when offered and bound
  * (SPEC-pwa-install CAP-5), and Sponsor everywhere but the Android app. The
- * news line about our other game shows where Sponsor does, when bound. Exit
+ * news line about our other game shows where Sponsor does, when bound, and
+ * so does the credit line under the small print ("A Gumlark game"). Exit
  * comes last, and only where a desktop shell offers it, when bound.
  */
 export function splashView(
@@ -137,6 +150,9 @@ export function splashView(
           }
         : undefined,
     attribution: ATTRIBUTION,
+    credit: sponsorOffered()
+      ? { label: STUDIO_CREDIT, href: STUDIO_URL, title: "Gumlark makes Verticopolis.", onOpen: noteCreditClick }
+      : undefined,
     version: versionLine(APP_VERSION),
     badge: founder ? "★ Ground floor" : undefined,
     mute: { muted, label: "Mute sound", onToggle: h.onToggleMute },
