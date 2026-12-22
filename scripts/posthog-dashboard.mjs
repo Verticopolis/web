@@ -1743,6 +1743,27 @@ function baseInsights(ids) {
         ].join("\n"),
       ),
     },
+    {
+      name: "Visits from gumlark.com",
+      overview: true,
+      shortId: "fz5hirDe",
+      description:
+        "Unique visits (per-tab session id) whose page view came from gumlark.com or www.gumlark.com, production web game only, per day. Follows the dashboard date filter, 30 days by default.",
+      query: {
+        kind: "DataVisualizationNode",
+        source: {
+          kind: "HogQLQuery",
+          query:
+            "SELECT toStartOfDay(timestamp) AS day, count(DISTINCT distinct_id) AS visits FROM events WHERE event = '$pageview' AND properties.environment = 'production' AND properties.platform = 'web' AND properties.$referring_domain IN ('gumlark.com', 'www.gumlark.com') AND {filters} GROUP BY day ORDER BY day LIMIT 1000",
+          filters: { dateRange: { date_from: "-30d" } },
+        },
+        display: "ActionsBar",
+        chartSettings: {
+          xAxis: { column: "day" },
+          yAxis: [{ column: "visits", settings: { display: { label: "Visits" } } }],
+        },
+      },
+    },
   ];
 }
 
