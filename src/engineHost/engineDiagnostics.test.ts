@@ -404,9 +404,21 @@ describe("which engine is running, by the host's status", () => {
   });
 
   it("carries the browser and the date for a support ticket", () => {
-    const r = buildDiagnostics({ ...base, userAgent: "TestBrowser/1.0", date: "2026-10-20T20:00:00.000Z" });
-    expect(row(r, "Browser")).toEqual(["TestBrowser/1.0"]);
+    const ua = "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0";
+    const r = buildDiagnostics({ ...base, userAgent: ua, date: "2026-10-20T20:00:00.000Z" });
+    expect(row(r, "Browser")).toEqual([ua]);
     expect(row(r, "Date")).toEqual(["2026-10-20T20:00:00.000Z"]);
     expect(buildDiagnostics(base).rows.some((x) => x.label === "Browser" || x.label === "Date")).toBe(false);
+  });
+
+  it("shows only the browser tokens of a page opened inside another app", () => {
+    const shell =
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Some Shell App/2.3.4 Chrome/134.0.6998.205 Electron/35.1.2 Safari/537.36";
+    const r = buildDiagnostics({ ...base, userAgent: shell });
+    expect(row(r, "Browser")).toEqual([
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.6998.205 Safari/537.36",
+    ]);
+    expect(r.text).not.toContain("Shell App");
+    expect(r.text).not.toContain("Electron");
   });
 });

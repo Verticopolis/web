@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { strFromU8, unzipSync } from "fflate";
 import { SaveGame } from "../../storage/SaveGame";
 import { readImport } from "../fixtures/saveText";
@@ -32,6 +32,21 @@ describe("crash report packaging", () => {
     expect(details.recentFrameErrors).toEqual([{ at: "2026-07-12T00:00:00.000Z", message: "boom" }]);
     // createdAt must be a real ISO timestamp; it becomes the zip's filename stamp.
     expect(new Date(details.createdAt).toISOString()).toBe(details.createdAt);
+  });
+
+  it("keeps only the browser tokens of a page opened inside another app", () => {
+    vi.stubGlobal("navigator", {
+      userAgent:
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Some Shell App/2.3.4 Chrome/134.0.6998.205 Electron/35.1.2 Safari/537.36",
+    });
+    try {
+      const details = buildCrashDetails(crashTower({}), CRASH, { version: "1.2.3", speed: 1, frameErrors: [] });
+      expect(details.userAgent).toBe(
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.6998.205 Safari/537.36",
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("the zip holds crash-report.json and a .vctower save the import path reads back", async () => {
