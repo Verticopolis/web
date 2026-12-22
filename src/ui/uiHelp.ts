@@ -49,21 +49,32 @@ const PAUSE_LABEL = "Pause";
 export function helpPause(ui: UI): HelpPause {
   let pause = pauses.get(ui);
   if (!pause) {
-    pause = new HelpPause({
+    pause = towerPause(ui, PAUSED_FOR_HELP, (text) => announceHelp(ui, text));
+    pauses.set(ui, pause);
+  }
+  return pause;
+}
+
+/** A pause built like Help's on `ui`'s speed controls: `line` names it on
+ *  the toolbar's Pause button and is said as it takes the tower, and a speed
+ *  the player picks meanwhile lets it go. */
+export function towerPause(ui: UI, line: string, announce: (text: string) => void): HelpPause {
+  const pause = new HelpPause(
+    {
       getSpeed: () => ui.cb.getSpeed(),
       setSpeed: (s) => ui.cb.onSpeed(s),
-      announce: (text) => announceHelp(ui, text),
+      announce,
       markToolbar: (held) => {
         const button = document.querySelector<HTMLElement>('#speed button[data-speed="0"]');
         if (!button) return;
-        const label = held ? PAUSED_FOR_HELP : PAUSE_LABEL;
+        const label = held ? line : PAUSE_LABEL;
         button.title = label;
         button.setAttribute("aria-label", label);
       },
-    });
-    pauses.set(ui, pause);
-    watchPlayerSpeed(pause);
-  }
+    },
+    line,
+  );
+  watchPlayerSpeed(pause);
   return pause;
 }
 

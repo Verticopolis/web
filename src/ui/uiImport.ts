@@ -3,6 +3,7 @@ import { TOWER_FILE_EXT } from "../storage/SaveGame";
 import { looksLikeLegacyTower } from "../storage/tdtImportHelpers";
 import { isMobileDevice } from "./bugReport";
 import { rememberFileName } from "../analyticsPlayerText";
+import { pauseForPicker } from "./filePause";
 
 /**
  * The file-picker entry point, in its own module so both the in-game Saved
@@ -82,9 +83,12 @@ export function openImport(ui: UI): void {
 
 async function openNativePicker(ui: UI, showPicker: ShowOpenFilePicker): Promise<void> {
   let handles: Awaited<ReturnType<ShowOpenFilePicker>>;
+  const answered = pauseForPicker(ui);
   try {
     handles = await showPicker(TOWER_FILE_PICKER_OPTIONS);
+    answered();
   } catch (err) {
+    answered();
     // Closing the picker without choosing a file is not an error.
     if (err instanceof DOMException && err.name === "AbortError") return;
     // A picker the page may not open (an embedded frame, a browser policy)
@@ -127,10 +131,13 @@ function openInputPicker(ui: UI): void {
   const input = document.getElementById("import-file") as HTMLInputElement;
   input.accept = towerFileAccept(usesTypePicker());
   input.value = "";
+  const answered = pauseForPicker(ui);
   input.onchange = () => {
+    answered();
     const file = input.files?.[0];
     if (file) readPickedFile(ui, file);
   };
+  input.oncancel = answered;
   input.click();
 }
 

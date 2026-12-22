@@ -28,6 +28,7 @@ import { keptSettled, openingFile } from "./keepOutgoing";
 import { claimTower, liveFileId } from "./towerDocument";
 import { currentFileName } from "./towerFileName";
 import { showVersions } from "./versionCommands";
+import { pauseForFileWindow } from "../ui/filePause";
 
 /**
  * What File > Open…, Save As… and Save do with My Towers (owner,
@@ -309,6 +310,7 @@ export function showOpenDialog(app: GameApp, from: OpenFrom): void {
     versions: (id, back) => void showVersions(app, id, (file) => openTowersFile(app, file), back),
     ...places(app),
   });
+  pauseForFileWindow(app.ui);
 }
 
 /** Write the live tower into My Towers as `name`, replacing a file of that
@@ -360,6 +362,7 @@ export function places(app: GameApp) {
 export function showSaveAsDialog(app: GameApp): void {
   if (!folderUsable()) {
     app.ui.promptExport();
+    pauseForFileWindow(app.ui);
     return;
   }
   trackAppAction("files_open", "save_as");
@@ -386,6 +389,7 @@ export function showSaveAsDialog(app: GameApp): void {
     // A tower opened from the linked folder saves there by default.
     ...(currentLinkedFile() !== null ? { startIn: "linked" as const } : {}),
   });
+  pauseForFileWindow(app.ui);
 }
 
 /** File > Save writes the live tower's file, in My Towers or in the linked

@@ -14,7 +14,9 @@ const m = vi.hoisted(() => ({
   keptSettled: vi.fn(() => Promise.resolve()),
   dialogOpen: false,
   stopped: false,
+  pauseForFileWindow: vi.fn(),
 }));
+vi.mock("../ui/filePause", () => ({ pauseForFileWindow: m.pauseForFileWindow }));
 vi.mock("../analytics", () => ({ trackAppAction: m.track }));
 vi.mock("../ui/fileDialog", () => ({ showFileDialog: m.dialog }));
 vi.mock("../ui/uiImport", async (actual) => ({
@@ -105,6 +107,7 @@ describe("File > Open…", () => {
     showOpenDialog(app as unknown as GameApp, "menu");
     expect(m.openImport).toHaveBeenCalledOnce();
     expect(m.dialog).not.toHaveBeenCalled();
+    expect(m.pauseForFileWindow, "the picker pauses on its own; no window is up").not.toHaveBeenCalled();
   });
 
   it("shows the window while My Towers is still opening, and fills it in once the old slots are in", async () => {
@@ -375,6 +378,20 @@ describe("saving into My Towers", () => {
     showSaveAsDialog(app as unknown as GameApp);
     expect(app.ui.promptExport).toHaveBeenCalledOnce();
     expect(m.dialog).not.toHaveBeenCalled();
+    expect(m.pauseForFileWindow, "the export choice pauses the tower").toHaveBeenCalledExactlyOnceWith(app.ui);
+    expect(m.pauseForFileWindow.mock.invocationCallOrder[0]).toBeGreaterThan(
+      (app.ui.promptExport as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it("the Open and Save As windows pause the tower once they are up", async () => {
+    await openFileSpace(app as unknown as GameApp);
+    showOpenDialog(app as unknown as GameApp, "menu");
+    expect(m.pauseForFileWindow).toHaveBeenCalledExactlyOnceWith(app.ui);
+    expect(m.pauseForFileWindow.mock.invocationCallOrder[0]).toBeGreaterThan(m.dialog.mock.invocationCallOrder[0]!);
+    showSaveAsDialog(app as unknown as GameApp);
+    expect(m.pauseForFileWindow).toHaveBeenCalledTimes(2);
+    expect(m.pauseForFileWindow.mock.invocationCallOrder[1]).toBeGreaterThan(m.dialog.mock.invocationCallOrder[1]!);
   });
 
   it("saving under a taken name replaces that file and keeps its id", async () => {
