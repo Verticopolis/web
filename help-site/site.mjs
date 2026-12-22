@@ -431,6 +431,12 @@ export function cardAlt(title) {
   return `${title}, from the Verticopolis player's manual, over an art-deco skyline at dusk.`;
 }
 
+/** The game's home page, where every page's structured data points for the game. */
+export const GAME_HOME = "https://verticopolis.com/";
+
+/** The game's schema.org id, the same one the game's page and gumlark.com use. */
+export const GAME_JSONLD_ID = `${GAME_HOME}#game`;
+
 /**
  * The schema.org structured data for one help page, as the object a
  * `<script type="application/ld+json">` carries: a breadcrumb trail from the
@@ -456,7 +462,9 @@ export function pageJsonLd({ slug, title, description, hasIndex = ["rooms"] }) {
     "@type": "BreadcrumbList",
     itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, ...c })),
   };
-  const game = { "@type": "VideoGame", name: "Verticopolis", url: `${SITE_ORIGIN}/` };
+  // The game itself, by the id the game's own page gives it: always the game's
+  // address, even on the manual's own host.
+  const game = { "@type": "VideoGame", "@id": GAME_JSONLD_ID, name: "Verticopolis", url: GAME_HOME };
   const page = slug
     ? {
         "@type": "Article",
