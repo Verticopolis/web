@@ -71,7 +71,7 @@ export function runFrame(app: GameApp, dtMs: number): void {
     return;
   }
   // A followed person keeps the camera on them, paused or not (#2092), on
-  // the page's clock (a slow frame's dtMs arrives clamped to 1 ms).
+  // the page's clock (a slow frame's dtMs is capped at 1 s).
   stepFollow(app.engine, performance.now());
   // Fold the engine's gameplay events into analytics (#873 phase 2): builds,
   // stars, emergencies and their answers, pricing and capacity. Drained every
@@ -110,9 +110,9 @@ export function runFrame(app: GameApp, dtMs: number): void {
   // Sample the frame rate for session_fps (#538) only while the simulation
   // runs (#603): a paused frame skips the step, so on a big tower it renders
   // faster than play does and would pull the figure toward the display's cap.
-  // noteFrame reads its OWN wall-clock delta, never `dtMs`, which arrives
-  // clamped to 1 ms for any frame over 200 ms and would hide the hitches the
-  // metric is for; a paused frame re-anchors it, so a pause is never counted
+  // noteFrame reads its OWN wall-clock delta, never `dtMs`, which is capped
+  // at 1 s and would hide the longest hitches the metric is for; a paused
+  // frame re-anchors it, so a pause is never counted
   // as one slow frame when play resumes.
   if (minutesPerSecond > 0) gameplaySession.noteFrame();
   else gameplaySession.noteIdleFrame();
