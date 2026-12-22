@@ -329,6 +329,12 @@ describe("search and sharing", () => {
     };
     expect(home["@graph"][0]["@type"]).toBe("WebSite");
     expect(home["@graph"][0].url).toBe("https://verticopolis.com/help/");
+    expect(home["@graph"][0].about).toEqual({
+      "@type": "VideoGame",
+      "@id": "https://verticopolis.com/#game",
+      name: "Verticopolis",
+      url: "https://verticopolis.com/",
+    });
 
     const hotels = pageJsonLd({ slug: "rooms/hotels", title: "Hotels", description: "d" }) as {
       "@graph": [Record<string, unknown>, { itemListElement: Record<string, unknown>[] }];
@@ -337,12 +343,32 @@ describe("search and sharing", () => {
       "@type": "Article",
       headline: "Hotels",
       url: "https://verticopolis.com/help/rooms/hotels/",
+      about: { "@id": "https://verticopolis.com/#game", url: "https://verticopolis.com/" },
     });
     expect(hotels["@graph"][1].itemListElement).toEqual([
       { "@type": "ListItem", position: 1, name: "Help", item: "https://verticopolis.com/help/" },
       { "@type": "ListItem", position: 2, name: "Rooms", item: "https://verticopolis.com/help/rooms/" },
       { "@type": "ListItem", position: 3, name: "Hotels", item: "https://verticopolis.com/help/rooms/hotels/" },
     ]);
+  });
+
+  it("points at the game's own address on the manual's own host, where every page URL is the manual's", async () => {
+    vi.stubEnv("VC_HELP_ORIGIN", "https://help.verticopolis.com");
+    vi.resetModules();
+    try {
+      const site = await import("../../help-site/site.mjs");
+      const home = site.pageJsonLd({ slug: "", title: "How to Play", description: "d" }) as {
+        "@graph": Record<string, unknown>[];
+      };
+      expect(home["@graph"][0].url).toBe("https://help.verticopolis.com/");
+      expect(home["@graph"][0].about).toMatchObject({
+        "@id": "https://verticopolis.com/#game",
+        url: "https://verticopolis.com/",
+      });
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
   });
 
   it("leaves a section with no page of its own out of the breadcrumbs, so every crumb links", () => {

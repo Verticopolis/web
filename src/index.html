@@ -29,28 +29,48 @@
       content="Build a skyscraper floor by floor, wire the elevators, and climb to a 5-star tower. No download, plays instantly."
     />
 
-    <!-- Structured data: mark this up as a free, browser-playable game so it is
-         eligible for rich results. Kept in sync with the copy above. -->
+    <!-- Structured data: the site, and the game as a free, browser-playable
+         VideoGame published by the studio. The game's @id is the one the help
+         site and gumlark.com name, so search engines read them as one game.
+         No rating until real players have rated it. Kept in sync with the copy above. -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "VideoGame",
-        "name": "Verticopolis",
-        "url": "https://verticopolis.com/",
-        "image": "https://verticopolis.com/og-image.png",
-        "description": "A free SimTower clone you play in your browser. Build a skyscraper floor by floor: place offices, condos, shops, and hotels, wire the elevators, and climb to a 5-star tower.",
-        "applicationCategory": "GameApplication",
-        "genre": ["Simulation", "Construction and management simulation"],
-        "gamePlatform": "Web browser",
-        "operatingSystem": "Any (modern web browser)",
-        "browserRequirements": "Requires a modern browser with JavaScript enabled.",
-        "inLanguage": "en",
-        "playMode": "SinglePlayer",
-        "isAccessibleForFree": true,
-        "license": "https://opensource.org/licenses/MIT",
-        "sameAs": ["https://github.com/gumlark/verticopolis-web"],
-        "author": { "@type": "Person", "name": "maniator" },
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://verticopolis.com/#site",
+            "name": "Verticopolis",
+            "url": "https://verticopolis.com/",
+            "inLanguage": "en",
+            "publisher": { "@id": "https://gumlark.com/#studio" }
+          },
+          {
+            "@type": "VideoGame",
+            "@id": "https://verticopolis.com/#game",
+            "name": "Verticopolis",
+            "url": "https://verticopolis.com/",
+            "image": "https://verticopolis.com/og-image.png",
+            "description": "A free SimTower clone you play in your browser. Build a skyscraper floor by floor: place offices, condos, shops, and hotels, wire the elevators, and climb to a 5-star tower.",
+            "applicationCategory": "GameApplication",
+            "genre": ["Simulation", "Construction and management simulation"],
+            "gamePlatform": "Web browser",
+            "operatingSystem": "Any (modern web browser)",
+            "browserRequirements": "Requires a modern browser with JavaScript enabled.",
+            "inLanguage": "en",
+            "playMode": "SinglePlayer",
+            "isAccessibleForFree": true,
+            "license": "https://opensource.org/licenses/MIT",
+            "sameAs": ["https://github.com/gumlark/verticopolis-web"],
+            "publisher": {
+              "@type": "Organization",
+              "@id": "https://gumlark.com/#studio",
+              "name": "Gumlark",
+              "url": "https://gumlark.com/"
+            },
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+          }
+        ]
       }
     </script>
 
@@ -85,17 +105,16 @@
     </div>
     <div id="a11y-live" class="visually-hidden" aria-live="polite" role="status"></div>
     <div id="app">
-      <!-- Indexable page heading and intro. Visually hidden (the game's own
-           chrome is the visible UI), but read by search engines and screen
-           readers, and the primary heading for the page. -->
+      <!-- The page's heading and intro for screen readers and search engines.
+           Visually hidden because the title screen shows the same words: the
+           paragraph repeats its premise and its SimTower line (src/ui/Onboarding.ts,
+           src/ui/splashTemplate.ts), so keep the two in step. -->
       <div class="visually-hidden">
         <h1>Verticopolis™: a free SimTower clone you play in the browser</h1>
         <p>
-          Verticopolis is a from-scratch, browser-based homage to the classic tower simulation SimTower (1994).
-          Build a skyscraper floor by floor: place offices, condos, shops, restaurants, and hotels, wire them
-          with elevators and escalators, set the rents, manage elevator traffic, and climb the star ratings from
-          a single lobby all the way to a coveted 5-star tower. It is free, needs no download, and plays instantly
-          in any modern browser. You can also install it as an app and play offline.
+          Raise a living high-rise floor by floor: lease offices, open shops, run hotels, and thread the elevators
+          that keep the city moving. Climb from 1★ to the legendary TOWER. An unofficial, from-scratch homage to
+          SimTower (1994).
         </p>
       </div>
       <noscript>
