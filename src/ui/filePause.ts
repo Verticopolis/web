@@ -42,8 +42,15 @@ function filePause(ui: UI): HelpPause {
 
 /** Hold `pause` until the shared dialog closes: the game's Open or Save As
  *  window, or the window that replaced it on the way (the export choice). */
-export function holdUntilClosed(pause: HelpPause, dialog: Pick<HTMLDialogElement, "addEventListener">): void {
-  dialog.addEventListener("close", pause.hold(), { once: true });
+export function holdUntilClosed(pause: HelpPause, dialog: Pick<HTMLDialogElement, "addEventListener" | "open">): void {
+  const release = pause.hold();
+  const onClose = () => {
+    // A close fired after the window opened again is the earlier window's, so
+    // this hold waits for the next one.
+    if (dialog.open) dialog.addEventListener("close", onClose, { once: true });
+    else release();
+  };
+  dialog.addEventListener("close", onClose, { once: true });
 }
 
 /** A timer the system-dialog hold can be tested with. */

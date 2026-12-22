@@ -64,16 +64,37 @@ function timer() {
   return { t, fire: () => pending?.() };
 }
 
-/** A dialog element whose close the test fires. */
+/** A dialog element. Its close event runs each listener added before it
+ *  fired once, as the DOM does, and the event can fire after the window has
+ *  opened again, since the DOM queues it. */
 function dialog() {
-  let onClose: (() => void) | null = null;
+  let listeners: (() => void)[] = [];
+  const el = {
+    open: true,
+    addEventListener: vi.fn((_type: string, fn: () => void) => {
+      listeners.push(fn);
+    }),
+  };
+  const fireClose = () => {
+    const now = listeners;
+    listeners = [];
+    now.forEach((fn) => fn());
+  };
   return {
-    el: {
-      addEventListener: vi.fn((_type: string, fn: () => void) => {
-        onClose = fn;
-      }),
-    } as never,
-    close: () => onClose?.(),
+    el: el as never,
+    /** The window closes and its close event fires at once. */
+    close: () => {
+      el.open = false;
+      fireClose();
+    },
+    /** The window closes; its close event waits in the queue. */
+    shut: () => {
+      el.open = false;
+    },
+    reopen: () => {
+      el.open = true;
+    },
+    fireClose,
   };
 }
 
@@ -103,6 +124,20 @@ describe("the file pause while the game's Open or Save As window is up", () => {
     d.close();
     expect(speed(), "the system dialog still holds the pause").toBe(0);
     t.dialogCloses();
+    expect(speed()).toBe(2);
+  });
+
+  it("stays paused when the window opens again before the last close event fires", () => {
+    const { p, speed } = ports(2);
+    const pause = new HelpPause(p, PAUSED_FOR_FILES);
+    const d = dialog();
+    holdUntilClosed(pause, d.el);
+    d.shut();
+    d.reopen();
+    holdUntilClosed(pause, d.el);
+    d.fireClose();
+    expect(speed(), "the late close belongs to the first window").toBe(0);
+    d.close();
     expect(speed()).toBe(2);
   });
 
