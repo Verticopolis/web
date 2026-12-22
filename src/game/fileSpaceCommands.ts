@@ -26,6 +26,7 @@ import { openLive } from "./loadMenu";
 import { exportFile } from "./portLifecycle";
 import { keptSettled, openingFile } from "./keepOutgoing";
 import { claimTower, liveFileId } from "./towerDocument";
+import { saveAsRenaming } from "./saveAsName";
 import { currentFileName } from "./towerFileName";
 import { showVersions } from "./versionCommands";
 import { pauseForFileWindow } from "../ui/filePause";
@@ -374,7 +375,7 @@ export function showSaveAsDialog(app: GameApp): void {
     open: () => {},
     save: async (name, replace) => {
       try {
-        const entry = await saveTowerAs(app, name, replace ? "replace" : "new");
+        const entry = await saveAsRenaming(app, name, () => saveTowerAs(app, name, replace ? "replace" : "new"));
         app.ui.toast(`Saved "${entry.name}" in My Towers.`, "good");
         return null;
       } catch (err) {

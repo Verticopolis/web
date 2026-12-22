@@ -13,6 +13,7 @@ import { forgetMirrorFile, mirrorAutosave, mirrorOn, setMirror } from "./autosav
 import { currentFileId, currentLinkedFile, setCurrentLinkedFile } from "./currentFile";
 import { openLive } from "./loadMenu";
 import { claimTower, liveLinkedFile } from "./towerDocument";
+import { saveAsRenaming } from "./saveAsName";
 import { exportFile } from "./portLifecycle";
 
 /**
@@ -184,8 +185,8 @@ export function linkedPlace(app: GameApp): LinkedPlaceCtx | null {
     open: (row) => void openLinkedRow(app, row),
     save: async (name, replace) => {
       try {
-        const saved = await saveLinked(app, replace ? "replace" : "new", (bytes) =>
-          linkedFolder.save(name, bytes, replace),
+        const saved = await saveAsRenaming(app, name, () =>
+          saveLinked(app, replace ? "replace" : "new", (bytes) => linkedFolder.save(name, bytes, replace)),
         );
         app.ui.toast(`Saved "${saved}" in ${linkedFolder.state()?.name ?? "the linked folder"}.`, "good");
         return null;

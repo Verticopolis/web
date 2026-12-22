@@ -62,6 +62,7 @@ function makeApp() {
   let generation = 1;
   const app = {
     enginePort: { generation: vi.fn(() => generation), towerName: vi.fn(() => "Sky  Hotel") },
+    editor: { renameTower: vi.fn() },
     engine: { viewState: vi.fn(() => ({ tile: 1, floor: 1, zoom: 1 })) },
     saveLoad: { importGame: vi.fn(async () => void generation++), importLegacy: vi.fn(async () => {}), save: vi.fn() },
     ui: { toast: vi.fn(), sayVisibly: vi.fn(), promptExport: vi.fn(), downloadFile: vi.fn() },
@@ -349,6 +350,25 @@ describe("saving into My Towers", () => {
     // A reload resumes the crash copy, so it is written first, never left older than the file.
     expect(app.saveLoad.save).toHaveBeenCalledExactlyOnceWith(true);
     expect(app.saveLoad.save.mock.invocationCallOrder[0]).toBeLessThan(m.exportFile.mock.invocationCallOrder[0]!);
+  });
+
+  it("Save As under a new name renames a tower named for its file, keeping the old file (#2751)", async () => {
+    showSaveAsDialog(app as unknown as GameApp);
+    await lastCtx().save("Sky Hotel", false);
+    expect(app.editor.renameTower).not.toHaveBeenCalled();
+    showSaveAsDialog(app as unknown as GameApp);
+    expect(await lastCtx().save("Spire", false)).toBeNull();
+    expect(app.editor.renameTower).toHaveBeenCalledExactlyOnceWith("Spire");
+    // The rename comes first, so the new file holds the new name.
+    expect(app.editor.renameTower.mock.invocationCallOrder[0]).toBeLessThan(
+      m.exportFile.mock.invocationCallOrder[m.exportFile.mock.invocationCallOrder.length - 1]!,
+    );
+    expect(
+      fileSpace
+        .list()
+        .map((f) => f.name)
+        .sort(),
+    ).toEqual(["Sky Hotel", "Spire"]);
   });
 
   it("Save As still saves the file when the crash copy can't be written", async () => {

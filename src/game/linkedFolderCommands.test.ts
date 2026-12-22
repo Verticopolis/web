@@ -46,8 +46,11 @@ const TDT = Uint8Array.of(0x00, 0x24, 1, 2);
 
 function makeApp() {
   let generation = 1;
+  const tower = { name: "Lobby" };
   return {
-    enginePort: { generation: vi.fn(() => generation) },
+    tower,
+    enginePort: { generation: vi.fn(() => generation), towerName: () => tower.name },
+    editor: { renameTower: vi.fn((name: string) => void (tower.name = name)) },
     engine: { viewState: vi.fn(() => ({ tile: 1, floor: 1, zoom: 1 })) },
     saveLoad: { importGame: vi.fn(async () => void generation++), importLegacy: vi.fn(async () => {}) },
     ui: { toast: vi.fn(), sayVisibly: vi.fn() },
@@ -200,6 +203,15 @@ describe("the linked folder in the Open and Save As windows", () => {
     expect(app.ui.toast).toHaveBeenCalledWith(`Saved "Sky" in Towers.`, "good");
     await place().save("Sky", true);
     expect(m.track).toHaveBeenLastCalledWith("folder_save", "replace");
+  });
+
+  it("renames a tower named for its linked file to the Save As name (#2751)", async () => {
+    setCurrentLinkedFile("Lobby.vctower");
+    await place().save("Sky", false);
+    expect(app.editor.renameTower).toHaveBeenCalledExactlyOnceWith("Sky");
+    app.tower.name = "Own Name";
+    await place().save("Sea", false);
+    expect(app.editor.renameTower).toHaveBeenCalledOnce();
   });
 
   it("turns a taken name or a full disk into a note", async () => {
