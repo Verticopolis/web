@@ -33,7 +33,7 @@ describe("the title screen's byline", () => {
     const link = mount().querySelector<HTMLAnchorElement>('.splash-credit [data-splash="credit"]')!;
     expect(link.textContent).toBe("A Gumlark game");
     expect(link.textContent).toBe(STUDIO_CREDIT);
-    expect(link.getAttribute("href")).toBe("https://gumlark.com");
+    expect(link.getAttribute("href")).toBe("https://gumlark.com/?utm_source=verticopolis");
     expect(link.getAttribute("href")).toBe(STUDIO_URL);
     expect(link.target).toBe("_blank");
     expect(link.rel).toBe("noopener noreferrer");

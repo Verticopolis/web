@@ -29,9 +29,11 @@ const APP_VERSION = typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "
 export const SPONSOR_URL = "https://github.com/sponsors/maniator";
 
 /** The studio that makes the game, which the title screen's credit line
- *  ("A Gumlark game") names and links to in a new tab (owner, 2026-12-22). */
+ *  ("A Gumlark game") names and links to in a new tab (owner, 2026-12-22).
+ *  Its one tag says the visit came from this game, and nothing else travels
+ *  with it. */
 export const STUDIO_CREDIT = "A Gumlark game";
-export const STUDIO_URL = "https://gumlark.com";
+export const STUDIO_URL = "https://gumlark.com/?utm_source=verticopolis";
 
 /** sessionStorage key that remembers this tab launched as the Android app, so
  *  a later title screen in the same tab (after Back to game from the help site,

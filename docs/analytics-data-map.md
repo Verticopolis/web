@@ -550,7 +550,26 @@ from the first build that sends them.
 
 `app_action` `other_game_open` counts the window about our other game opening, `other_game_click` a tap on its See it on itch.io button, which opens the game's store page in a new tab (owner, 2026-12-13), and `other_game_trailer` a tap on its Watch the trailer button, which opens the trailer on YouTube in a new tab (owner, 2026-12-21; a link only, nothing from YouTube loads in the game). `detail` is where the window was opened from: `menu` for the menu bar's Help menu item or `title` for the title screen's news line. Neither carries a destination, campaign tag or other identifier, and the button adds none to the address. A tap is the tap only: whether anyone went on to buy is never known here. The window is offered wherever the Sponsor link is, so the Android app and the desktop build offer none. Neither is latched, so read opens and taps, or sessions that opened or tapped, and say which. Offline neither button opens or counts anything. The "Other game window" dashboard tile shows the opens and store taps, split by `action` and `detail`, and the "Other game trailer" tile the trailer taps, split by `detail`.
 
-`app_action` `maker_click` counts a tap on the title screen's credit line, "A Gumlark game", which opens the studio's site (gumlark.com) in a new tab (owner, 2026-12-22). `detail` is `title`. It carries no destination or campaign tag, and the link adds none to the address. The line shows wherever the Sponsor link does, so the Android app and the desktop build show none. It is not latched, so read taps, or sessions that tapped, and say which. A click or keyboard Enter counts; a middle-click or a link opened from the right-click menu does not.
+
+## Links to our studio and our baseball game
+
+Two links leave the game for our own sites, and each opens in a new tab: the
+title screen's credit line, "A Gumlark game", to the studio's site
+(`https://gumlark.com/?utm_source=verticopolis`, owner, 2026-12-22), and the
+Help menu's BlipIt Baseball Legends item to that game
+(`https://blipit.net/?utm_source=verticopolis`, owner, 2026-12-22). The one
+tag, `utm_source=verticopolis`, is the same for every player and lets those
+sites count visits that came from this game; nothing else travels in the
+address, and both links keep `rel="noopener noreferrer"`, so the browser sends
+no referrer either. The store, trailer and Sponsor links carry no tag.
+
+`app_action` `maker_click` counts a tap on the credit line. `detail` is
+`title`. A tap on the baseball game's item counts as `menu_pick` with `menu`
+`help` and `item` `baseball_game` (see "The menu bar"). Neither carries the
+destination. Both show wherever the Sponsor link does, so the Android app and
+the desktop build show neither. Neither is latched, so read taps, or sessions
+that tapped, and say which. On the credit line a click or keyboard Enter
+counts; a middle-click or a link opened from the right-click menu does not.
 
 ## Page not found
 

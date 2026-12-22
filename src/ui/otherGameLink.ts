@@ -18,5 +18,6 @@ export const OTHER_GAME_TRAILER_URL = "https://www.youtube.com/watch?v=OivJRQzy0
 export const BASEBALL_GAME_NAME = "BlipIt Baseball Legends";
 
 /** Where that link goes: the baseball game itself, free in the browser. It
- *  opens in a new tab and shows wherever the Sponsor link does. */
-export const BASEBALL_GAME_URL = "https://blipit.net/";
+ *  opens in a new tab and shows wherever the Sponsor link does. Its one tag
+ *  says the visit came from this game, and nothing else travels with it. */
+export const BASEBALL_GAME_URL = "https://blipit.net/?utm_source=verticopolis";
