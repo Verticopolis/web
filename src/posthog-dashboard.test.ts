@@ -10,6 +10,9 @@ import {
   SESSION_LENGTHS_VIEW,
   THIS_GAME_SESSION_LENGTHS_VIEW,
   thisGameTwin,
+  searchKindOf,
+  SEARCH_KIND,
+  FROM_SEARCH,
 } from "../scripts/posthog-dashboard.mjs";
 
 const tile = (name: string, sm?: { x: number; y: number; w: number; h: number }, extra: object = {}) => ({
@@ -238,5 +241,83 @@ describe("posthog-dashboard this-game-only twins", () => {
       `      AND properties.environment = 'production'\n${clause}`,
     );
     expect(THIS_GAME_SESSION_LENGTHS_VIEW.query.replace(clause, "")).toBe(SESSION_LENGTHS_VIEW.query);
+  });
+});
+
+describe("posthog-dashboard search tiles", () => {
+  it("counts only search front ends and AI assistants, so mail, documents, groups and blogs on the same domains stay referrals", () => {
+    const kinds = Object.fromEntries(
+      [
+        "www.google.com",
+        "google.co.uk",
+        "www.bing.com",
+        "cn.bing.com",
+        "duckduckgo.com",
+        "html.duckduckgo.com",
+        "search.yahoo.com",
+        "uk.search.yahoo.com",
+        "search.naver.com",
+        "m.search.naver.com",
+        "m.baidu.com",
+        "yandex.ru",
+        "chatgpt.com",
+        "gemini.google.com",
+        "perplexity.ai",
+        "mail.google.com",
+        "docs.google.com",
+        "sites.google.com",
+        "groups.google.com",
+        "news.google.com",
+        "mail.yahoo.com",
+        "blog.naver.com",
+        "cafe.naver.com",
+        "notgoogle.com",
+        "help.verticopolis.com",
+        "$direct",
+      ].map((host) => [host, searchKindOf(host)]),
+    );
+    expect(kinds).toEqual({
+      "www.google.com": "Search engine",
+      "google.co.uk": "Search engine",
+      "www.bing.com": "Search engine",
+      "cn.bing.com": "Search engine",
+      "duckduckgo.com": "Search engine",
+      "html.duckduckgo.com": "Search engine",
+      "search.yahoo.com": "Search engine",
+      "uk.search.yahoo.com": "Search engine",
+      "search.naver.com": "Search engine",
+      "m.search.naver.com": "Search engine",
+      "m.baidu.com": "Search engine",
+      "yandex.ru": "Search engine",
+      "chatgpt.com": "AI assistant",
+      "gemini.google.com": "AI assistant",
+      "perplexity.ai": "AI assistant",
+      "mail.google.com": null,
+      "docs.google.com": null,
+      "sites.google.com": null,
+      "groups.google.com": null,
+      "news.google.com": null,
+      "mail.yahoo.com": null,
+      "blog.naver.com": null,
+      "cafe.naver.com": null,
+      "notgoogle.com": null,
+      "help.verticopolis.com": null,
+      $direct: null,
+    });
+  });
+
+  it("puts the same anchored patterns in both tiles' HogQL, with each backslash doubled for the string literal", () => {
+    expect(FROM_SEARCH).toMatch(/^match\(ref, '\^\(/);
+    expect(FROM_SEARCH).toContain(String.raw`(www\\.)?google\\.[a-z.]+`);
+    expect(SEARCH_KIND).toContain(String.raw`gemini\\.google\\.com`);
+    const tiles = buildInsights({ newGame: 1 }).filter((s) =>
+      ["Visits from search and AI assistants", "Search and AI visits that founded a tower"].includes(s.name),
+    );
+    expect(tiles).toHaveLength(2);
+    for (const tile of tiles) {
+      const query = (tile.query as { source: { query: string } }).source.query;
+      expect(query).toContain(`WHERE ${FROM_SEARCH}`);
+      expect(query).toContain(SEARCH_KIND);
+    }
   });
 });

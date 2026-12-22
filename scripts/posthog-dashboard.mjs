@@ -428,23 +428,37 @@ function buildInsights(ids) {
   return [...specs, ...twins];
 }
 
-/** Referring hosts read as AI assistants by the search tiles (a HogQL regex body). */
-const AI_ASSISTANT_HOSTS =
-  "chatgpt\\\\.com|openai\\\\.com|perplexity\\\\.ai|claude\\\\.ai|gemini\\\\.google\\\\.com|copilot\\\\.microsoft\\\\.com|you\\\\.com|phind\\\\.com|meta\\\\.ai|grok\\\\.com|deepseek\\\\.com";
+/** Referring hosts read as AI assistants by the search tiles: a regex body matching a whole host. */
+const AI_ASSISTANT_HOSTS = String.raw`(www\.)?chatgpt\.com|chat\.openai\.com|(www\.)?perplexity\.ai|claude\.ai|gemini\.google\.com|copilot\.microsoft\.com|(www\.)?you\.com|(www\.)?phind\.com|(www\.)?meta\.ai|(www\.)?grok\.com|chat\.deepseek\.com`;
 
-/** Referring hosts read as search engines by the search tiles (a HogQL regex body). */
-const SEARCH_ENGINE_HOSTS =
-  "google\\\\.[a-z.]+|bing\\\\.com|duckduckgo\\\\.com|yahoo\\\\.com|ecosia\\\\.org|search\\\\.brave\\\\.com|startpage\\\\.com|yandex\\\\.[a-z.]+|baidu\\\\.com|qwant\\\\.com|naver\\\\.com";
+/** Referring hosts read as search engines by the search tiles: a regex body matching a whole host.
+ *  Only the search front ends, so a link in mail, a document, a group or a blog on the same
+ *  domain (mail.google.com, blog.naver.com) stays a referral. */
+const SEARCH_ENGINE_HOSTS = String.raw`(www\.)?google\.[a-z.]+|(www\.|cn\.)?bing\.com|(www\.|html\.|lite\.)?duckduckgo\.com|([a-z]+\.)?search\.yahoo\.com|(www\.)?ecosia\.org|search\.brave\.com|(www\.)?startpage\.com|(www\.)?yandex\.[a-z.]+|(www\.|m\.)?baidu\.com|(www\.)?qwant\.com|(m\.)?search\.naver\.com`;
+
+/** A regex body as a HogQL string literal carries it: each backslash doubled.
+ *  @param {string} body */
+const hogqlRegex = (body) => body.split("\\").join("\\\\");
+
+/** What the search tiles count a first referring host as, or null when they leave it out.
+ *  The same patterns as the tiles' HogQL, for tests and readers.
+ *  @param {string} host
+ *  @returns {"AI assistant" | "Search engine" | null} */
+function searchKindOf(host) {
+  if (new RegExp(`^(${AI_ASSISTANT_HOSTS})$`).test(host)) return "AI assistant";
+  if (new RegExp(`^(${SEARCH_ENGINE_HOSTS})$`).test(host)) return "Search engine";
+  return null;
+}
 
 /** Each visit's first page view's referring host, production web game only. */
 const FIRST_REFERRER =
   "SELECT distinct_id, argMin(properties.$referring_domain, timestamp) AS ref FROM events WHERE event = '$pageview' AND properties.environment = 'production' AND properties.platform = 'web' AND {filters} GROUP BY distinct_id";
 
 /** The kind of a search or AI visit, from its first referring host. */
-const SEARCH_KIND = `multiIf(match(ref, '(^|\\\\.)(${AI_ASSISTANT_HOSTS})$'), 'AI assistant', 'Search engine')`;
+const SEARCH_KIND = `multiIf(match(ref, '^(${hogqlRegex(AI_ASSISTANT_HOSTS)})$'), 'AI assistant', 'Search engine')`;
 
 /** Keeps only visits whose first referring host is a search engine or an AI assistant. */
-const FROM_SEARCH = `match(ref, '(^|\\\\.)(${AI_ASSISTANT_HOSTS}|${SEARCH_ENGINE_HOSTS})$')`;
+const FROM_SEARCH = `match(ref, '^(${hogqlRegex(`${AI_ASSISTANT_HOSTS}|${SEARCH_ENGINE_HOSTS}`)})$')`;
 
 /** The insight definitions before the twins.
  *  @param {{ newGame: number | null }} ids
@@ -1982,4 +1996,7 @@ export {
   SESSION_LENGTHS_VIEW,
   THIS_GAME_SESSION_LENGTHS_VIEW,
   thisGameTwin,
+  searchKindOf,
+  SEARCH_KIND,
+  FROM_SEARCH,
 };
