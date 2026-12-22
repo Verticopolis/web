@@ -131,6 +131,34 @@ test.describe("the desk on a computer", () => {
     await expect(map).toBeHidden();
   });
 
+  test("a refused build says why over the Map, with the tower maximized (#2734, #2735)", async ({ page }) => {
+    await load(page);
+    await enterTower(page);
+    await press(page, page.locator("#desk-win-tower .desk-btn-max"));
+    await expect(page.locator("#overview-map")).toBeVisible();
+    // A Classic tower opened paused refuses a build and says to unpause.
+    expect(await page.evaluate(() => window.game.reader.header.mode)).toBe("classic");
+    await page.evaluate(() => window.game.setSpeed(0));
+    await press(page, page.locator('.pal-item[data-kind="office"]'));
+    await press(page, page.locator("#view"));
+    const toast = page.locator("#toast-wrap .toast.bad", { hasText: "Unpause to build." });
+    await expect(toast).toBeVisible();
+    // Drawn over the Map, which sits at the same corner of a maximized tower:
+    // the point checked is in the middle of the part they share.
+    const shared = await toast.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const m = document.getElementById("overview-map")!.getBoundingClientRect();
+      const left = Math.max(r.left, m.left);
+      const right = Math.min(r.right, m.right);
+      const top = Math.max(r.top, m.top);
+      const bottom = Math.min(r.bottom, m.bottom);
+      if (left >= right || top >= bottom) return null;
+      return el.contains(document.elementFromPoint((left + right) / 2, (top + bottom) / 2));
+    });
+    expect(shared, "the toast and the Map share the corner").not.toBeNull();
+    expect(shared, "the toast is drawn over the Map").toBe(true);
+  });
+
   test("the tower maximizes and restores, and its grip makes it smaller", async ({ page }) => {
     await load(page);
     await enterTower(page);
