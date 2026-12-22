@@ -435,8 +435,9 @@ the desk's Start menu), `title` (How to Play), `mode_badge` (the Tower
 panel's mode badge), `compare` (a link in the Classic vs Modern table),
 `welcome` (the version 4 welcome, through 4.22.0; the welcome is gone from the release after it, so a tab or installed app still on 4.22.0 or older that opens the manual from it reports `game`), `update_prompt` (All release notes),
 `about` (the privacy link), `inspector` and `stats` (a problem line's Help
-link on the room card or in Tower Statistics, #2036), and `help_key` (F1 with
-no room card up); `game` for a page the game opened without naming where (an older build,
+link on the room card or in Tower Statistics, #2036), `help_key` (F1 with
+no room card up), and `recordings_prompt` (the recordings question's Privacy
+link); `game` for a page the game opened without naming where (an older build,
 still cached in a tab or an installed app); `direct` for every visit the game did not open (a
 shared or saved link, a search, the gallery or the "page not found" page). A
 reload of a tab the game opened reports its source again from that tab's
@@ -474,6 +475,32 @@ by `detail`.
 
 `app_action` `sponsor_click` counts a tap on a link to the GitHub Sponsors page (owner, 2026-11-14). `detail` is `splash` for the title screen's corner link, `menu` for the menu bar's Help > Sponsor Verticopolis, or `help` for any help site link to that page (the sidebar's "Sponsor Verticopolis" entry and the front page's text). It is the tap only: whether anyone went on to sponsor is never known here, and the Android app shows no Sponsor link. It is not latched, so read taps, or sessions that tapped, and say which. A click, keyboard Enter or middle-click counts; a link opened from the right-click menu does not. The "Sponsor link taps" dashboard tile splits it by `detail`.
 
+## Play recordings
+
+The game asks "Can we record how you play?" once, in a small window at the
+bottom right, 20 seconds after the game starts (owner, 2026-12-22,
+`src/game/replayFlow.ts`). Only an OK loads posthog-js, which keeps a
+first-party cookie and records the page's DOM: the tower's canvas is blocked,
+inputs are masked, and player text is scrubbed (`src/analyticsReplay.ts`).
+Nothing else is captured by posthog-js (no autocapture, page views, errors or
+console). The question is never shown, and nothing records, in the desktop build,
+on a host that sends nothing, or when the browser sends Global Privacy Control
+(`recordingsOffered` in `src/analyticsConsent.ts`). The answer is kept in
+`localStorage` `vc-recordings` and never sent. While a recording runs, every
+relay event carries its `$session_id`, so PostHog links counts to the replay;
+the relay's own `distinct_id` (the per-tab session id) is unchanged, so the
+`session_lengths` view reads the same as before. Recordings go through the studio's
+shared address, `https://e.gumlark.com` (PostHog's managed reverse proxy); that
+address and the project key live in one place, `src/posthogSetup.ts`.
+
+`app_action` `recordings_answer` counts an answer to the question: `detail` is
+`yes` (OK), `no` (No thanks) or `close` (the window's ✕, read as no). Sent
+through the relay like every app action, so a `no` is counted too, with no
+cookie. `app_action` `recordings_switch` counts Options > Share Play
+Recordings: `detail` is `on` or `off`. That menu item is also a `menu_pick`
+with item `recordings`. Both are new in this change, so a readout reads them
+from the first build that sends them.
+
 ## The window about our other game
 
 `app_action` `other_game_open` counts the window about our other game opening, `other_game_click` a tap on its See it on itch.io button, which opens the game's store page in a new tab (owner, 2026-12-13), and `other_game_trailer` a tap on its Watch the trailer button, which opens the trailer on YouTube in a new tab (owner, 2026-12-21; a link only, nothing from YouTube loads in the game). `detail` is where the window was opened from: `menu` for the menu bar's Help menu item or `title` for the title screen's news line. Neither carries a destination, campaign tag or other identifier, and the button adds none to the address. A tap is the tap only: whether anyone went on to buy is never known here. The window is offered wherever the Sponsor link is, so the Android app and the desktop build offer none. Neither is latched, so read opens and taps, or sessions that opened or tapped, and say which. Offline neither button opens or counts anything. The "Other game window" dashboard tile shows the opens and store taps, split by `action` and `detail`, and the "Other game trailer" tile the trailer taps, split by `detail`.
@@ -510,7 +537,7 @@ never the name).
 | `via` (open) | `click`, `keys`, `alt` | A click on a title, the keyboard on a focused title, or Alt with the underlined letter |
 | `via` (pick) | `pointer`, `keys` | A mouse, pen or finger, or the keyboard |
 | `screen` | `title`, `tower` | Over the title screen, or over a tower |
-| `item` | `new_tower`, `quick_save`, `close`, `import`, `export`, `install_app`, `undo`, `redo`, `tower_info`, `map`, `statistics`, `rename`, `fire_rescue`, `exterminator`, `rules`, `tools`, `bulletin`, `status_bar`, `full_screen`, `settings`, `sound`, `screen_saver`, `appearance`, `control_panel`, `manual`, `compare`, `replay`, `sponsor`, `other_game`, `baseball_game`, `about`, `window_tools`, `window_info`, `window_map`, `window_bulletin`, `window_tower_info`, `recent_1` to `recent_5`, `recent_none`, `other` | The item, by a code that does not change with its label (`MENU_ITEM_CODES`) |
+| `item` | `new_tower`, `quick_save`, `close`, `import`, `export`, `install_app`, `undo`, `redo`, `tower_info`, `map`, `statistics`, `rename`, `fire_rescue`, `exterminator`, `rules`, `tools`, `bulletin`, `status_bar`, `full_screen`, `settings`, `sound`, `recordings`, `screen_saver`, `appearance`, `control_panel`, `manual`, `compare`, `replay`, `sponsor`, `other_game`, `baseball_game`, `about`, `window_tools`, `window_info`, `window_map`, `window_bulletin`, `window_tower_info`, `recent_1` to `recent_5`, `recent_none`, `other` | The item, by a code that does not change with its label (`MENU_ITEM_CODES`) |
 | `browsed` | a count | Menus the trip showed, the last one included |
 | `after` | an `item` code or `none` | The page life's previous real pick, so a breakdown shows what follows what without a paths query. A grayed click never becomes the next pick's `after` |
 | `grayed` | `true`, `false` | The item was grayed out, so nothing happened |
