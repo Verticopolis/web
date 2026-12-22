@@ -2,6 +2,7 @@ import { strToU8, zipSync } from "fflate";
 import type { EnginePort } from "@verticopolis/engine/port/enginePort";
 import type { SimView } from "@verticopolis/engine/port/view";
 import { SaveGame } from "../storage/SaveGame";
+import { neutralUserAgent } from "../engineHost/neutralUserAgent";
 
 /**
  * Crash-report packaging. When the game dies (today: the GPU drops the WebGL
@@ -86,7 +87,7 @@ export function buildCrashDetails(
     version: opts.version,
     createdAt: new Date().toISOString(),
     crash,
-    userAgent: typeof navigator !== "undefined" ? navigator.userAgent : "unknown",
+    userAgent: typeof navigator !== "undefined" ? neutralUserAgent(navigator.userAgent) : "unknown",
     viewport:
       typeof window !== "undefined"
         ? { width: window.innerWidth, height: window.innerHeight, dpr: window.devicePixelRatio || 1 }

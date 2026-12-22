@@ -2,6 +2,7 @@ import type { EngineBootState } from "./engineBoot";
 import { parseEngineIdentity, type EngineIdentity } from "@verticopolis/engine/host/engineIdentity";
 import { shortId, type ExpectedEnginePackage } from "@verticopolis/engine/host/enginePackageRecord";
 import type { BuildMetadataResult } from "@verticopolis/engine/host/buildSection";
+import { neutralUserAgent } from "./neutralUserAgent";
 
 /**
  * The engine diagnostics report (#963): one plain-data answer to "which build
@@ -57,7 +58,8 @@ export interface DiagnosticsInput {
   host?: DiagnosticsHost;
   /** `__ENGINE_PACKAGE__`: what this shell was built to run. */
   expected?: ExpectedEnginePackage | null;
-  /** `navigator.userAgent` and the time of the report, for a support ticket. */
+  /** `navigator.userAgent` and the time of the report, for a support ticket.
+   *  The report shows only its browser tokens ({@link neutralUserAgent}). */
   userAgent?: string;
   date?: string;
 }
@@ -183,7 +185,8 @@ export function buildDiagnostics(input: DiagnosticsInput): DiagnosticsReport {
     },
   ];
   if (input.date) rows.push({ label: "Date", value: input.date });
-  if (input.userAgent) rows.push({ label: "Browser", value: cap(input.userAgent) });
+  const browser = input.userAgent ? neutralUserAgent(input.userAgent) : "";
+  if (browser) rows.push({ label: "Browser", value: cap(browser) });
   // No "Build" row: every build runs the Rust engine alone (#1875), so the
   // boot state's bundle kind always read "wasm-only" and told a player nothing.
   rows.push({ label: "Engine in use", value: engineName(input) });
