@@ -25,6 +25,24 @@ prompt already tells players it is an engine update and shows the new version.
 Entries below 1.51.1 were curated from the commit history after the fact, so they
 are documentation only: no build that a client fetches carries them.
 
+## 4.22.0
+
+- The game now opens with the Gumlark studio intro while it loads, in place of the loading screen. It plays in full the first time, and after that only its last moment. Click, tap or press any key to skip to its end.
+- The Help menu now links to our free baseball game, BlipIt Baseball Legends, which opens in a new tab.
+- When the studio intro plays out on its own, the music now starts as it ends if your browser allows sound, and otherwise with your first click, tap or key.
+- The elevator card stays where it is while you click Extend up, so a second click no longer lands on Sell / Bulldoze.
+- A problem report or crash report now names only your browser and system, and leaves out the name and version of any app the game runs inside.
+- When you open another tower, the note that the tower you left was saved now says so ("Saved your last tower, …"), so it no longer reads as if the tower you opened was overwritten.
+- The clock stops while the Open or Save As window is up, and while your computer's own window for picking a tower file is open, then goes back to the speed you had.
+- The Inspect tool's hover card keeps up with the tower while it is open: a room that fills or a shaft that is sold no longer leaves old words on it, and picking another tool takes the card away.
+- Save As under a new name now renames the tower too when it had the same name as its file, so the status bar and the Bulletin show the new name. The old file stays in My Towers.
+- When the graphics reset twice in a short time, the crash box now says so instead of calling it a second crash.
+- In the desktop app, the crash box talks about your computer instead of phones, tablets and browser tabs.
+- On the desk, a message such as why a build was refused now shows over the Map and the other small windows, instead of behind them when the tower window is maximized.
+- On a computer that draws only a couple of frames a second, the game clock keeps running instead of all but stopping.
+- Windows on the desk go back to where they were after the browser window shrinks and grows again, such as when leaving full screen and going back in.
+- On the desk, the taskbar speaker and the Control Panel's Sounds icon now show the game as muted when it starts muted or is muted from the speaker button.
+
 ## 4.21.0
 
 - Every elevator has a machine room above its shaft and a buffer pit below it. Click either to add a floor, or drag it to resize the shaft, even while an elevator tool is selected. The machine room lights up as the cars move.
