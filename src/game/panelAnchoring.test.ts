@@ -284,6 +284,23 @@ describe("a shaft's card while the shaft grows (QA: Extend up walked the card on
     expect(anchoredY(ui)).toBe(worldToScreenY(28));
   });
 
+  it("opens beside the new top after the card moved to a room and back", () => {
+    const transport = { x: 8, width: 4, top: 25 };
+    const { app, ui } = makeApp({
+      selected: { type: "transport", id: 7 },
+      isEditorOpen: true,
+      transport,
+      unit: { x: 10, width: 9, floor: 4, kind: "office" },
+    });
+    positionPanels(app);
+    app.selected = { type: "unit", id: 1 };
+    positionPanels(app);
+    transport.top = 28;
+    app.selected = { type: "transport", id: 7 };
+    positionPanels(app);
+    expect(anchoredY(ui)).toBe(worldToScreenY(28));
+  });
+
   it("anchors another shaft at its own top", () => {
     const first = { x: 8, width: 4, top: 25 };
     const { app, ui } = open(first);

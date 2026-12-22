@@ -80,6 +80,7 @@ export function selectedScreenRect(app: GameApp): { x: number; y: number; w: num
   if (!app.selected) return null;
   let left: number, right: number, topFloor: number;
   if (app.selected.type === "unit") {
+    heldTops.delete(app);
     const u = app.selectedUnit();
     if (!u) return null;
     left = u.x;
@@ -103,7 +104,7 @@ const heldTops = new WeakMap<GameApp, { id: number; floor: number }>();
  *  Extend up grows the shaft under the card without moving it, so a second
  *  click in the same spot lands on Extend up again and never on Sell /
  *  Bulldoze below it. A top that drops under the held floor (an undo) moves
- *  the card down to it, and the card forgets the floor once it closes. */
+ *  the card down to it, and the card forgets the floor once it closes or moves to a room. */
 function heldTop(app: GameApp, id: number, top: number): number {
   const held = heldTops.get(app);
   if (held && held.id === id && held.floor <= top) return held.floor;
