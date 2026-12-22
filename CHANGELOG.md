@@ -25,6 +25,15 @@ prompt already tells players it is an engine update and shows the new version.
 Entries below 1.51.1 were curated from the commit history after the fact, so they
 are documentation only: no build that a client fetches carries them.
 
+## 4.21.0
+
+- Every elevator has a machine room above its shaft and a buffer pit below it. Click either to add a floor, or drag it to resize the shaft, even while an elevator tool is selected. The machine room lights up as the cars move.
+- Switching to another window or app in the middle of a build or bulldoze press no longer builds or tears anything out when you come back.
+- The Start menu now opens over the Getting Started window and the overview map, so every item on it can be seen and clicked.
+- The window about our other game has updated details and a button to watch its trailer.
+- After File > Save As…, the tower window's title names the new file, the one File > Save now writes to.
+- A tower name can no longer hold the invisible marks that turn text right to left, so the save message and the tower lists read the right way around.
+
 ## 4.20.4
 
 - The Bulletin and the status bar no longer keep saying "Lay a lobby" after your lobby is built: they now say the tower is open for business.
