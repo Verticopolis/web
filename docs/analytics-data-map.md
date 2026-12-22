@@ -595,6 +595,24 @@ The windows and cards that came with the menu bar report through `app_action`:
 | `desk_control` | `display`, `appearance`, `sounds` or `settings` | A Control Panel icon (the Screen Saver dialog, the Appearance dialog, sound on or off, or Settings), over a tower or, from 4.17.0, the title screen |
 | `desk_help_menu` | `open_browser`, `print`, `exit`, `find`, `copy_link`, `theme_light`, `theme_dark`, `theme_auto`, `whats_new`, `report` or `sponsor` | A pick on the Help window's own menu bar (File, Edit, Options, Help; from the release after this change). The manual page in the window sends no `help_menu_pick` for it |
 
+## Windows, exports and settings
+
+These `app_action` codes say which windows, exports and settings get used. Each
+carries the fact only, with no tower content. None is latched, so read actions,
+or sessions that sent one, and say which.
+
+| `action` | `detail` | When | Reading |
+| --- | --- | --- | --- |
+| `about_open` | none | About this game opens (the version, the engine diagnostics and the privacy link) | How often players look for the version or the privacy link |
+| `compare_open` | none | Classic vs Modern opens: the Help menu's comparison, the mode badge, or the Tower menu's rules before the first status pass | How often players look up what the two modes change |
+| `stats_open` | none | The player opens the Statistics window. The exterminator's refresh, which reopens it, is not counted | How much the Statistics window gets used |
+| `replay_onboarding` | none | The player asks for the Getting Started checklist again (Replay, from the Help menu or About this game). A replay that opens the checklist also sends `coach_opened` with `replay` true | How often players ask to see the checklist again |
+| `export_save` | none | Save As… for a `.vctower` is chosen, before the file is written | Export attempts. `file_exported` counts the files handed over and `export_failed` the refusals |
+| `export_tdt` | none | An export to a 1994 `.TDT` is chosen, before the file is written | The same, for `.TDT` files |
+| `page_gallery` | none | A visit lands on the standalone `/gallery` page | Visits to the gallery page |
+| `reduced_motion` | `on` or `off` | The player toggles reduced motion; `detail` is the new effective state, so it stays `on` when the device itself asks for less motion | How many players turn motion down, and back up |
+| `steady_clock` | `on` or `off` | The steady-clock setting changes; `detail` is the new state | How many players keep the clock at one pace |
+
 ## `engine_status`
 
 The reliability instrument for the 3.0 web release (release plan section 4.1,
@@ -648,10 +666,10 @@ reasons `unclean-exit` and `marker-blocked`. They are not sent now, and old
 rows keep them; the governed definition still reads them, and an absent value
 reads as `none`, `default`, false, no attempt row or not engaged.
 
-**Planned, not collected yet.** #954 adds `divergence_reports`, a count of
-commands the engine refused after the TypeScript instance accepted them (the
-report moved there from #874). It lands in this table, with its reason, in the
-change that sends it.
+**Retired before it was sent.** #954 planned `divergence_reports`, a count of
+commands the engine refused after the TypeScript instance accepted them. The
+Rust engine is the only engine the game runs, so there is no second instance to
+disagree with, and the field was never sent.
 
 **How it is counted.** Only through `scripts/engine-reliability.mjs`: a window
 holds the page lives whose `settle` (or `attempt`) row falls in it; sessions are

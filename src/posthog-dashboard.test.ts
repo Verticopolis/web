@@ -117,6 +117,7 @@ describe("posthog-dashboard planAdditions (add-only sync)", () => {
       "First-week return curve (devices)",
       "Session FPS by tower size and speed",
       "Engine cost per game hour by version, tower size and speed",
+      ...BORN_THIS_GAME,
       ...TWINS.map(([, twin]) => twin),
     ]);
   });
@@ -157,6 +158,12 @@ const TWINS: [string, string][] = [
   "Session FPS percentiles (median & 5th-percentile low)",
   "First-tower funnel (new game → first build → 2★)",
 ].map((name) => [name, `${name} (this game only)`]);
+
+/** Tiles written for this game alone from the start, so they carry the clause without a twin. */
+const BORN_THIS_GAME = [
+  "Visits by source and how many reached real play (this game only)",
+  "Release health by version (this game only)",
+];
 
 type Source = { kind: string; properties?: unknown; query?: string };
 const sourceOf = (spec: { query: unknown }): Source => (spec.query as { source: Source }).source;
@@ -222,9 +229,17 @@ describe("posthog-dashboard this-game-only twins", () => {
     ).toThrow(/session_lengths exactly once/);
   });
 
+  it("puts the clause on each tile written for this game alone", () => {
+    for (const name of BORN_THIS_GAME) {
+      const spec = byName.get(name)!;
+      expect(spec.shortId, name).toMatch(/^\w{8}$/);
+      expect(sourceOf(spec).query, name).toContain(THIS_GAME_SQL);
+    }
+  });
+
   it("puts the filter on no tile but the twins", () => {
     for (const spec of specs) {
-      if (twinNames.has(spec.name)) continue;
+      if (twinNames.has(spec.name) || BORN_THIS_GAME.includes(spec.name)) continue;
       const json = JSON.stringify(spec.query);
       expect(json, spec.name).not.toContain('"key":"game"');
       expect(json, spec.name).not.toContain("properties.game");
