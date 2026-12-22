@@ -1,5 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
-import { shellBeat, startShellSound, startSoundAfterIntro } from "./shellMusic";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { CRASH_SCREEN_ID } from "../ui/crashScreen";
+import { ENGINE_FAILURE_ID } from "./interactionState";
+import { shellBeat, startOpeningSound, startShellSound, startSoundAfterIntro } from "./shellMusic";
+
+const intro = vi.hoisted(() => ({ gone: Promise.resolve() as Promise<void> }));
+vi.mock("../ui/gumlarkIntro/start", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../ui/gumlarkIntro/start")>()),
+  afterGumlarkIntro: () => intro.gone,
+}));
 
 const at = (search: string, hash = "") => ({
   loc: { search, pathname: "/index.html", hash },
@@ -112,5 +120,62 @@ describe("startSoundAfterIntro", () => {
     q.gone();
     await startSoundAfterIntro(a, q.page);
     expect(a.start).not.toHaveBeenCalled();
+  });
+});
+
+describe("startOpeningSound", () => {
+  const opening = () => ({ started: false, start: vi.fn(), setStyle: vi.fn(), continueMusic: vi.fn() });
+  const pending = () => {
+    let gone = () => {};
+    intro.gone = new Promise<void>((r) => (gone = r));
+    return gone;
+  };
+  const pressed = (active: boolean) =>
+    Object.defineProperty(window.navigator, "userActivation", {
+      value: { hasBeenActive: active },
+      configurable: true,
+    });
+  const settle = () => new Promise((r) => setTimeout(r, 0));
+
+  afterEach(() => {
+    delete (window.navigator as { userActivation?: unknown }).userActivation;
+    document.getElementById(CRASH_SCREEN_ID)?.remove();
+    document.getElementById(ENGINE_FAILURE_ID)?.remove();
+    intro.gone = Promise.resolve();
+  });
+
+  it("starts the web build's sound as this load's intro goes, once the page has been pressed", async () => {
+    pressed(true);
+    const gone = pending();
+    const a = opening();
+    startOpeningSound(a);
+    await settle();
+    expect(a.start).not.toHaveBeenCalled();
+    gone();
+    await settle();
+    expect(a.start).toHaveBeenCalledOnce();
+    expect(a.setStyle).not.toHaveBeenCalled();
+  });
+
+  it("waits for a press where the page has had none", async () => {
+    pressed(false);
+    const a = opening();
+    startOpeningSound(a);
+    await settle();
+    expect(a.start).not.toHaveBeenCalled();
+  });
+
+  it("stays quiet behind the crash card or an engine that stopped", async () => {
+    pressed(true);
+    for (const id of [CRASH_SCREEN_ID, ENGINE_FAILURE_ID]) {
+      const card = document.createElement("div");
+      card.id = id;
+      document.body.append(card);
+      const a = opening();
+      startOpeningSound(a);
+      await settle();
+      expect(a.start).not.toHaveBeenCalled();
+      card.remove();
+    }
   });
 });

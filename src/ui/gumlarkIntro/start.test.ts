@@ -188,6 +188,8 @@ describe("startGumlarkIntro", () => {
     skip();
     await done;
     expect(soundAllowedAfterIntro({} as Navigator)).toBe(true);
+    await startGumlarkIntro(page({ automated: true }));
+    expect(soundAllowedAfterIntro({} as Navigator)).toBe(false);
   });
 
   it("asks for no sound when the game is muted", async () => {

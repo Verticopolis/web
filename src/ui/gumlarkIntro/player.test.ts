@@ -216,6 +216,7 @@ describe("the intro's sound", () => {
     expect(buffer.copyToChannel).toHaveBeenCalled();
     expect(source.start).toHaveBeenCalledWith(0, 1.5);
     expect(heard).toHaveBeenCalledOnce();
+    expect(source.start.mock.invocationCallOrder[0]).toBeLessThan(heard.mock.invocationCallOrder[0]);
     layer()!.dispatchEvent(new Event("pointerdown"));
     await played;
     expect(source.stop).toHaveBeenCalled();
