@@ -12,6 +12,7 @@ import {
   introLength,
   introStart,
   latchIntro,
+  STUDIO_COVER_ID,
   SHORT_INTRO_AFTER_POP,
   gumlarkIntroOnPage,
   startGumlarkIntro,
@@ -124,6 +125,25 @@ describe("startGumlarkIntro", () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(layer().style.opacity).toBe("0");
+  });
+
+  it("takes the cream first screen away once the intro covers the page", async () => {
+    const cream = document.createElement("div");
+    cream.id = STUDIO_COVER_ID;
+    document.body.append(cream);
+    const done = startGumlarkIntro(page({}));
+    expect(document.getElementById(STUDIO_COVER_ID)).toBeNull();
+    expect(document.querySelector(`.${INTRO_CLASS}`)).not.toBeNull();
+    skip();
+    await done;
+  });
+
+  it("takes the cream first screen away at once when there is no intro", async () => {
+    const cream = document.createElement("div");
+    cream.id = STUDIO_COVER_ID;
+    document.body.append(cream);
+    await startGumlarkIntro(page({ automated: true }));
+    expect(document.getElementById(STUDIO_COVER_ID)).toBeNull();
   });
 
   it("tells the game when the intro has gone from the screen", async () => {

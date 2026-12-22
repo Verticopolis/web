@@ -101,9 +101,9 @@ export async function startGumlarkIntro(page: IntroPage): Promise<void> {
   try {
     const forced = debugFlagOn(page.search, DEBUG_FLAG.intro);
     const length = introLength({ automated: page.automated, forced, storage: page.storage });
-    if (length === "none") return;
+    if (length === "none") return dropStudioCover(page.doc);
     introGone = new Promise<void>((r) => (gone = r));
-    await playIntro(
+    const played = playIntro(
       page.doc,
       {
         clip: BUBBLE_LIFT,
@@ -115,14 +115,28 @@ export async function startGumlarkIntro(page: IntroPage): Promise<void> {
       },
       page.host,
     );
+    dropStudioCover(page.doc); // the intro covers the page now
+    await played;
     if (length === "full" && !forced) latchIntro(page.storage);
   } catch {
+    dropStudioCover(page.doc);
     gone(); // an intro must never break boot, or hold back what follows it
   }
 }
 
 /** The loading screen's id in index.html. */
 const BOOT_COVER_ID = "boot-cover";
+/** The plain cream screen over the loading screen in index.html, so the page
+ *  opens on the intro's cream rather than the night sky before the script
+ *  runs. The intro takes it away once it covers the page, or at once when
+ *  there is no intro; the loading screen is left under it for a load that
+ *  outlasts the intro's hold. */
+export const STUDIO_COVER_ID = "boot-studio";
+
+/** Takes the cream first screen away. Never throws. */
+export function dropStudioCover(doc: Document): void {
+  doc.getElementById(STUDIO_COVER_ID)?.remove();
+}
 
 /**
  * Settles once the loading screen has finished (the game's first screen is
