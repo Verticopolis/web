@@ -33,6 +33,7 @@ import { PREVIEW_DEPLOY } from "../deployTarget";
 import { DEBUG_FLAG, debugFlagOn } from "../debugFlags";
 import type { ModalView } from "@verticopolis/components/windows/uiModal";
 import { playFireworks } from "@verticopolis/components/windows/fireworks";
+import { afterGumlarkIntro } from "./gumlarkIntro/start";
 import { WELCOME_LINKS, welcomeModalTemplate } from "./templates/welcome";
 import { trackAppAction } from "../analytics";
 
@@ -191,6 +192,16 @@ export function showLaunchFireworks(deps: ShowDeps): void {
     width: window.innerWidth,
     height: window.innerHeight,
   });
+}
+
+/** maybeLaunchFireworks once the studio intro has gone from the screen, so
+ *  the welcome is never drawn over it (`afterGumlarkIntro`). */
+export function fireworksAfterIntro(
+  ui: WelcomeModalPort,
+  reducedMotion: () => boolean,
+  saveWasUnreadable = false,
+): Promise<void> {
+  return afterGumlarkIntro().then(() => maybeLaunchFireworks(ui, reducedMotion, saveWasUnreadable));
 }
 
 /**

@@ -3,8 +3,9 @@
  * everything with the clip on a canvas in the middle, and its sound when the
  * page may play sound. The game goes on loading underneath, so the intro
  * never holds the game back; it only covers it. A press, click, tap or key
- * skips it. When it ends it fades and goes, and the page under it (the
- * loading screen or the title) is there as it would have been.
+ * skips to the finished logo. The logo stays up until the screen under it is
+ * ready, so no loading screen shows between the intro and the game; then the
+ * layer fades and goes.
  *
  * Cost: one canvas frame per display frame for about four seconds, once per
  * page load, and the sound made once (a few milliseconds) before it starts.
@@ -49,6 +50,12 @@ export interface IntroPlay {
   readonly sound: (() => Float32Array<ArrayBuffer>) | null;
   /** Shows the finished logo still for a moment instead of the motion. */
   readonly reducedMotion: boolean;
+  /** Settles when the screen under the intro is ready. Until then the
+   *  finished logo stays up after the motion; absent, the layer goes as soon
+   *  as the motion is over. */
+  readonly ready?: Promise<unknown>;
+  /** Called once the layer is gone, or at once when there is nothing to show. */
+  readonly gone?: () => void;
 }
 
 /** The browser's own clocks, canvas and audio. */
@@ -82,13 +89,22 @@ function layerTemplate(onPress: (e: Event) => void) {
   </div>`;
 }
 
+/** How the intro's sound is let go of. */
+interface IntroSound {
+  /** Stops it now (a skip). */
+  readonly stop: () => void;
+  /** Lets what is playing ring out, then lets the audio go (the motion's
+   *  natural end); stops at once when nothing is playing. */
+  readonly finish: () => void;
+}
+
 /**
  * Starts the clip's sound in step with the picture, once the page lets it
- * play; returns how to stop it. `at` says where the picture is now, in
+ * play; returns how to let it go. `at` says where the picture is now, in
  * seconds, so sound the page lets start late still lines up with it. A page
  * that may not play sound (no press so far) stays silent. Never throws.
  */
-function startSound(make: () => Float32Array<ArrayBuffer>, at: () => number, host: IntroHost): () => void {
+function startSound(make: () => Float32Array<ArrayBuffer>, at: () => number, host: IntroHost): IntroSound {
   let audio: IntroAudio | null = null;
   let source: AudioBufferSourceNode | null = null;
   let stopped = false;
@@ -98,7 +114,7 @@ function startSound(make: () => Float32Array<ArrayBuffer>, at: () => number, hos
   } catch {
     audio = null;
   }
-  if (!audio) return () => {};
+  if (!audio) return { stop: () => {}, finish: () => {} };
   const ctx = audio;
   const begin = () => {
     if (stopped || source || ctx.state !== "running") return;
@@ -116,7 +132,7 @@ function startSound(make: () => Float32Array<ArrayBuffer>, at: () => number, hos
   };
   if (ctx.state === "running") begin();
   else ctx.resume().then(begin, () => {});
-  return () => {
+  const stop = () => {
     stopped = true;
     try {
       source?.stop();
@@ -125,6 +141,12 @@ function startSound(make: () => Float32Array<ArrayBuffer>, at: () => number, hos
     }
     close();
   };
+  const finish = () => {
+    if (!source) return stop();
+    stopped = true;
+    source.onended = close;
+  };
+  return { stop, finish };
 }
 
 /** The canvas's 2D context, or null where there is none. */
@@ -137,38 +159,53 @@ function canvasOf(host: IntroHost, canvas: HTMLCanvasElement): IntroCanvas | nul
 }
 
 /**
- * Plays `play` over `doc`. Resolves once the intro has ended or was skipped
- * and the layer has started to fade, so the page under it can be used at
- * once. A page with no 2D canvas resolves at once with nothing shown.
+ * Plays `play` over `doc`. Resolves once the motion has ended or was
+ * skipped. The layer then shows the finished logo until `play.ready`
+ * settles, then fades and goes. A page with no 2D
+ * canvas resolves at once with nothing shown.
  */
 export function playIntro(doc: Document, play: IntroPlay, host: IntroHost): Promise<void> {
   return new Promise((resolve) => {
     const holder = doc.createElement("div");
     let ended = false;
+    let gone = false;
     let raf = 0;
-    let stopSound = () => {};
+    let sound: IntroSound | null = null;
+    let ctx: IntroCanvas | null = null;
     const win = doc.defaultView;
     // A key skips the intro and goes no further, so it never also acts on
-    // the screen underneath.
+    // the screen underneath, which is not ready while the logo waits.
     const onKey = (e: KeyboardEvent) => {
       e.stopPropagation();
-      end();
+      end(true);
     };
-    const end = () => {
-      if (ended) return;
-      ended = true;
-      host.cancelFrame(raf);
-      stopSound();
+    const leave = () => {
+      if (gone) return;
+      gone = true;
       win?.removeEventListener("keydown", onKey, true);
       const layer = holder.firstElementChild as HTMLElement | null;
       if (layer) layer.style.opacity = "0";
-      host.later(() => holder.remove(), INTRO_FADE_MS);
+      host.later(() => {
+        holder.remove();
+        play.gone?.();
+      }, INTRO_FADE_MS);
+    };
+    const end = (skipped: boolean) => {
+      if (ended) return;
+      ended = true;
+      host.cancelFrame(raf);
+      if (skipped) sound?.stop();
+      else sound?.finish();
+      if (play.ready) {
+        if (ctx) drawFrame(ctx, play.clip, play.clip.duration);
+        play.ready.then(leave, leave);
+      } else leave();
       resolve();
     };
     render(
       layerTemplate((e) => {
         e.preventDefault();
-        end();
+        end(true);
       }),
       holder,
     );
@@ -178,29 +215,31 @@ export function playIntro(doc: Document, play: IntroPlay, host: IntroHost): Prom
       canvas.width = SCENE_WIDTH * 2;
       canvas.height = SCENE_HEIGHT * 2;
     }
-    const ctx = canvasOf(host, canvas);
+    ctx = canvasOf(host, canvas);
     if (!ctx) {
+      play.gone?.();
       resolve();
       return;
     }
+    const draw = ctx;
     doc.body.append(holder);
     win?.addEventListener("keydown", onKey, true);
     if (play.reducedMotion) {
-      drawFrame(ctx, play.clip, play.clip.duration);
-      host.later(end, INTRO_STILL_MS);
+      drawFrame(draw, play.clip, play.clip.duration);
+      host.later(() => end(false), INTRO_STILL_MS);
       return;
     }
     const start = host.now();
     const at = () => play.from + Math.max(0, (host.now() - start) / 1000);
-    if (play.sound) stopSound = startSound(play.sound, at, host);
+    if (play.sound) sound = startSound(play.sound, at, host);
     const step = (now: number) => {
       if (ended) return;
       const t = play.from + Math.max(0, (now - start) / 1000);
-      drawFrame(ctx, play.clip, t);
+      drawFrame(draw, play.clip, t);
       if (t < play.clip.duration) raf = host.frame(step);
-      else end();
+      else end(false);
     };
-    drawFrame(ctx, play.clip, play.from);
+    drawFrame(draw, play.clip, play.from);
     raf = host.frame(step);
   });
 }

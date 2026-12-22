@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { BOOT_READY_CLASS } from "../../bootCover";
 import { FakePath, fakeCanvas } from "../../tests/fakeCanvas";
 import { forgetOutlines } from "./art";
 import { BUBBLE_LIFT } from "./bubbleLift";
 import { INTRO_CLASS, type IntroHost } from "./player";
 import {
+  afterGumlarkIntro,
+  bootCoverDone,
+  INTRO_HOLD_MAX_MS,
   INTRO_SEEN_KEY,
   introLength,
   introStart,
@@ -80,6 +84,7 @@ describe("startGumlarkIntro", () => {
       muted: false,
       reducedMotion: false,
       host,
+      ready: () => Promise.resolve(),
       ...over,
     };
   };
@@ -101,9 +106,40 @@ describe("startGumlarkIntro", () => {
     expect(s.setItem).not.toHaveBeenCalled();
   });
 
-  it("shows nothing under automation", async () => {
+  it("shows nothing under automation, and holds nothing back", async () => {
     await startGumlarkIntro(page({ automated: true }));
     expect(document.querySelector(`.${INTRO_CLASS}`)).toBeNull();
+    await expect(afterGumlarkIntro()).resolves.toBeUndefined();
+  });
+
+  it("keeps the finished logo up until the game is ready, for a limited time", async () => {
+    const timers: { run: () => void; ms: number }[] = [];
+    const p = page({ ready: () => new Promise(() => {}) });
+    const done = startGumlarkIntro({ ...p, host: { ...p.host, later: (run, ms) => void timers.push({ run, ms }) } });
+    skip();
+    await done;
+    const layer = () => document.querySelector<HTMLElement>(`.${INTRO_CLASS}`)!;
+    expect(layer().style.opacity).toBe("");
+    timers.find((t) => t.ms === INTRO_HOLD_MAX_MS)!.run();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(layer().style.opacity).toBe("0");
+  });
+
+  it("tells the game when the intro has gone from the screen", async () => {
+    const timers: (() => void)[] = [];
+    const p = page({});
+    const done = startGumlarkIntro({ ...p, host: { ...p.host, later: (run) => void timers.push(run) } });
+    let gone = false;
+    void afterGumlarkIntro().then(() => (gone = true));
+    skip();
+    await done;
+    await Promise.resolve();
+    await Promise.resolve();
+    timers.forEach((run) => run());
+    expect(gone).toBe(false);
+    await Promise.resolve();
+    expect(gone).toBe(true);
   });
 
   it("asks for no sound when the game is muted", async () => {
@@ -113,6 +149,38 @@ describe("startGumlarkIntro", () => {
     skip();
     await done;
     expect(audio).not.toHaveBeenCalled();
+  });
+});
+
+describe("bootCoverDone", () => {
+  const cover = () => document.getElementById("boot-cover");
+  const mount = () => {
+    const el = document.createElement("div");
+    el.id = "boot-cover";
+    document.body.append(el);
+    return el;
+  };
+
+  it("waits for the loading screen to finish, then takes it away", async () => {
+    const el = mount();
+    let done = false;
+    const ready = bootCoverDone(document).then(() => (done = true));
+    await Promise.resolve();
+    expect(done).toBe(false);
+    el.classList.add(BOOT_READY_CLASS);
+    await ready;
+    expect(cover()).toBeNull();
+  });
+
+  it("settles when boot takes the loading screen away for a message", async () => {
+    const el = mount();
+    const ready = bootCoverDone(document);
+    el.remove();
+    await expect(ready).resolves.toBeUndefined();
+  });
+
+  it("settles at once when there is no loading screen", async () => {
+    await expect(bootCoverDone(document)).resolves.toBeUndefined();
   });
 });
 

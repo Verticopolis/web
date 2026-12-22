@@ -143,10 +143,65 @@ describe("playIntro", () => {
     expect(layer()!.style.opacity).toBe("0");
   });
 
+  it("keeps the finished logo up until the screen under it is ready", async () => {
+    const draw = vi.fn();
+    const h = testHost();
+    let ready = () => {};
+    const played = playIntro(
+      document,
+      {
+        clip: clip(draw),
+        from: 0,
+        sound: null,
+        reducedMotion: false,
+        ready: new Promise<void>((r) => (ready = r)),
+      },
+      h.host,
+    );
+    h.tick(2500);
+    await played;
+    expect(last(draw.mock.calls)![1]).toBe(2);
+    expect(layer()!.style.opacity).toBe("");
+    ready();
+    await Promise.resolve();
+    expect(layer()!.style.opacity).toBe("0");
+  });
+
+  it("skips to the finished logo, which waits for the screen under it too", async () => {
+    const draw = vi.fn();
+    const h = testHost();
+    const played = playIntro(
+      document,
+      { clip: clip(draw), from: 0, sound: null, reducedMotion: false, ready: new Promise(() => {}) },
+      h.host,
+    );
+    h.tick(500);
+    layer()!.dispatchEvent(new Event("pointerdown"));
+    await played;
+    expect(last(draw.mock.calls)![1]).toBe(2);
+    layer()!.dispatchEvent(new Event("pointerdown"));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    await Promise.resolve();
+    expect(layer()!.style.opacity).toBe("");
+  });
+
+  it("says when the layer has gone", async () => {
+    const h = testHost();
+    const gone = vi.fn();
+    const played = playIntro(document, { clip: clip(), from: 0, sound: null, reducedMotion: false, gone }, h.host);
+    layer()!.dispatchEvent(new Event("pointerdown"));
+    await played;
+    expect(gone).not.toHaveBeenCalled();
+    last(h.timers)!.run();
+    expect(gone).toHaveBeenCalledTimes(1);
+  });
+
   it("shows nothing where there is no 2D canvas", async () => {
     const h = testHost({ canvas: false });
-    await playIntro(document, { clip: clip(), from: 0, sound: null, reducedMotion: false }, h.host);
+    const gone = vi.fn();
+    await playIntro(document, { clip: clip(), from: 0, sound: null, reducedMotion: false, gone }, h.host);
     expect(layer()).toBeNull();
+    expect(gone).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -162,6 +217,22 @@ describe("the intro's sound", () => {
     layer()!.dispatchEvent(new Event("pointerdown"));
     await played;
     expect(source.stop).toHaveBeenCalled();
+    expect(audio.close).toHaveBeenCalled();
+  });
+
+  it("lets the sound ring out when the picture ends on its own", async () => {
+    const { audio, source } = fakeAudio("running");
+    const h = testHost({ audio });
+    const played = playIntro(
+      document,
+      { clip: clip(), from: 0, sound: () => new Float32Array(10), reducedMotion: false },
+      h.host,
+    );
+    h.tick(2500);
+    await played;
+    expect(source.stop).not.toHaveBeenCalled();
+    expect(audio.close).not.toHaveBeenCalled();
+    (source as unknown as { onended: () => void }).onended();
     expect(audio.close).toHaveBeenCalled();
   });
 

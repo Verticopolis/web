@@ -1,7 +1,9 @@
 /**
  * Verticopolis's Gumlark studio intro, "Bubble Lift", as the game opens. It
  * plays over the loading screen while the game loads underneath, so it never
- * holds the game back, and a press, click, tap or key skips it. The first
+ * holds the game back, and a press, click, tap or key skips to its finished
+ * logo. The logo stays until the game's first screen is up and then gives way
+ * to it, so the intro is the only loading screen a player sees after it. The first
  * time on a browser it plays in full; after that only its end, the lark
  * landing on the wordmark. Its sound follows the game's mute, and plays only
  * where the browser lets a page play sound before a press. With reduced
@@ -11,6 +13,7 @@
  * gallery, the visual baselines) never sees it. `?debug=intro` plays it in
  * full on any load without touching the latch, so it can be previewed.
  */
+import { BOOT_READY_CLASS } from "../../bootCover";
 import { DEBUG_FLAG, debugFlagOn } from "../../debugFlags";
 import { loadPrefs, reducedMotionActive } from "../../storage/Prefs";
 import { shellMuted } from "../../storage/shellMute";
@@ -19,6 +22,9 @@ import { pageHost, playIntro, type IntroHost } from "./player";
 
 /** The localStorage latch, set once the whole intro has played here. */
 export const INTRO_SEEN_KEY = "vc-gumlark-intro";
+/** The longest the finished logo waits for the game's first screen; past
+ *  it, a load that runs very long shows the loading screen and its progress. */
+export const INTRO_HOLD_MAX_MS = 15000;
 /** How far past the pop the short intro starts, in seconds. */
 export const SHORT_INTRO_AFTER_POP = 0.3;
 
@@ -73,15 +79,30 @@ export interface IntroPage {
   readonly muted: boolean;
   readonly reducedMotion: boolean;
   readonly host: IntroHost;
+  /** Settles when the game's first screen is up (bootCoverDone); the logo
+   *  waits for it at most INTRO_HOLD_MAX_MS. */
+  readonly ready: () => Promise<unknown>;
+}
+
+let introGone: Promise<void> = Promise.resolve();
+
+/** Settles once this load's intro has gone from the screen (at once when it
+ *  plays none), so what the game opens with on top of its first screen, such
+ *  as the welcome window, is never drawn over the intro. */
+export function afterGumlarkIntro(): Promise<void> {
+  return introGone;
 }
 
 /** Plays the intro this load calls for; resolves when it is over (at once
  *  when there is none). A preview never sets the latch. Never throws. */
 export async function startGumlarkIntro(page: IntroPage): Promise<void> {
+  let gone = () => {};
+  introGone = Promise.resolve();
   try {
     const forced = debugFlagOn(page.search, DEBUG_FLAG.intro);
     const length = introLength({ automated: page.automated, forced, storage: page.storage });
     if (length === "none") return;
+    introGone = new Promise<void>((r) => (gone = r));
     await playIntro(
       page.doc,
       {
@@ -89,13 +110,44 @@ export async function startGumlarkIntro(page: IntroPage): Promise<void> {
         from: introStart(length),
         sound: page.muted ? null : bubbleLiftSound,
         reducedMotion: page.reducedMotion,
+        ready: Promise.race([page.ready(), new Promise<void>((r) => page.host.later(r, INTRO_HOLD_MAX_MS))]),
+        gone,
       },
       page.host,
     );
     if (length === "full" && !forced) latchIntro(page.storage);
   } catch {
-    /* an intro must never break boot */
+    gone(); // an intro must never break boot, or hold back what follows it
   }
+}
+
+/** The loading screen's id in index.html. */
+const BOOT_COVER_ID = "boot-cover";
+
+/**
+ * Settles once the loading screen has finished (the game's first screen is
+ * up) or gone (boot stopped with a message), then takes the loading screen
+ * away at once, so the intro gives way straight to the game. Watches only the
+ * cover's class and its parent's children, and stops watching when done.
+ */
+export function bootCoverDone(doc: Document): Promise<void> {
+  return new Promise<void>((resolve) => {
+    const cover = doc.getElementById(BOOT_COVER_ID);
+    const parent = cover?.parentNode;
+    const done = () => !cover?.isConnected || cover.classList.contains(BOOT_READY_CLASS);
+    const finish = () => {
+      cover?.remove();
+      resolve();
+    };
+    if (!cover || !parent || done()) return finish();
+    const watch = new MutationObserver(() => {
+      if (!done()) return;
+      watch.disconnect();
+      finish();
+    });
+    watch.observe(cover, { attributes: true, attributeFilter: ["class"] });
+    watch.observe(parent, { childList: true });
+  });
 }
 
 /** The intro for this page, read from the browser. */
@@ -117,5 +169,6 @@ export function gumlarkIntroOnPage(win: Window): Promise<void> {
     muted,
     reducedMotion,
     host: pageHost(win),
+    ready: () => bootCoverDone(win.document),
   });
 }
