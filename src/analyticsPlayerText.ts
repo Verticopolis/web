@@ -12,7 +12,9 @@
  * memory only and never stored or sent:
  * - **Sources** ({@link addPlayerTextSource}): read at report time, so the open
  *   tower's name, the My Towers list and the rest are never copied on a pump,
- *   tick or frame. A report happens at most a few times a page life.
+ *   tick or frame. A report happens at most a few times a page life. A play
+ *   recording (`analyticsReplay.ts`, only after the player's OK) also reads
+ *   them, at most once a second and whenever {@link playerTextVersion} moves.
  * - **Remembered text** ({@link rememberPlayerText}): names that may no longer
  *   be in any source, such as a tower's name before a rename or the file name of
  *   an import, noted at that cold moment. The newest {@link MAX_REMEMBERED} stay.
@@ -39,6 +41,13 @@ export type PlayerTextSource = () => Iterable<string | null | undefined> | null 
 
 const sources: PlayerTextSource[] = [];
 const remembered: string[] = [];
+let version = 0;
+
+/** A number that changes whenever the game notes new player text, so a cached
+ *  list of names knows to rebuild. */
+export function playerTextVersion(): number {
+  return version;
+}
 
 /** The names the game gives a tower or file the player left unnamed (`UI.ts`,
  *  `fileSpace.ts`, `towerDocument.ts`). They are the game's words, so a report
@@ -57,9 +66,11 @@ function usable(text: unknown): string | null {
  *  removes it. */
 export function addPlayerTextSource(source: PlayerTextSource): () => void {
   sources.push(source);
+  version++;
   return () => {
     const at = sources.indexOf(source);
     if (at >= 0) sources.splice(at, 1);
+    version++;
   };
 }
 
@@ -72,6 +83,7 @@ export function rememberPlayerText(text: string | null | undefined): void {
   if (at >= 0) remembered.splice(at, 1);
   remembered.unshift(t);
   if (remembered.length > MAX_REMEMBERED) remembered.length = MAX_REMEMBERED;
+  version++;
 }
 
 /** A file name, and the same name without its last extension when it has one
@@ -188,4 +200,5 @@ export function scrubJsonEcho(message: string): string {
 export function resetPlayerTextForTest(): void {
   sources.length = 0;
   remembered.length = 0;
+  version++;
 }

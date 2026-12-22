@@ -481,9 +481,9 @@ The game asks "Can we record how you play?" once, in a small window at the
 bottom right, 20 seconds after the game starts (owner, 2026-12-22,
 `src/game/replayFlow.ts`). Only an OK loads posthog-js, which keeps a
 first-party cookie and records the page's DOM: the tower's canvas is blocked,
-inputs are masked, and player text is scrubbed (`src/analyticsReplay.ts`).
-Nothing else is captured by posthog-js (no autocapture, page views, errors or
-console). The question is never shown, and nothing records, in the desktop build,
+inputs are masked, and player text is scrubbed from text and from every attribute but the ones that only shape the page (`src/analyticsReplay.ts`). Named rooms are a player-text source (`src/game/playerTextSources.ts`), and the mask's name list rebuilds as soon as the game notes a new name, otherwise at most once a second.
+Nothing else is captured by posthog-js (no autocapture, page views, errors,
+console or feature flags). The question is never shown, and nothing records, in the desktop build,
 on a host that sends nothing, or when the browser sends Global Privacy Control
 (`recordingsOffered` in `src/analyticsConsent.ts`). The answer is kept in
 `localStorage` `vc-recordings` and never sent. While a recording runs, every

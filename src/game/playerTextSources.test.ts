@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { knownPlayerText, resetPlayerTextForTest } from "../analyticsPlayerText";
-import { wirePlayerTextSources } from "./playerTextSources";
+import { namedRooms, wirePlayerTextSources } from "./playerTextSources";
 
 const m = vi.hoisted(() => ({
   files: vi.fn(() => [] as { name: string }[]),
@@ -74,5 +74,24 @@ describe("the game's player text sources (#607)", () => {
     expect(knownPlayerText()).toEqual(["Second"]);
     expect(first.enginePort.towerName).not.toHaveBeenCalled();
     expect(m.files).toHaveBeenCalledOnce();
+  });
+
+  it("names every room the player labeled, and no room that carries its kind's name", () => {
+    const rooms = vi.fn(() => ({
+      labels: ["Office", "Joe's Diner", "Condo", "Sky Suites"],
+      kindNames: ["Office", "Condo", "Fast Food"],
+    }));
+    wirePlayerTextSources({ enginePort: { towerName: vi.fn(() => undefined) } }, rooms);
+    expect(knownPlayerText().sort()).toEqual(["Joe's Diner", "Sky Suites"]);
+    expect(rooms).toHaveBeenCalledTimes(1);
+  });
+
+  it("lists no room before a tower is up", () => {
+    wirePlayerTextSources({ enginePort: { towerName: vi.fn(() => undefined) } }, () => null);
+    expect(knownPlayerText()).toEqual([]);
+  });
+
+  it("namedRooms skips the catalog's own names", () => {
+    expect([...namedRooms(["Office", "Corner Office"], ["Office"])]).toEqual(["Corner Office"]);
   });
 });

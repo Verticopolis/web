@@ -21,8 +21,8 @@ About 20 seconds into your first game, a small window asks "Can we record how yo
 
 If you pick OK:
 
-- The game keeps one more cookie, named `ph_` followed by a code for our PostHog project and then `_posthog`. It holds a random visitor ID and the current recording's ID, so we can see when the same browser comes back. It belongs to the game's own address only, and it lasts up to a year.
-- The game records its windows, menus, buttons and clicks while you play, so we can watch where players get stuck. The tower itself is drawn on a canvas, which is left out of the recording. Anything you type is hidden, and any name of yours the game knows (a tower's, a file's or a facility's) is replaced before it is sent.
+- The game keeps one more cookie, named `ph_` followed by a code for our PostHog project and then `_posthog`. It holds a random visitor ID, the current recording's ID, the address of the first page you opened that visit, and PostHog's own settings for recording, so we can see when the same browser comes back. It belongs to the game's own address only, and it lasts up to a year.
+- The game records its windows, menus, buttons and clicks while you play, so we can watch where players get stuck. The tower itself is drawn on a canvas, which is left out of the recording. Anything you type is hidden, and any name of yours the game knows (a tower's, a file's or a facility's) is replaced before it is sent, in the text on screen and in the labels behind it alike.
 - Recordings go from your browser, through our own analytics address (`e.gumlark.com`), to PostHog, the service we use to watch them. PostHog receives your IP address with each recording, as any website does; the game asks it not to look up where you are. PostHog deletes each recording after 30 days.
 - While a recording runs, the game's anonymous counts carry that recording's ID, so the counts and the recording line up.
 

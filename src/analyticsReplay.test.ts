@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { rememberPlayerText, resetPlayerTextForTest } from "./analyticsPlayerText";
+import { addPlayerTextSource, rememberPlayerText, resetPlayerTextForTest } from "./analyticsPlayerText";
 import { setRelayLink, type RelayLink } from "./analyticsRelay";
 import {
   MASK_REFRESH_MS,
+  maskPlayerAttribute,
   REPLAY_COOKIE,
   maskPlayerText,
   recordingsRunning,
@@ -23,6 +24,7 @@ function fakeClient(sessionId = "rec-1") {
     set_config: vi.fn(),
     startSessionRecording: vi.fn(),
     stopSessionRecording: vi.fn(),
+    reset: vi.fn(),
     get_session_id: vi.fn(() => sessionId),
   } satisfies ReplayClient;
 }
@@ -58,6 +60,7 @@ describe("replayConfig", () => {
     ] as const)
       expect(c[off], off).toBe(false);
     expect(c.disable_surveys).toBe(true);
+    expect(c.advanced_disable_feature_flags).toBe(true);
     expect(c.disable_external_dependency_loading).toBe(true);
   });
 
@@ -69,6 +72,8 @@ describe("replayConfig", () => {
     rememberPlayerText("Glass Spire");
     expect(rec.maskTextFn!("Glass Spire, floor 3")).not.toContain("Glass Spire");
     expect(rec.maskTextFn!("Lobby")).toBe("Lobby");
+    const maskAttribute = (rec as { maskAttributeFn: (name: string, value: string) => string }).maskAttributeFn;
+    expect(maskAttribute("aria-label", "Open Glass Spire")).not.toContain("Glass Spire");
   });
 });
 
@@ -80,12 +85,34 @@ describe("maskPlayerText", () => {
     expect(out.startsWith("Saved ")).toBe(true);
   });
 
-  it("reuses its list for a second, then picks up new names", () => {
-    rememberPlayerText("First Name");
+  it("picks up a name the game just noted without waiting out the second", () => {
     maskPlayerText("x", 0);
-    rememberPlayerText("Second Name");
+    rememberPlayerText("Fresh Name");
+    expect(maskPlayerText("Fresh Name", 1)).not.toContain("Fresh Name");
+  });
+
+  it("reuses its list for a second when nothing was noted, then reads the sources again", () => {
+    let names = ["First Name"];
+    addPlayerTextSource(() => names);
+    maskPlayerText("x", 0);
+    names = ["Second Name"];
     expect(maskPlayerText("Second Name", MASK_REFRESH_MS - 1)).toBe("Second Name");
     expect(maskPlayerText("Second Name", MASK_REFRESH_MS)).not.toContain("Second Name");
+  });
+});
+
+describe("maskPlayerAttribute", () => {
+  it("masks player text in words-bearing attributes", () => {
+    rememberPlayerText("Glass Spire");
+    for (const name of ["aria-label", "title", "alt", "placeholder", "value", "data-name"])
+      expect(maskPlayerAttribute(name, "Glass Spire", 0), name).not.toContain("Glass Spire");
+  });
+
+  it("leaves attributes that only shape the page alone", () => {
+    rememberPlayerText("win");
+    expect(maskPlayerAttribute("class", "win", 0)).toBe("win");
+    expect(maskPlayerAttribute("ID", "win", 0)).toBe("win");
+    expect(maskPlayerAttribute("aria-hidden", "win", 0)).toBe("win");
   });
 });
 
@@ -144,6 +171,7 @@ describe("stopRecordings", () => {
     const doc = { cookie: "" };
     stopRecordings(doc);
     expect(c.stopSessionRecording).toHaveBeenCalledTimes(1);
+    expect(c.reset).toHaveBeenCalledTimes(1);
     expect(c.set_config).toHaveBeenLastCalledWith({ disable_persistence: true });
     expect(lastLink()).toBeNull();
     expect(doc.cookie).toBe(`${REPLAY_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax`);
