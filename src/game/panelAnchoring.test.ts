@@ -246,6 +246,55 @@ describe("selectedScreenRect", () => {
   });
 });
 
+describe("a shaft's card while the shaft grows (QA: Extend up walked the card onto Sell)", () => {
+  const open = (transport: { x: number; width: number; top: number }, id = 7) =>
+    makeApp({ selected: { type: "transport", id }, isEditorOpen: true, transport });
+  const anchoredY = (ui: ReturnType<typeof makeApp>["ui"]) => ui.anchorEditor.mock.lastCall?.[0].y;
+
+  it("stays beside the floor it opened at when Extend up raises the top", () => {
+    const transport = { x: 8, width: 4, top: 25 };
+    const { app, ui } = open(transport);
+    positionPanels(app);
+    transport.top = 26;
+    positionPanels(app);
+    transport.top = 27;
+    positionPanels(app);
+    expect(anchoredY(ui)).toBe(worldToScreenY(25));
+  });
+
+  it("follows the top down when it drops under that floor, such as an undo", () => {
+    const transport = { x: 8, width: 4, top: 25 };
+    const { app, ui } = open(transport);
+    positionPanels(app);
+    transport.top = 22;
+    positionPanels(app);
+    expect(anchoredY(ui)).toBe(worldToScreenY(22));
+  });
+
+  it("opens beside the new top once the card closed and opens again", () => {
+    const transport = { x: 8, width: 4, top: 25 };
+    const parts = { selected: { type: "transport", id: 7 } as GameApp["selected"], isEditorOpen: true, transport };
+    const { app, ui } = makeApp(parts);
+    positionPanels(app);
+    transport.top = 28;
+    ui.isEditorOpen.mockReturnValue(false);
+    positionPanels(app);
+    ui.isEditorOpen.mockReturnValue(true);
+    positionPanels(app);
+    expect(anchoredY(ui)).toBe(worldToScreenY(28));
+  });
+
+  it("anchors another shaft at its own top", () => {
+    const first = { x: 8, width: 4, top: 25 };
+    const { app, ui } = open(first);
+    positionPanels(app);
+    app.selected = { type: "transport", id: 9 };
+    first.top = 30;
+    positionPanels(app);
+    expect(anchoredY(ui)).toBe(worldToScreenY(30));
+  });
+});
+
 describe("positionPanels with a facility card the player moved", () => {
   afterEach(() => vi.restoreAllMocks());
   const office = {
