@@ -93,6 +93,8 @@ export interface IntroPage {
 }
 
 let introGone: Promise<void> = Promise.resolve();
+/** Whether this load's intro got to play its sound. */
+let introHeard = false;
 
 /** Settles once this load's intro has gone from the screen (at once when it
  *  plays none), so what the game opens with on top of its first screen, such
@@ -101,11 +103,18 @@ export function afterGumlarkIntro(): Promise<void> {
   return introGone;
 }
 
+/** Whether the page may play sound once the intro has gone without a new
+ *  press: its sound played, or the player has pressed on the page before. */
+export function soundAllowedAfterIntro(nav: Navigator): boolean {
+  return introHeard || (nav as { userActivation?: { hasBeenActive?: boolean } }).userActivation?.hasBeenActive === true;
+}
+
 /** Plays the intro this load calls for; resolves when it is over (at once
  *  when there is none). A preview never sets the latch. Never throws. */
 export async function startGumlarkIntro(page: IntroPage): Promise<void> {
   let gone = () => {};
   introGone = Promise.resolve();
+  introHeard = false;
   try {
     const forced = debugFlagOn(page.search, DEBUG_FLAG.intro);
     const length = introLength({ automated: page.automated, desktop: page.desktop, forced, storage: page.storage });
@@ -120,6 +129,7 @@ export async function startGumlarkIntro(page: IntroPage): Promise<void> {
         reducedMotion: page.reducedMotion,
         ready: Promise.race([page.ready(), new Promise<void>((r) => page.host.later(r, INTRO_HOLD_MAX_MS))]),
         gone,
+        heard: () => (introHeard = true),
       },
       page.host,
     );

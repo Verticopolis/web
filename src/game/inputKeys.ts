@@ -5,7 +5,7 @@ import { isPrimaryPress, noButtonHeld } from "@verticopolis/components/windows/o
 import { keyId } from "@verticopolis/components/windows/overviewMapKeys";
 import { isSpaceKey, wheelZoomDelta } from "@verticopolis/components/model/inputEvents";
 import { heldEnter } from "./heldEnter";
-import { startDesktopSound } from "./shellMusic";
+import { startOpeningSound } from "./shellMusic";
 
 /**
  * Keyboard play + audio-kick + pagehide wiring, split out of the `GameApp`
@@ -578,10 +578,10 @@ export function bindKeys(app: GameApp, signal?: AbortSignal): void {
   };
   window.addEventListener("pointerdown", kick, { signal, capture: true });
   window.addEventListener("keydown", kick, { signal, capture: true });
-  // The desktop build's shell lets sound play without a gesture, so the
-  // title screen's theme starts as the game opens, from the shell's beat when
-  // it passed one. The listeners stay, in case a shell holds sound back.
-  startDesktopSound(app.audio);
+  // The desktop build's theme starts as the game opens (its shell lets sound
+  // play); the web's starts as the intro goes where the page may play sound.
+  // The listeners stay, in case a shell or a browser holds sound back.
+  startOpeningSound(app.audio);
   // Don't let a pending debounced pref write die with the page.
   window.addEventListener("pagehide", () => flushPrefsSave(app), { signal });
 }
