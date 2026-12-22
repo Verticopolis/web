@@ -67,6 +67,20 @@ describe("cookieless error tracking", () => {
     expect(props).toMatchObject({ source: "app.js", lineno: 5, colno: 9 });
   });
 
+  it("sends the stack's frames so PostHog can map them through the source maps", () => {
+    const e = new TypeError("cannot read x");
+    e.stack = `TypeError: cannot read x\n    at boom (${location.origin}/assets/main-abc.js:5:9)`;
+    fireError({ error: e, message: "cannot read x" });
+    expect(sentException()).toMatchObject({
+      stacktrace: {
+        type: "raw",
+        frames: [
+          { filename: `${location.origin}/assets/main-abc.js`, function: "boom", lineno: 5, colno: 9, in_app: true },
+        ],
+      },
+    });
+  });
+
   it("carries a top-level $exception_type for dashboard breakdowns", () => {
     fireError({ error: new TypeError("nope"), message: "nope" });
     // A top-level copy of the type, so a trends breakdown need not reach into

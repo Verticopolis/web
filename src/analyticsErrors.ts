@@ -3,6 +3,7 @@ import { sendException } from "./analyticsRelay";
 import { getCommonProps } from "./analytics";
 import { createEventThrottle } from "./analyticsThrottle";
 import { isBrowserExtensionError } from "./analyticsErrorOrigin";
+import { stackFrames } from "./analyticsStackFrames";
 import {
   MAX_PLAYER_TEXT,
   knownPlayerText,
@@ -55,10 +56,9 @@ import {
  * cap payload SIZE; the scrubber covers what the text says. The scrub runs only
  * for a report that passed the cap and dedup, so an error repeating every frame
  * costs nothing more than before.
- * Structured stack FRAMES are deliberately not parsed in this first version: with
- * no source maps uploaded they would point at minified positions, so the bounded
- * raw stack string carries the same debugging value at far less code. Frame
- * parsing plus source maps is the natural follow-up.
+ * Stack frames are parsed from the scrubbed stack (`analyticsStackFrames.ts`)
+ * so PostHog can map them through the build's source maps; the bounded raw
+ * stack string still goes along.
  */
 
 /** Longest exception type kept (characters). `error.name` is normally a short
@@ -88,6 +88,15 @@ const throttle = createEventThrottle(MAX_ERRORS_PER_PAGE_LIFE);
  *  recurse into the `error` handler and spiral. */
 let reporting = false;
 let installed = false;
+
+/** This page's origin, which marks a stack frame as the game's own code. */
+function pageOrigin(): string {
+  try {
+    return typeof location !== "undefined" ? location.origin : "";
+  } catch {
+    return "";
+  }
+}
 
 /** Clamp a value to a maximum length, appending an ellipsis marker when cut. */
 function clamp(text: string, max: number): string {
@@ -248,14 +257,14 @@ function report(
 
     const properties: Record<string, unknown> = {
       ...getCommonProps(), // version / platform / distribution_channel / returning / tenure / recency / display
-      // Canonical PostHog Error Tracking shape. Frames are left empty in this
-      // first version (no source maps); the raw stack below carries the trace.
+      // Canonical PostHog Error Tracking shape. The frames come from the
+      // scrubbed stack, so PostHog can map them back through the source maps.
       $exception_list: [
         {
           type: sentType,
           value: sentMessage,
           mechanism: { handled, synthetic },
-          stacktrace: { type: "raw", frames: [] },
+          stacktrace: { type: "raw", frames: stackFrames(sentStack, pageOrigin()) },
         },
       ],
       // Also a top-level copy so a dashboard trend can break errors down by type

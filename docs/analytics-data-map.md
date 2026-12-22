@@ -156,7 +156,10 @@ Outside the typed vocabulary:
 
 - **`$exception`** (`src/analyticsErrors.ts`): an uncaught error or rejection,
   with its type, message, a fingerprint and a raw stack clamped to 2,000
-  characters, at most 10 a page life. Player text is scrubbed before it is sent
+  characters, at most 10 a page life. Up to 12 stack frames (file, function,
+  line, column, and whether the file is the game's own) are parsed from the
+  scrubbed stack into `$exception_list` (`src/analyticsStackFrames.ts`), so
+  PostHog Error Tracking can map them through the build's source maps. Player text is scrubbed before it is sent
   (#607, `src/analyticsPlayerText.ts`): every whole-word, any-case match of a
   name the game knows becomes `<player text>` in the type, message, stack,
   source and fingerprint. The known names are the open tower's (from the engine and from the name box
@@ -164,7 +167,7 @@ Outside the typed vocabulary:
   Towers and the linked folder, every tower in File > Open Recent (each read
   when a report is about to go out, with and without a file extension), and any
   tower, facility or imported file name from a rename or import in the same page
-  life. In a JSON error, everything from the first quote to the last (the start
+  life, and every room the player named in the open tower. In a JSON error, everything from the first quote to the last (the start
   of the file being read) is blanked, in the message and where the stack
   repeats it. Names under two characters, and the names the game
   gives an unnamed tower or file (`Tower`, `Tower One`), are left alone. What the
