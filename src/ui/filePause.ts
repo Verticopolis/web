@@ -17,11 +17,12 @@ import { DESKTOP_BUILD } from "../deployTarget";
 export const PAUSED_FOR_FILES = "Paused while you pick a file";
 
 /**
- * How long a system dialog has to take the page's focus before the hold lets
- * go: a picker that never showed (a browser that saves a download straight to
- * its folder) must not leave the tower paused.
+ * How long the desktop build's Save dialog has to take the page's focus before
+ * the hold lets go, so a download saved without asking never leaves the tower
+ * paused. Long enough for a slow first dialog of the session to show. The file
+ * pickers need no such wait: they always answer.
  */
-export const NO_DIALOG_MS = 1500;
+export const NO_DIALOG_MS = 5000;
 
 const pauses = new WeakMap<UI, HelpPause>();
 
@@ -29,7 +30,11 @@ const pauses = new WeakMap<UI, HelpPause>();
 function filePause(ui: UI): HelpPause {
   let pause = pauses.get(ui);
   if (!pause) {
-    pause = towerPause(ui, PAUSED_FOR_FILES, announceLive);
+    pause = towerPause(ui, PAUSED_FOR_FILES, (text) => {
+      // Everything outside an open dialog is inert, so the page's live region
+      // would not be read; the Pause button's own label says it meanwhile.
+      if (!(ui.el.modal as HTMLDialogElement).open) announceLive(text);
+    });
     pauses.set(ui, pause);
   }
   return pause;
@@ -55,13 +60,14 @@ const realTimer: HoldTimer = {
 /**
  * Hold `pause` while a system file dialog is open. A dialog takes the page's
  * focus, so the hold ends the first time the page is visible and focused
- * after losing it, when the returned function is called (the picker
- * answered), or after {@link NO_DIALOG_MS} if the page never lost focus.
- * Ends once.
+ * after losing it, or when the returned function is called (the picker
+ * answered). Given `noDialogMs`, it also ends after that long if the page
+ * never lost focus. Ends once.
  */
 export function holdForSystemDialog(
   pause: HelpPause,
   target: ReturnWatchTarget,
+  noDialogMs: number | null,
   timer: HoldTimer = realTimer,
 ): () => void {
   const release = pause.hold();
@@ -73,16 +79,19 @@ export function holdForSystemDialog(
     if (!here()) left = true;
     else if (left) finish();
   };
-  const handle = timer.set(() => {
-    if (!left) finish();
-  }, NO_DIALOG_MS);
+  const handle =
+    noDialogMs === null
+      ? null
+      : timer.set(() => {
+          if (!left) finish();
+        }, noDialogMs);
   function finish(): void {
     if (done) return;
     done = true;
     win.removeEventListener("blur", check);
     win.removeEventListener("focus", check);
     doc.removeEventListener("visibilitychange", check);
-    timer.clear(handle);
+    if (handle !== null) timer.clear(handle);
     release();
   }
   win.addEventListener("blur", check);
@@ -99,11 +108,11 @@ export function pauseForFileWindow(ui: UI): void {
 
 /** Pause while a system file picker is open; call the answer when it answers. */
 export function pauseForPicker(ui: UI): () => void {
-  return holdForSystemDialog(filePause(ui), { win: window, doc: document });
+  return holdForSystemDialog(filePause(ui), { win: window, doc: document }, null);
 }
 
 /** Pause while the system's Save dialog for a tower file is open. Only the
  *  desktop build shows one; a browser saves downloads without asking. */
 export function pauseForDownload(ui: UI): void {
-  if (DESKTOP_BUILD) pauseForPicker(ui);
+  if (DESKTOP_BUILD) holdForSystemDialog(filePause(ui), { win: window, doc: document }, NO_DIALOG_MS);
 }

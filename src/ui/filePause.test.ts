@@ -98,7 +98,7 @@ describe("the file pause while the game's Open or Save As window is up", () => {
     const t = tab();
     const clock = timer();
     holdUntilClosed(pause, d.el);
-    holdForSystemDialog(pause, t.target, clock.t);
+    holdForSystemDialog(pause, t.target, NO_DIALOG_MS, clock.t);
     t.dialogOpens();
     d.close();
     expect(speed(), "the system dialog still holds the pause").toBe(0);
@@ -124,7 +124,7 @@ describe("the file pause while a system file dialog is open", () => {
     const pause = new HelpPause(p, PAUSED_FOR_FILES);
     const t = tab();
     const clock = timer();
-    holdForSystemDialog(pause, t.target, clock.t);
+    holdForSystemDialog(pause, t.target, NO_DIALOG_MS, clock.t);
     t.dialogCloses(); // a focus event before any dialog showed is not a return
     expect(speed()).toBe(0);
     t.dialogOpens();
@@ -140,7 +140,7 @@ describe("the file pause while a system file dialog is open", () => {
     const { p, speed } = ports(2);
     const pause = new HelpPause(p, PAUSED_FOR_FILES);
     const t = tab();
-    const answered = holdForSystemDialog(pause, t.target, timer().t);
+    const answered = holdForSystemDialog(pause, t.target, null, timer().t);
     answered();
     answered();
     expect(speed()).toBe(2);
@@ -152,17 +152,29 @@ describe("the file pause while a system file dialog is open", () => {
     const { p, speed } = ports(1);
     const pause = new HelpPause(p, PAUSED_FOR_FILES);
     const clock = timer();
-    holdForSystemDialog(pause, tab().target, clock.t);
+    holdForSystemDialog(pause, tab().target, NO_DIALOG_MS, clock.t);
     expect(clock.t.set).toHaveBeenCalledWith(expect.any(Function), NO_DIALOG_MS);
     expect(speed()).toBe(0);
     clock.fire();
     expect(speed()).toBe(1);
   });
 
+  it("waits for a picker's answer however long its dialog takes to show", () => {
+    const { p, speed } = ports(2);
+    const pause = new HelpPause(p, PAUSED_FOR_FILES);
+    const clock = timer();
+    const answered = holdForSystemDialog(pause, tab().target, null, clock.t);
+    expect(clock.t.set, "no no-dialog timer for a picker").not.toHaveBeenCalled();
+    expect(speed()).toBe(0);
+    answered();
+    expect(speed()).toBe(2);
+    expect(clock.t.clear).not.toHaveBeenCalled();
+  });
+
   it("leaves an already paused tower paused and says nothing", () => {
     const { p, speed } = ports(0);
     const pause = new HelpPause(p, PAUSED_FOR_FILES);
-    const answered = holdForSystemDialog(pause, tab().target, timer().t);
+    const answered = holdForSystemDialog(pause, tab().target, null, timer().t);
     answered();
     expect(speed()).toBe(0);
     expect(p.announce).not.toHaveBeenCalled();
