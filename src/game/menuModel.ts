@@ -21,7 +21,7 @@ import type {
   MenuItemModel,
   MenuSeparatorModel,
 } from "@verticopolis/components/windows/menuBar";
-import { OTHER_GAME_NAME } from "../ui/otherGameLink";
+import { BASEBALL_GAME_NAME, BASEBALL_GAME_URL, OTHER_GAME_NAME } from "../ui/otherGameLink";
 
 const sep = (id?: string, className?: string, hidden?: boolean): MenuSeparatorModel => ({
   kind: "separator",
@@ -47,13 +47,14 @@ const deskItem = (id: string, win: string, label: string, checked: boolean): Men
 });
 
 /** What the bar needs from the page: where Sponsor goes, if it is offered
- *  at all, what its pick reports, and whether the other game's item shows. */
+ *  at all, what its pick reports, and whether our other games' items show. */
 export interface GameMenuOptions {
   /** GitHub Sponsors, or null where Sponsor is left out (the Android app). */
   readonly sponsorUrl: string | null;
   readonly onSponsor: () => void;
-  /** Whether the item that opens the window about our other game shows: it
-   *  is left out wherever Sponsor is. */
+  /** Whether the items for our other games show, the window about Blueprints
+   *  and the link to the baseball game: both are left out wherever Sponsor
+   *  is. */
   readonly otherGameOffered: boolean;
   /** The pick handler for item `id`: menuBarHost.ts runs the actions the
    *  game registered for it. */
@@ -208,6 +209,15 @@ function gameMenus({ sponsorUrl, onSponsor, otherGameOffered }: Omit<GameMenuOpt
           // The window about our other game (UI.showOtherGame), wherever
           // Sponsor shows.
           { id: "mb-other-game", label: `${OTHER_GAME_NAME}…`, ...(otherGameOffered ? {} : { hidden: true }) },
+          // Our baseball game, a plain link that opens it in a new tab,
+          // wherever Sponsor shows.
+          {
+            id: "mb-baseball-game",
+            label: BASEBALL_GAME_NAME,
+            ...(otherGameOffered ? { href: BASEBALL_GAME_URL } : { hidden: true }),
+            target: "_blank",
+            rel: "noopener noreferrer",
+          },
           // About opens About this game: the version, the diagnostics,
           // Report a problem and the privacy link.
           { id: "btn-about", label: "About Verticopolis…" },

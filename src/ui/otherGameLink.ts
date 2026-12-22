@@ -12,3 +12,11 @@ export const OTHER_GAME_URL = "https://verticopolis.itch.io/blueprints";
  *  button opens in a new tab (owner, 2026-12-21). A link only: nothing from
  *  YouTube loads inside the game. */
 export const OTHER_GAME_TRAILER_URL = "https://www.youtube.com/watch?v=OivJRQzy0Bg";
+
+/** Our baseball game's name, which the Help menu's link to it reads (owner,
+ *  2026-12-22). */
+export const BASEBALL_GAME_NAME = "BlipIt Baseball Legends";
+
+/** Where that link goes: the baseball game itself, free in the browser. It
+ *  opens in a new tab and shows wherever the Sponsor link does. */
+export const BASEBALL_GAME_URL = "https://blipit.net/";

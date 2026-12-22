@@ -3,7 +3,7 @@ import { drawFragment, drawElement, mountPage } from "../ui/testing/litTestUtils
 import { patchTopBar } from "../ui/topBar";
 import { html } from "lit-html";
 import type { GameApp } from "../main";
-import { OTHER_GAME_NAME } from "../ui/otherGameLink";
+import { BASEBALL_GAME_NAME, BASEBALL_GAME_URL, OTHER_GAME_NAME } from "../ui/otherGameLink";
 
 const map = vi.hoisted(() => ({ open: false, set: vi.fn() }));
 const files = vi.hoisted(() => ({ showOpenDialog: vi.fn(), showSaveAsDialog: vi.fn() }));
@@ -346,6 +346,25 @@ describe("wireMenus", () => {
     mount();
     wireMenus(fakeApp().app);
     expect($("mb-other-game").hidden).toBe(true);
+  });
+
+  it("the baseball game's item links to it in a new tab, reports its pick, and leaves with Sponsor", () => {
+    wireMenus(fakeApp().app);
+    const link = $("mb-baseball-game") as HTMLAnchorElement;
+    expect(link.hidden).toBe(false);
+    expect(link.textContent).toContain(BASEBALL_GAME_NAME);
+    expect([link.href, link.target, link.rel]).toEqual([BASEBALL_GAME_URL, "_blank", "noopener noreferrer"]);
+    $("mb-help").click();
+    link.addEventListener("click", (e) => e.preventDefault()); // no navigation in the test page
+    link.click();
+    expect(menus.pick).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ menu: "help", item: "baseball_game" }),
+    );
+    sponsor.offered = false;
+    mount();
+    wireMenus(fakeApp().app);
+    expect($("mb-baseball-game").hidden).toBe(true);
+    expect($("mb-baseball-game").hasAttribute("href")).toBe(false);
   });
 
   it("on the title screen, the menus that need a tower leave the bar, the items that need one gray, and New Tower presses the title screen's own button", async () => {
