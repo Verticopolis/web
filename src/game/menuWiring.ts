@@ -241,13 +241,8 @@ export function wireMenus(app: GameApp): MenuBar | null {
   on(TOWER_CALL_ITEM.exterminator, () => void confirmExterminate(app, { reopenStats: false }));
   on("mb-rules", () => ui.showTowerRules());
   on("mb-win-map", () => setOverviewMapOpen(app, !overviewMapOpen(app)));
-  // Options.
-  // Its check follows at once, so the desk's tray speaker and Control Panel
-  // show the change without a menu opening.
-  on("mb-sound", () => {
-    ui.cb.onToggleAudio();
-    setMenuState({ "mb-sound": { checked: !ui.cb.isMuted() } });
-  });
+  // Options. The toggle sets the item's check itself (UI.setAudioGlyph).
+  on("mb-sound", () => void ui.cb.onToggleAudio());
   on("mb-win-tools", () => document.getElementById(PALETTE_COLLAPSE_BUTTON_ID)?.click());
   on("mb-fullscreen", () => toggleFullScreen(ui));
   // Help.

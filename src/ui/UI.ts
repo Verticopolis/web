@@ -27,7 +27,7 @@ import { wireBulletinReadBack } from "./bulletinReadBack";
 import type { ModalOpts, ModalPrecedence, NoticeKind } from "@verticopolis/components/windows/modalPrecedence";
 import { ModalShell, type ModalView } from "@verticopolis/components/windows/uiModal";
 import { isEngineStopped } from "../game/interactionState";
-import { onMenuItem } from "../game/menuBarHost";
+import { onMenuItem, setMenuState } from "../game/menuBarHost";
 
 export type Tool =
   { type: "build"; kind: FacilityKind } | { type: "bulldoze" } | { type: "inspect" } | { type: "skyBridge" };
@@ -295,9 +295,13 @@ export class UI {
     return (this.el.modal as HTMLDialogElement).open;
   }
 
-  /** Topbar mute glyph, set by toggleMute for every caller so all views agree (SPEC-splash-mute CAP-2). */
+  /** Topbar mute glyph and Options > Sound's check, set at boot and by toggleMute
+   *  for every caller so all views agree (SPEC-splash-mute CAP-2). The desk's tray
+   *  speakers and Control Panel read that check, so a mute from the bar or a
+   *  muted start shows there too. */
   setAudioGlyph(muted: boolean): void {
     patchTopBar({ muted });
+    setMenuState({ "mb-sound": { checked: !muted } });
   }
 
   /** Undo, from the bar's button or the Edit menu: only while there is a step

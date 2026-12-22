@@ -179,14 +179,6 @@ describe("wireMenus", () => {
     expect(ui.cb.onReplayOnboarding).toHaveBeenCalledOnce();
   });
 
-  it("checks Sound at once when it is picked, so the desk's tray and Control Panel follow without a menu opening", () => {
-    const { app, ui } = fakeApp();
-    wireMenus(app);
-    ui.cb.isMuted.mockReturnValue(true);
-    $("mb-sound").click();
-    expect(ui.cb.onToggleAudio).toHaveBeenCalledOnce();
-    expect($("mb-sound").getAttribute("aria-checked")).toBe("false");
-  });
   it("on a desktop Tower Info starts closed and the Bulletin open; both move within their parent (the stage, or the desk on a computer), toggle and remember", () => {
     const { app } = fakeApp();
     wireMenus(app);
