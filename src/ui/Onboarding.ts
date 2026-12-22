@@ -6,6 +6,7 @@ import { trapSplashTab } from "./splashTabTrap";
 import { isDialogOpen, isEngineStopped } from "../game/interactionState";
 import { openFoldedToolsAround } from "./toolsWindow";
 import { DESK_TITLE_CLASS } from "@verticopolis/components/windows/desk/deskTitle";
+import { OnboardingTally, type OnboardStepId, type OnboardingReport } from "./onboardingReport";
 
 /**
  * First-run experience — splash/title screen + a non-blocking "Getting Started"
@@ -44,7 +45,7 @@ export function clearOnboarded(): void {
 }
 
 export interface OnboardStep {
-  id: string;
+  id: OnboardStepId;
   title: string;
   sub: string;
   hintDesktop: string;
@@ -148,6 +149,8 @@ export interface OnboardingOpts {
    *  `false` for the in-game bed once the player enters the tower. Optional so
    *  tests can omit it. */
   setMusicProgram?: (onSplash: boolean) => void;
+  /** Where the `coach_*` counts go; optional for tests and hosts with none. */
+  report?: OnboardingReport;
 }
 
 export class OnboardingController {
@@ -163,6 +166,7 @@ export class OnboardingController {
   private splashKey: ((e: KeyboardEvent) => void) | null = null;
   private panelEl: HTMLElement | null = null;
   private sendOff: ReturnType<typeof setTimeout> | null = null;
+  private readonly tally = new OnboardingTally(() => this.opts.report, ONBOARD_STEPS);
   private readonly onMq = () => {
     this.panelEl?.classList.toggle("onboard--mobile", this.opts.mq.matches);
     return this.active ? this.applyHintAndPulse() : this.setDefaultHint();
@@ -350,7 +354,7 @@ export class OnboardingController {
   /** Begin (or resume) onboarding on `port`. Idempotent — tears down any live
    *  session first so a re-arm (e.g. Replay) can't stack panels. No-ops (returns
    *  false) if already onboarded or if there's nothing left to teach. */
-  arm(port: OnboardingPort): boolean {
+  arm(port: OnboardingPort, replay = false): boolean {
     if (isOnboarded()) return false;
     this.clearSession(); // re-entrancy guard: never leave a second panel behind
     this.port = port;
@@ -365,6 +369,7 @@ export class OnboardingController {
     this.mountPanel();
     this.render();
     this.applyHintAndPulse();
+    this.tally.opened(this.step, replay);
     return true;
   }
 
@@ -384,7 +389,7 @@ export class OnboardingController {
     this.port = port;
     this.step = firstIncompleteStep(port);
     if (this.step >= ONBOARD_STEPS.length) {
-      this.finish();
+      this.finish("swapped");
       return;
     }
     this.render();
@@ -396,6 +401,7 @@ export class OnboardingController {
     if (!this.active || !this.port) return;
     const s = firstIncompleteStep(this.port);
     if (s === this.step) return;
+    this.tally.advanced(this.step, s);
     this.step = s;
     this.opts.chime();
     if (s >= ONBOARD_STEPS.length) {
@@ -453,9 +459,10 @@ export class OnboardingController {
     });
   }
 
-  private finish(): void {
+  private finish(at: "finished" | "swapped" = "finished"): void {
     markOnboarded();
     this.active = false;
+    this.tally.closed(at);
     document.querySelectorAll(".tt-pulse").forEach((n) => n.classList.remove("tt-pulse"));
     this.setDefaultHint();
     if (this.panelEl) {
@@ -471,8 +478,10 @@ export class OnboardingController {
 
   /** Skip / early-dismiss — marks done so it never nags again. */
   private dismiss(): void {
+    const at = this.active ? ONBOARD_STEPS[this.step]?.id : undefined;
     markOnboarded();
     this.clearSession();
+    if (at) this.tally.closed(at);
   }
 
   /** Tear down a live onboarding session (panel + pulse + timer), leaving the

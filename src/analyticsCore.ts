@@ -12,6 +12,7 @@ import type { EngineChoice } from "./engineHost/engineChoice";
 import type { TrapKind } from "@verticopolis/engine/host/hostFault";
 import type { AppActionName } from "./analyticsAppActions";
 import type { FileFailureCode } from "./analyticsActions";
+import type { OnboardCloseAt, OnboardStepId } from "./ui/onboardingReport";
 
 /**
  * Gameplay analytics core: the typed event vocabulary, the cross-cutting common
@@ -292,6 +293,17 @@ export interface GameplayEvents {
    *  referrer's host (`$direct` for none), the landing path and the link's
    *  UTM tags. Never the referrer's path or query. `analyticsPageView.ts`. */
   $pageview: PageViewProps;
+  /** The Getting Started checklist opened (`analyticsCoach.ts`): the step it
+   *  opened on, and whether Help's replay opened it. The funnel's entry. */
+  coach_opened: { at: OnboardStepId; replay: boolean };
+  /** A Getting Started step was done by play, once per step per opening.
+   *  `index` is the step's place in the list, from 0. The studio's shared
+   *  walkthrough shape, the same names other consumers use. */
+  coach_step: { step: OnboardStepId; index: number };
+  /** The Getting Started checklist closed: the step it was skipped at,
+   *  `finished`, or `swapped` (a swap brought in a tower with every step done).
+   *  At most once per opening; a closed tab sends none. */
+  coach_closed: { at: OnboardCloseAt };
   /** The reliability instrument (`analyticsEngineStatus.ts`, issue #1081):
    *  which engine this page life runs, whether it fell back and why, and
    *  whether the engine save writer turned itself off. Every value is a code
