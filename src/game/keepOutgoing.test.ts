@@ -109,7 +109,7 @@ describe("the tower left by opening another", () => {
     expect(await fileSpace.read(own.id)).toEqual(VCTOWER2);
     expect(m.packSave).toHaveBeenCalledExactlyOnceWith(SAVE);
     expect(m.track).toHaveBeenCalledExactlyOnceWith("tower_kept", "file");
-    expect(raw.ui.toast).toHaveBeenCalledWith('Saved "Harmony" in My Towers.', "good");
+    expect(raw.ui.toast).toHaveBeenCalledWith('Saved your last tower, "Harmony", in My Towers.', "good");
     expect(recentTowers()[0], "the kept file tops Open Recent").toMatchObject({
       place: "towers",
       id: own.id,
@@ -195,7 +195,7 @@ describe("the tower left by opening another", () => {
     expect(m.saveOver).toHaveBeenCalledExactlyOnceWith("Harmony.vctower", VCTOWER2);
     expect(fileSpace.list(), "no My Towers copy").toEqual([]);
     expect(m.track).toHaveBeenCalledExactlyOnceWith("tower_kept", "folder");
-    expect(raw.ui.toast).toHaveBeenCalledWith('Saved "Harmony.vctower" in Towers.', "good");
+    expect(raw.ui.toast).toHaveBeenCalledWith('Saved your last tower, "Harmony.vctower", in Towers.', "good");
   });
 
   it("from a linked folder that was unlinked, linked again or lost its OK is kept in My Towers instead", async () => {
