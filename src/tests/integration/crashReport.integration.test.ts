@@ -96,7 +96,7 @@ describe("crash report packaging", () => {
     expect(url.searchParams.get("version")).toBe("1.20.0");
     const what = url.searchParams.get("what-happened")!;
     expect(what).toContain("graphics context was lost");
-    expect(what).toContain("crashed twice in a row");
+    expect(what).toContain("The graphics reset twice within 90 seconds.");
     expect(what).toContain("attaching it to this issue");
   });
 });

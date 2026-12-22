@@ -169,7 +169,7 @@ function crashSummary(crash: CrashDescription): { title: string; lines: string[]
     title: "Game crashed (graphics context lost)",
     lines: [
       "The game crashed: the graphics context was lost while playing.",
-      crash.repeat ? "It crashed twice in a row." : "",
+      crash.repeat ? "The graphics reset twice within 90 seconds." : "",
     ],
   };
 }
