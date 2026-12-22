@@ -47,7 +47,7 @@ const deskItem = (id: string, win: string, label: string, checked: boolean): Men
 });
 
 /** What the bar needs from the page: where Sponsor goes, if it is offered
- *  at all, what its pick reports, and whether the other game's item shows. */
+ *  at all, what its pick reports, and whether our other games' items show. */
 export interface GameMenuOptions {
   /** GitHub Sponsors, or null where Sponsor is left out (the Android app). */
   readonly sponsorUrl: string | null;
