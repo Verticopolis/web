@@ -428,11 +428,72 @@ function buildInsights(ids) {
   return [...specs, ...twins];
 }
 
+/** Referring hosts read as AI assistants by the search tiles (a HogQL regex body). */
+const AI_ASSISTANT_HOSTS =
+  "chatgpt\\\\.com|openai\\\\.com|perplexity\\\\.ai|claude\\\\.ai|gemini\\\\.google\\\\.com|copilot\\\\.microsoft\\\\.com|you\\\\.com|phind\\\\.com|meta\\\\.ai|grok\\\\.com|deepseek\\\\.com";
+
+/** Referring hosts read as search engines by the search tiles (a HogQL regex body). */
+const SEARCH_ENGINE_HOSTS =
+  "google\\\\.[a-z.]+|bing\\\\.com|duckduckgo\\\\.com|yahoo\\\\.com|ecosia\\\\.org|search\\\\.brave\\\\.com|startpage\\\\.com|yandex\\\\.[a-z.]+|baidu\\\\.com|qwant\\\\.com|naver\\\\.com";
+
+/** Each visit's first page view's referring host, production web game only. */
+const FIRST_REFERRER =
+  "SELECT distinct_id, argMin(properties.$referring_domain, timestamp) AS ref FROM events WHERE event = '$pageview' AND properties.environment = 'production' AND properties.platform = 'web' AND {filters} GROUP BY distinct_id";
+
+/** The kind of a search or AI visit, from its first referring host. */
+const SEARCH_KIND = `multiIf(match(ref, '(^|\\\\.)(${AI_ASSISTANT_HOSTS})$'), 'AI assistant', 'Search engine')`;
+
+/** Keeps only visits whose first referring host is a search engine or an AI assistant. */
+const FROM_SEARCH = `match(ref, '(^|\\\\.)(${AI_ASSISTANT_HOSTS}|${SEARCH_ENGINE_HOSTS})$')`;
+
 /** The insight definitions before the twins.
  *  @param {{ newGame: number | null }} ids
  *  @returns {InsightSpec[]} */
 function baseInsights(ids) {
   return [
+    {
+      name: "Visits from search and AI assistants",
+      overview: true,
+      shortId: "QxdcGjQ8",
+      description:
+        "Unique visits (per-tab session id) whose first page view came from a search engine or an AI assistant, by site, production web game only. A lower bound: an assistant that sends no referrer reads as direct. Follows the dashboard date filter, 30 days by default.",
+      query: {
+        kind: "DataVisualizationNode",
+        source: {
+          kind: "HogQLQuery",
+          query: `SELECT ref AS source_site, ${SEARCH_KIND} AS kind, count() AS visits FROM (${FIRST_REFERRER}) WHERE ${FROM_SEARCH} GROUP BY source_site, kind ORDER BY visits DESC LIMIT 50`,
+          filters: { dateRange: { date_from: "-30d" } },
+        },
+        display: "ActionsBar",
+        chartSettings: {
+          xAxis: { column: "source_site" },
+          yAxis: [{ column: "visits", settings: { display: { label: "Visits" } } }],
+        },
+      },
+    },
+    {
+      name: "Search and AI visits that founded a tower",
+      overview: true,
+      shortId: "V7ygZl6i",
+      description:
+        "Of the visits whose first page view came from a search engine or an AI assistant, how many founded a tower (new_game_started). Not 'played': a player who reopens a saved tower sends no founding. Production web game only, per-tab session id. Follows the dashboard date filter, 30 days by default.",
+      query: {
+        kind: "DataVisualizationNode",
+        source: {
+          kind: "HogQLQuery",
+          query: `SELECT ${SEARCH_KIND} AS source, count() AS visits, countIf(distinct_id IN (SELECT distinct_id FROM events WHERE event IN ('new_game_started', 'game_started') AND properties.environment = 'production' AND properties.platform = 'web' AND {filters})) AS founded_a_tower FROM (${FIRST_REFERRER}) WHERE ${FROM_SEARCH} GROUP BY source ORDER BY visits DESC LIMIT 10`,
+          filters: { dateRange: { date_from: "-30d" } },
+        },
+        display: "ActionsBar",
+        chartSettings: {
+          xAxis: { column: "source" },
+          yAxis: [
+            { column: "visits", settings: { display: { label: "Visits" } } },
+            { column: "founded_a_tower", settings: { display: { label: "Founded a tower" } } },
+          ],
+        },
+      },
+    },
     {
       name: "Boots, sessions & new games over time",
       description:

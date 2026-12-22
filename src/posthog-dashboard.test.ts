@@ -108,6 +108,8 @@ describe("posthog-dashboard planAdditions (add-only sync)", () => {
       "Sky bridge looks (Modern)",
     ]);
     expect(plan.added).toEqual([
+      "Visits from search and AI assistants",
+      "Search and AI visits that founded a tower",
       "Active devices, weekly (visit note)",
       "First-week return curve (devices)",
       "Session FPS by tower size and speed",
