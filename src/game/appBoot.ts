@@ -31,8 +31,6 @@ import { answerGamePresence } from "../ui/fromGame";
 import { initInstallAffordance } from "./installAffordance";
 import { showTitleScreen, welcomeFounder } from "./titleScreen";
 import { clearSaveWarning, showSaveWarning } from "../ui/saveWarning";
-import { fireworksAfterIntro } from "../ui/launchFireworks";
-import { reducedMotionActive } from "../storage/Prefs";
 
 /**
  * Constructor collaborators for `GameApp`, split out to keep the class body a
@@ -452,9 +450,6 @@ export function runBootFlow(app: GameApp, savedAtBoot?: number): void {
   // end the startup screen: the sunrise finishes and the cover fades, to the
   // title sky on the splash path or to the running tower on a resume.
   finishBootCover();
-
-  // The welcome fireworks, each boot until closed, never over an unreadable save or the studio intro.
-  void fireworksAfterIntro(app.ui, () => reducedMotionActive(app.prefs, app.reduceMq.matches), app.saveWasCorrupt);
 
   // Tell the player plainly when their save couldn't be read, rather than
   // dropping them into a fresh tower with no explanation. Goes to the bulletin

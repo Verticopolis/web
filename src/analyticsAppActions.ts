@@ -171,18 +171,12 @@ export type AppActionName =
   // `window_close` is a player's press on a Tower Info, Bulletin or Map
   // window's ✕, `detail` `tower`, `bulletin` or `map`; `window_move` is the
   // first drag of a window this page life (latched per window), `detail`
-  // `tower`, `bulletin`, `map` (off the desk), `dialog` or `card`. `welcome_shown` is the welcome window opening;
-  // `welcome_close` is how it went, `detail` `ok`, `x`, `escape`, `backdrop`
-  // or `displaced` (another dialog took its place); `welcome_link` is one of
-  // its help links, `detail` `first_tower`, `modes` or `whats_new`.
+  // `tower`, `bulletin`, `map` (off the desk), `dialog` or `card`.
   | "window_close"
   | "window_move"
   // The player scrolled the Bulletin down to older lines, latched once per
   // page life (src/ui/bulletinReadBack.ts). No detail.
   | "bulletin_read_back"
-  | "welcome_shown"
-  | "welcome_close"
-  | "welcome_link"
   // The screen saver (party 2026-11-15). `screensaver_start` is one coming
   // up, `detail` `idle` (the paused tower sat untouched for the wait),
   // `return` (the player came back to the tab after the wait) or `preview`
