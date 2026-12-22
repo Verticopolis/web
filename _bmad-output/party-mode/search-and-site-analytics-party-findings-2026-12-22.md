@@ -77,3 +77,7 @@ studio to weigh:
 - Wren: "The SVG wordmark is not a heading."
 - Priya: "No banner, no nag, no tracking that grows behind my back."
 - Noor: "Where does this byte end up?"
+
+## Owner override (2026-12-22, after the party)
+
+The owner replaced the party's address and cookie rulings for the help, docs and components sites: they track the same way as the game, through e.gumlark.com, behind the same OK / No thanks question, with one answer for every Verticopolis site. The rest stands: the `site_page_view` event with its `site` label, the two search tiles, and no random id for each page load. Nothing goes live on those sites until the owner has answered the question about IP addresses and the privacy page matches. Tracked in #2763.
