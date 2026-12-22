@@ -287,6 +287,23 @@ describe("runFrame throttled UI/audio block", () => {
     expect(raw.refreshEditor).not.toHaveBeenCalled();
   });
 
+  it("reads the hover card again on the UI tick while one is up, and not mid-press (#2742)", () => {
+    const none = makeApp({ speed: 0 });
+    runFrame(none.app, 16);
+    expect(none.raw.inspector.followStep, "no card is up").not.toHaveBeenCalled();
+    const up = makeApp({ speed: 0 });
+    up.raw.inspector.current = { type: "unit", id: 7 };
+    runFrame(up.app, 16);
+    expect(up.raw.inspector.followStep).toHaveBeenCalledTimes(1);
+    const stands = up.raw.inspector.followStep.mock.calls[0]![0] as (p: { type: "unit"; id: number }) => boolean;
+    expect(typeof stands).toBe("function");
+    const busy = makeApp({ speed: 0 });
+    busy.raw.inspector.current = { type: "unit", id: 7 };
+    busy.raw.ui.isEditorBusy = vi.fn(() => true);
+    runFrame(busy.app, 16);
+    expect(busy.raw.inspector.followStep).not.toHaveBeenCalled();
+  });
+
   it("ticks the person card on the UI tick, and not mid-press (#2092)", () => {
     const idle = makeApp({ speed: 0 });
     idle.raw.ui.isEditorBusy = vi.fn(() => false);

@@ -14,6 +14,7 @@ import { hudSource } from "./hudSource";
 import { groupDigits } from "@verticopolis/components/windows/format";
 import { TOAST_SHOWN_MS } from "../ui/uiStatus";
 import { frameWindow } from "@verticopolis/components/render/excalibur/peopleWindow";
+import { standsIn } from "./towerFollow";
 
 /** Real milliseconds between two ticks of the bomb's clock. */
 const BOMB_TICK_MS = 1000;
@@ -167,6 +168,8 @@ export function runFrame(app: GameApp, dtMs: number): void {
     }
     // The person card reads the engine again, or lets go once its window closed.
     if (!isEditorBusy(app)) app.personCard.tick();
+    // The hover card reads its room or shaft again, and goes with one that went (#2742).
+    if (app.inspector.current && !isEditorBusy(app)) app.inspector.followStep(standsIn(app));
     // A jingle on every star promotion (2★–5★), not just the TOWER win. The
     // analytics side is the engine's star_reached, through the bridge. The
     // header is this frame's.

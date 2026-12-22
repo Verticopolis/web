@@ -87,6 +87,7 @@ function makeApp(sim: Draft, ui: UI) {
     onboarding: { tick: vi.fn() },
     scheduleReview: { tick: vi.fn() },
     personCard: { tick: vi.fn() },
+    inspector: { current: null as { type: "unit" | "transport"; id: number } | null, followStep: vi.fn() },
     selected: null,
     refreshEditor: vi.fn(),
     lastUiUpdate: -1e9,

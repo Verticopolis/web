@@ -196,6 +196,21 @@ describe("the card kit's unit and shaft lines over the port", () => {
     expect(desktop.textContent).not.toContain("Lower it");
   });
 
+  it("keeps the editor's room and the hover card's room both, read in turn at each refresh (#2742)", () => {
+    const { port, kit } = tower();
+    const reads = (id: number) => vi.mocked(port.unitFacts).mock.calls.filter(([read]) => read === id).length;
+    kit.diagnostics.unit(OFFICE, true);
+    kit.diagnostics.unit(CENTER, true);
+    const office = reads(OFFICE);
+    const center = reads(CENTER);
+    for (let i = 0; i < 12; i++) {
+      kit.diagnostics.unit(OFFICE);
+      kit.diagnostics.unit(CENTER);
+    }
+    expect(reads(OFFICE), "the office's explanation is kept").toBe(office);
+    expect(reads(CENTER), "and so is the center's").toBe(center);
+  });
+
   it("does not recalculate the engine's grievance facts on every 160ms editor refresh", () => {
     const { state, port, reader, kit } = tower();
     const reads = () => vi.mocked(port.unitFacts).mock.calls.length;
