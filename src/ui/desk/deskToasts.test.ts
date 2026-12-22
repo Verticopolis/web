@@ -80,6 +80,36 @@ describe("the toast rail on the desk (#2734)", () => {
     expect(rail.style.right).toBe("210px");
   });
 
+  it("stops following the desk once it goes, so a later toast leaves the rail unstyled", async () => {
+    const { stage, rail } = page();
+    let up = true;
+    const desk = deskUp(stage);
+    wireDeskToasts(document, CHANGED, () => up);
+    expect(rail.parentElement).toBe(desk);
+
+    document.getElementById("app")!.prepend(stage);
+    desk.remove();
+    up = false;
+    document.dispatchEvent(new Event(CHANGED));
+    rail.append(document.createElement("div"));
+    await Promise.resolve();
+    expect(rail.getAttribute("style") ?? "").toBe("");
+  });
+
+  it("lifts the rail once when the desk says it is up twice", () => {
+    // A document of its own, so no other test's wiring answers the event.
+    const doc = document.implementation.createHTMLDocument();
+    doc.body.innerHTML = '<div id="desk"><section><div id="stage"><div id="toast-wrap"></div></div></section></div>';
+    const desk = doc.getElementById("desk")!;
+    const rail = doc.getElementById("toast-wrap")!;
+    wireDeskToasts(doc, CHANGED, () => true);
+    expect(rail.parentElement).toBe(desk);
+    const place = vi.spyOn(desk, "getBoundingClientRect");
+    doc.dispatchEvent(new Event(CHANGED));
+    expect(rail.parentElement).toBe(desk);
+    expect(place).not.toHaveBeenCalled();
+  });
+
   it("does nothing on a page without the rail", () => {
     mountPage(html`<div id="app"></div>`);
     expect(() => wireDeskToasts(document, CHANGED, () => true)).not.toThrow();
