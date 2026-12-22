@@ -297,8 +297,7 @@ export interface GameplayEvents {
    *  opened on, and whether Help's replay opened it. The funnel's entry. */
   coach_opened: { at: OnboardStepId; replay: boolean };
   /** A Getting Started step was done by play, once per step per opening.
-   *  `index` is the step's place in the list, from 0. The studio's shared
-   *  walkthrough shape, the same names other consumers use. */
+   *  `index` is the step's place in the list, from 0. */
   coach_step: { step: OnboardStepId; index: number };
   /** The Getting Started checklist closed: the step it was skipped at,
    *  `finished`, or `swapped` (a swap brought in a tower with every step done).
