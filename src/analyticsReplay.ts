@@ -6,6 +6,7 @@ import {
   scrubPlayerText,
   type PlayerTextMatcher,
 } from "./analyticsPlayerText";
+import { consentCookieDomain } from "./analyticsConsent";
 import { setRelayLink } from "./analyticsRelay";
 import { POSTHOG_API_HOST, POSTHOG_PUBLIC_KEY, POSTHOG_UI_HOST } from "./posthogSetup";
 
@@ -108,7 +109,8 @@ export function replayConfig(): Partial<PostHogConfig> {
     api_host: POSTHOG_API_HOST,
     ui_host: POSTHOG_UI_HOST,
     persistence: "cookie",
-    cross_subdomain_cookie: false,
+    // One visitor id across verticopolis.com and its subdomains, like the answer.
+    cross_subdomain_cookie: true,
     person_profiles: "never",
     autocapture: false,
     capture_pageview: false,
@@ -186,7 +188,10 @@ export async function startRecordings(load: ReplayLoader = loadVendor): Promise<
 
 /** Stop recording, forget the visitor id (a later OK starts a new one) and
  *  delete its cookie. Never throws. */
-export function stopRecordings(doc: Pick<Document, "cookie"> | null = globalThis.document ?? null): void {
+export function stopRecordings(
+  doc: Pick<Document, "cookie"> | null = globalThis.document ?? null,
+  hostname: string = globalThis.location?.hostname ?? "",
+): void {
   setRelayLink(null);
   if (state === "loading") {
     wantOff = true;
@@ -203,7 +208,11 @@ export function stopRecordings(doc: Pick<Document, "cookie"> | null = globalThis
   }
   state = "off";
   try {
-    if (doc) doc.cookie = `${REPLAY_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax`;
+    if (doc) {
+      doc.cookie = `${REPLAY_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax`;
+      const domain = consentCookieDomain(hostname);
+      if (domain) doc.cookie = `${REPLAY_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax; Domain=${domain}`;
+    }
   } catch {
     /* cookies blocked: there is no cookie to delete */
   }

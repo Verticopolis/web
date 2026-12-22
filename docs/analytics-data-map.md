@@ -493,8 +493,10 @@ inputs are masked, and player text is scrubbed from text and from every attribut
 Nothing else is captured by posthog-js (no autocapture, page views, errors,
 console or feature flags). The question is never shown, and nothing records, in the desktop build,
 on a host that sends nothing, or when the browser sends Global Privacy Control
-(`recordingsOffered` in `src/analyticsConsent.ts`). The answer is kept in
-`localStorage` `vc-recordings` and never sent. While a recording runs, every
+(`recordingsOffered` in `src/analyticsConsent.ts`). The answer is kept in the
+`vc-consent` cookie (`yes` or `no`, a year, `Domain=verticopolis.com` on that
+site and its subdomains so one answer covers them all, host-only on previews)
+and never sent to PostHog. The posthog-js cookie is cross-subdomain too. While a recording runs, every
 relay event carries its `$session_id`, so PostHog links counts to the replay;
 the relay's own `distinct_id` (the per-tab session id) is unchanged, so the
 `session_lengths` view reads the same as before. Recordings go through the studio's

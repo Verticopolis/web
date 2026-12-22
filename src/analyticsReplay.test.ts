@@ -46,7 +46,7 @@ describe("replayConfig", () => {
   it("records only, with a first-party cookie, no profiles and nothing captured on its own", () => {
     const c = replayConfig();
     expect(c.persistence).toBe("cookie");
-    expect(c.cross_subdomain_cookie).toBe(false);
+    expect(c.cross_subdomain_cookie).toBe(true);
     expect(c.person_profiles).toBe("never");
     for (const off of [
       "autocapture",
@@ -176,6 +176,23 @@ describe("stopRecordings", () => {
     expect(lastLink()).toBeNull();
     expect(doc.cookie).toBe(`${REPLAY_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax`);
     expect(recordingsRunning()).toBe(false);
+  });
+
+  it("deletes both the host cookie and the shared one on a verticopolis.com site", () => {
+    const writes: string[] = [];
+    const doc = {
+      set cookie(value: string) {
+        writes.push(value);
+      },
+      get cookie() {
+        return "";
+      },
+    };
+    stopRecordings(doc, "help.verticopolis.com");
+    expect(writes).toEqual([
+      `${REPLAY_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax`,
+      `${REPLAY_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax; Domain=verticopolis.com`,
+    ]);
   });
 
   it("deletes a stale cookie even when nothing ever started", () => {

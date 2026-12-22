@@ -4,45 +4,73 @@ import { telemetryHostAllowed } from "./telemetry";
 
 /**
  * The player's answer to "Can we record how you play?": a cookie and play
- * recordings only after an OK. The answer is a preference kept in
- * `localStorage` (one word, never sent); with no answer nothing is recorded.
+ * recordings only after an OK. The answer is one word in its own cookie,
+ * shared by every verticopolis.com site so one answer covers them all. It
+ * holds no id; with no answer nothing is recorded.
  */
 
 /** What the player said: `yes` to recordings, `no` to them. */
 export type RecordingsAnswer = "yes" | "no";
 
-/** The `localStorage` key the answer rides. */
-export const RECORDINGS_KEY = "vc-recordings";
+/** The cookie the answer rides. */
+export const CONSENT_COOKIE = "vc-consent";
 
-/** The storage the answer is read from and written to. */
-export type AnswerStore = Pick<Storage, "getItem" | "setItem">;
+/** How long the answer is kept: a year, in seconds. */
+export const CONSENT_MAX_AGE_S = 31_536_000;
 
-function liveStore(): AnswerStore | undefined {
-  try {
-    return typeof localStorage !== "undefined" ? localStorage : undefined;
-  } catch {
-    return undefined;
-  }
+/** The page's cookies and host, where the answer is read and written. */
+export interface CookiePage {
+  cookie: string;
+  readonly hostname: string;
 }
 
-/** The kept answer, or null when the player has not answered (or storage is
+function livePage(): CookiePage | undefined {
+  if (typeof document === "undefined" || typeof location === "undefined") return undefined;
+  return {
+    get cookie() {
+      return document.cookie;
+    },
+    set cookie(value: string) {
+      document.cookie = value;
+    },
+    hostname: location.hostname,
+  };
+}
+
+/** The cookie domain that shares the answer across verticopolis.com and its
+ *  subdomains, or null on any other host (a Vercel preview, a local build),
+ *  where the cookie stays on that host. */
+export function consentCookieDomain(hostname: string): string | null {
+  const host = hostname.replace(/\.$/, "");
+  return host === "verticopolis.com" || host.endsWith(".verticopolis.com") ? "verticopolis.com" : null;
+}
+
+/** The kept answer, or null when the player has not answered (or cookies are
  *  blocked, which reads as no answer and so as no recording). */
-export function readRecordingsAnswer(store: AnswerStore | undefined = liveStore()): RecordingsAnswer | null {
+export function readRecordingsAnswer(page: CookiePage | undefined = livePage()): RecordingsAnswer | null {
   try {
-    const value = store?.getItem(RECORDINGS_KEY);
+    const prefix = `${CONSENT_COOKIE}=`;
+    const pair = page?.cookie
+      .split(";")
+      .map((part) => part.trim())
+      .find((part) => part.startsWith(prefix));
+    const value = pair?.slice(prefix.length);
     return value === "yes" || value === "no" ? value : null;
   } catch {
     return null;
   }
 }
 
-/** Keep the answer. Blocked storage keeps it for this page only, through the
+/** Keep the answer. Blocked cookies keep it for this page only, through the
  *  caller's own state. */
-export function saveRecordingsAnswer(answer: RecordingsAnswer, store: AnswerStore | undefined = liveStore()): void {
+export function saveRecordingsAnswer(answer: RecordingsAnswer, page: CookiePage | undefined = livePage()): void {
+  if (!page) return;
   try {
-    store?.setItem(RECORDINGS_KEY, answer);
+    const domain = consentCookieDomain(page.hostname);
+    const shared = domain ? `; Domain=${domain}; Secure` : "";
+    page.cookie = `${CONSENT_COOKIE}=${answer}; Max-Age=${CONSENT_MAX_AGE_S}; Path=/; SameSite=Lax${shared}`;
   } catch {
-    /* private mode or full storage: the answer lasts this page only */
+    /* cookies blocked: the answer lasts this page only */
   }
 }
 

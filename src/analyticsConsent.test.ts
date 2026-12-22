@@ -1,50 +1,91 @@
-import { describe, expect, it, vi } from "vitest";
-import { RECORDINGS_KEY, readRecordingsAnswer, recordingsOffered, saveRecordingsAnswer } from "./analyticsConsent";
+import { describe, expect, it } from "vitest";
+import {
+  CONSENT_COOKIE,
+  CONSENT_MAX_AGE_S,
+  consentCookieDomain,
+  readRecordingsAnswer,
+  recordingsOffered,
+  saveRecordingsAnswer,
+  type CookiePage,
+} from "./analyticsConsent";
 
-function memoryStore(initial: Record<string, string> = {}) {
-  const data = new Map(Object.entries(initial));
+/** A page whose cookie reads return `jar` and whose writes are logged. */
+function cookiePage(jar: string, hostname = "verticopolis.com"): CookiePage & { writes: string[] } {
+  const writes: string[] = [];
   return {
-    getItem: vi.fn((k: string) => data.get(k) ?? null),
-    setItem: vi.fn((k: string, v: string) => void data.set(k, v)),
+    hostname,
+    writes,
+    get cookie() {
+      return jar;
+    },
+    set cookie(value: string) {
+      writes.push(value);
+    },
   };
 }
 
 describe("readRecordingsAnswer", () => {
-  it("reads yes and no from the vc-recordings key", () => {
-    expect(readRecordingsAnswer(memoryStore({ [RECORDINGS_KEY]: "yes" }))).toBe("yes");
-    expect(readRecordingsAnswer(memoryStore({ [RECORDINGS_KEY]: "no" }))).toBe("no");
+  it("reads yes and no from the vc-consent cookie among others", () => {
+    expect(readRecordingsAnswer(cookiePage(`a=1; ${CONSENT_COOKIE}=yes; b=2`))).toBe("yes");
+    expect(readRecordingsAnswer(cookiePage(`${CONSENT_COOKIE}=no`))).toBe("no");
   });
 
-  it("reads anything else, a missing store or a throwing store as no answer", () => {
-    expect(readRecordingsAnswer(memoryStore())).toBeNull();
-    expect(readRecordingsAnswer(memoryStore({ [RECORDINGS_KEY]: "maybe" }))).toBeNull();
+  it("reads anything else, no page or a throwing page as no answer", () => {
+    expect(readRecordingsAnswer(cookiePage(""))).toBeNull();
+    expect(readRecordingsAnswer(cookiePage(`${CONSENT_COOKIE}=maybe`))).toBeNull();
+    expect(readRecordingsAnswer(cookiePage(`x${CONSENT_COOKIE}=yes`))).toBeNull();
     expect(readRecordingsAnswer(undefined)).toBeNull();
     const blocked = {
-      getItem: vi.fn(() => {
+      hostname: "verticopolis.com",
+      get cookie(): string {
         throw new Error("SecurityError");
-      }),
-      setItem: vi.fn(),
-    };
+      },
+    } as CookiePage;
     expect(readRecordingsAnswer(blocked)).toBeNull();
   });
 });
 
-describe("saveRecordingsAnswer", () => {
-  it("writes the answer under vc-recordings", () => {
-    const store = memoryStore();
-    saveRecordingsAnswer("yes", store);
-    expect(store.setItem).toHaveBeenCalledWith(RECORDINGS_KEY, "yes");
-    expect(readRecordingsAnswer(store)).toBe("yes");
+describe("consentCookieDomain", () => {
+  it("shares the answer across verticopolis.com and its subdomains", () => {
+    expect(consentCookieDomain("verticopolis.com")).toBe("verticopolis.com");
+    expect(consentCookieDomain("verticopolis.com.")).toBe("verticopolis.com");
+    expect(consentCookieDomain("help.verticopolis.com")).toBe("verticopolis.com");
   });
 
-  it("swallows a store that refuses the write", () => {
-    const full = {
-      getItem: vi.fn(() => null),
-      setItem: vi.fn(() => {
-        throw new Error("QuotaExceededError");
-      }),
+  it("keeps it on the host anywhere else", () => {
+    expect(consentCookieDomain("my-branch.vercel.app")).toBeNull();
+    expect(consentCookieDomain("localhost")).toBeNull();
+    expect(consentCookieDomain("notverticopolis.com")).toBeNull();
+  });
+});
+
+describe("saveRecordingsAnswer", () => {
+  it("writes a year-long cookie for every verticopolis.com site", () => {
+    const page = cookiePage("", "docs.verticopolis.com");
+    saveRecordingsAnswer("yes", page);
+    expect(page.writes).toEqual([
+      `${CONSENT_COOKIE}=yes; Max-Age=${CONSENT_MAX_AGE_S}; Path=/; SameSite=Lax; Domain=verticopolis.com; Secure`,
+    ]);
+  });
+
+  it("writes a host-only cookie on a preview", () => {
+    const page = cookiePage("", "my-branch.vercel.app");
+    saveRecordingsAnswer("no", page);
+    expect(page.writes).toEqual([`${CONSENT_COOKIE}=no; Max-Age=${CONSENT_MAX_AGE_S}; Path=/; SameSite=Lax`]);
+  });
+
+  it("does nothing without a page and swallows a page that refuses the write", () => {
+    expect(() => saveRecordingsAnswer("no", undefined)).not.toThrow();
+    const refusing = {
+      hostname: "verticopolis.com",
+      get cookie() {
+        return "";
+      },
+      set cookie(_value: string) {
+        throw new Error("SecurityError");
+      },
     };
-    expect(() => saveRecordingsAnswer("no", full)).not.toThrow();
+    expect(() => saveRecordingsAnswer("no", refusing)).not.toThrow();
   });
 });
 

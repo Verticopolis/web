@@ -21,12 +21,12 @@ About 20 seconds into your first game, a small window asks "Can we record how yo
 
 If you pick OK:
 
-- The game keeps one more cookie, named `ph_` followed by a code for our PostHog project and then `_posthog`. It holds a random visitor ID, the current recording's ID, the address of the first page you opened that visit, and PostHog's own settings for recording, so we can see when the same browser comes back. It belongs to the game's own address only, and it lasts up to a year.
+- The game keeps one more cookie, named `ph_` followed by a code for our PostHog project and then `_posthog`. It holds a random visitor ID, the current recording's ID, the address of the first page you opened that visit, and PostHog's own settings for recording, so we can see when the same browser comes back. It belongs to verticopolis.com and its help and docs pages, one cookie for all of them, so the same browser reads as one visitor across them, and it lasts up to a year.
 - The game records its windows, menus, buttons and clicks while you play, so we can watch where players get stuck. The tower itself is drawn on a canvas, which is left out of the recording. Anything you type is hidden, and any name of yours the game knows (a tower's, a file's or a facility's) is replaced before it is sent, in the text on screen and in the labels behind it alike.
-- Recordings go from your browser, through our own analytics address (`e.gumlark.com`), to PostHog, the service we use to watch them. PostHog receives your IP address with each recording, as any website does; the game asks it not to look up where you are. PostHog deletes each recording after 30 days.
+- Recordings go from your browser, through our own analytics address (`e.gumlark.com`), to PostHog, the service we use to watch them. PostHog receives your IP address with each recording, as any website does. It is set to throw the address away instead of storing it, and the game asks it not to look up where you are. PostHog deletes each recording after 30 days.
 - While a recording runs, the game's anonymous counts carry that recording's ID, so the counts and the recording line up.
 
-To change your answer at any time, use Options > Share Play Recordings: a check means recordings are on. Turning it off stops recording right away and deletes the cookie. Your answer itself is kept in your browser's storage as `vc-recordings` (`yes` or `no`) and is never sent anywhere. Clearing the site's data forgets it, and the game asks again.
+To change your answer at any time, use Options > Share Play Recordings: a check means recordings are on. Turning it off stops recording right away and deletes the cookie. Your answer itself is kept in a small cookie named `vc-consent` that holds only `yes` or `no`. It is shared by verticopolis.com and its help and docs pages, so one answer covers them all, and it lasts a year. Your browser hands it to our own site with each page, as it does with any cookie, and it is never sent to PostHog. Clearing the site's cookies forgets it, and the game asks again.
 
 This manual never records and sets no cookie of this kind.
 

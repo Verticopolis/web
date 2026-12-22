@@ -27,15 +27,17 @@ export function recordingsPromptTemplate(answer: (a: PromptAnswer) => void): Tem
     <div style="padding:10px 12px 8px">
       <p style="margin:0 0 8px"><b>Can we record how you play?</b></p>
       <p style="margin:0 0 8px">
-        With your OK, the game keeps a cookie so we can see when you come back, and records its windows, menus and
-        clicks while you play. The tower itself and anything you type are left out.
+        With your OK, Verticopolis keeps a cookie so we can see when you come back, here and on our help and docs
+        pages, and records the game's windows, menus and clicks while you play. The tower itself and anything you
+        type are left out.
       </p>
       <p style="margin:0 0 8px">
         Recordings go to PostHog, the service we use to watch them, and are deleted after 30 days.
       </p>
       <p style="margin:0 0 8px">
-        If you pick No thanks, the game still sends its usual anonymous counts, with no cookie. You can change your
-        answer any time under Options &gt; Share Play Recordings.
+        If you pick No thanks, we still send our usual anonymous counts, and the only cookie is the one that remembers
+        your answer. One answer covers every Verticopolis page; change it any time under
+        Options &gt; Share Play Recordings.
       </p>
       <div style="display:flex;gap:8px;align-items:center;justify-content:flex-end">
         <a style="margin-right:auto" href=${RECORDINGS_PRIVACY_HREF} target="_blank" rel="noopener noreferrer"
