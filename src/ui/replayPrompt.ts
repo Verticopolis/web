@@ -19,6 +19,9 @@ export const RECORDINGS_PROMPT_ID = "recordings-prompt";
 export const RECORDINGS_PRIVACY_HREF = fromGameHref(helpUrl("/help/privacy/"), "recordings_prompt");
 
 /** The window's words and buttons. */
+/** Both answers share one width, so OK is as easy to tap as No thanks. */
+const ACTION_WIDTH = "min-width:7em";
+
 export function recordingsPromptTemplate(answer: (a: PromptAnswer) => void): TemplateResult {
   return html`<div class="win-title">
       <span id="recordings-prompt-title">Help improve Verticopolis</span
@@ -39,12 +42,12 @@ export function recordingsPromptTemplate(answer: (a: PromptAnswer) => void): Tem
         your answer. One answer covers every Verticopolis page; change it any time under
         Options &gt; Share Play Recordings.
       </p>
-      <div style="display:flex;gap:8px;align-items:center;justify-content:flex-end">
+      <div class="modal-actions" style="align-items:center;margin-top:4px">
         <a style="margin-right:auto" href=${RECORDINGS_PRIVACY_HREF} target="_blank" rel="noopener noreferrer"
           >Privacy<span class="visually-hidden"> (opens in a new tab)</span></a
         >
-        <button type="button" class="btn" data-act="yes" @click=${() => answer("yes")}>OK</button>
-        <button type="button" class="btn" data-act="no" @click=${() => answer("no")}>No thanks</button>
+        <button type="button" class="btn" style=${ACTION_WIDTH} data-act="yes" @click=${() => answer("yes")}>OK</button>
+        <button type="button" class="btn" style=${ACTION_WIDTH} data-act="no" @click=${() => answer("no")}>No thanks</button>
       </div>
     </div>`;
 }

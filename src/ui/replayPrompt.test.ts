@@ -23,6 +23,11 @@ describe("showRecordingsPrompt", () => {
     expect(RECORDINGS_PRIVACY_HREF).toContain("/help/privacy/");
     expect(box.querySelector('[data-act="yes"]')!.textContent).toBe("OK");
     expect(box.querySelector('[data-act="no"]')!.textContent).toBe("No thanks");
+    // The dialogs' action row, which grows its buttons to a touch target on phones.
+    expect(box.querySelector('[data-act="yes"]')!.parentElement!.classList.contains("modal-actions")).toBe(true);
+    for (const act of ["yes", "no"]) {
+      expect(box.querySelector<HTMLElement>(`[data-act="${act}"]`)!.style.minWidth).toBe("7em");
+    }
   });
 
   it.each([
