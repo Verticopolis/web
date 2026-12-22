@@ -68,6 +68,7 @@ describe("stackFrames", () => {
   it("leaves out file: frames, whose path can name the player's account", () => {
     const stack = "    at a (file:///home/someone/game/main.js:1:2)\n    at b (app://verticopolis/assets/main.js:3:4)";
     expect(stackFrames(stack, "app://verticopolis").map((f) => f.function)).toEqual(["b"]);
+    expect(stackFrames("a@file:///home/someone/game/main.js:1:2", "")).toEqual([]);
   });
 
   it("names the uploaded map's id for a chunk posthog-cli stamped", () => {

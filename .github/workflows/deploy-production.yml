@@ -305,9 +305,9 @@ jobs:
             sleep 15
           done
           # Every file of the build, byte for byte, as production serves it.
-          # Source maps are left out: production answers 403 to them (the
-          # project keeps them from the public), though the list and the
-          # release zip still carry them. The manual (dist/help/) is served
+          # Source maps are left out: production serves them (PostHog's
+          # error tracking reads them to map error reports), and the code
+          # they describe is checked here already. The manual (dist/help/) is served
           # from its own host, help.verticopolis.com, at the root
           # (vercel.json), and verticopolis.com/help only redirects there,
           # so its files are checked on that host.
