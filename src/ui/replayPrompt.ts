@@ -18,7 +18,6 @@ export const RECORDINGS_PROMPT_ID = "recordings-prompt";
 /** The privacy page, marked as opened from this question. */
 export const RECORDINGS_PRIVACY_HREF = fromGameHref(helpUrl("/help/privacy/"), "recordings_prompt");
 
-/** The window's words and buttons. */
 /** Both answers share one width, and on a touch screen one 44px height, so OK
  *  is as easy to tap as No thanks. */
 function actionSize(): string {
@@ -26,6 +25,7 @@ function actionSize(): string {
   return touch ? "min-width:7em;min-height:44px" : "min-width:7em";
 }
 
+/** The window's words and buttons. */
 export function recordingsPromptTemplate(answer: (a: PromptAnswer) => void): TemplateResult {
   const size = actionSize();
   return html`<div class="win-title">
