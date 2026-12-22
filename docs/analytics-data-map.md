@@ -159,7 +159,10 @@ Outside the typed vocabulary:
   characters, at most 10 a page life. Up to 12 stack frames (file, function,
   line, column, and whether the file is the game's own) are parsed from the
   scrubbed stack into `$exception_list` (`src/analyticsStackFrames.ts`), so
-  PostHog Error Tracking can map them through the build's source maps. Player text is scrubbed before it is sent
+  PostHog Error Tracking can map them through the build's source maps.
+  A `file:` frame is left out (its path can hold an account name), and a
+  frame in a chunk `posthog-cli` stamped names that chunk's uploaded map
+  (`chunk_id`). Player text is scrubbed before it is sent
   (#607, `src/analyticsPlayerText.ts`): every whole-word, any-case match of a
   name the game knows becomes `<player text>` in the type, message, stack,
   source and fingerprint. The known names are the open tower's (from the engine and from the name box
