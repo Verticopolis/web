@@ -3,7 +3,7 @@
  *
  * A scene lives on its own small canvas, one canvas pixel per
  * {@link SAVER_PIXEL} CSS pixels, scaled up without smoothing for the chunky
- * 1990s look (the 4.0 fireworks use the same size). It knows nothing of the
+ * 1990s look. It knows nothing of the
  * game: the Night Shift and Bulletin Marquee scenes get a plain snapshot of
  * the tower, read once when the saver starts, so nothing here touches the
  * engine or runs while the saver is down.

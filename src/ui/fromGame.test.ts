@@ -348,14 +348,14 @@ describe("helpVisitSource", () => {
 
   it("reports the stored source again on a reload of the same tab, once the marks are gone", () => {
     const store = memoryStorage();
-    expect(helpVisitSource("?from=game&via=welcome", false, () => store)).toBe("welcome");
-    expect(store.getItem(HELP_SOURCE_STORAGE_KEY)).toBe("welcome");
-    expect(helpVisitSource("", true, () => store)).toBe("welcome");
+    expect(helpVisitSource("?from=game&via=about", false, () => store)).toBe("about");
+    expect(store.getItem(HELP_SOURCE_STORAGE_KEY)).toBe("about");
+    expect(helpVisitSource("", true, () => store)).toBe("about");
   });
 
   it("is direct for a fresh unmarked visit in a tab the game once opened", () => {
     const store = memoryStorage();
-    helpVisitSource("?from=game&via=welcome", false, () => store);
+    helpVisitSource("?from=game&via=about", false, () => store);
     expect(helpVisitSource("", false, () => store)).toBe("direct");
   });
 

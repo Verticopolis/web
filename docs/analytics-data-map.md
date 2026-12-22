@@ -430,7 +430,7 @@ it once and takes both marks out of the address bar, so a copied or shared
 link never carries them. The codes: `game_menu` (Help > Player's Manual, or
 the desk's Start menu), `title` (How to Play), `mode_badge` (the Tower
 panel's mode badge), `compare` (a link in the Classic vs Modern table),
-`welcome` (the version 4 welcome), `update_prompt` (All release notes),
+`welcome` (the version 4 welcome, through 4.22.0; the welcome is gone from the release after it), `update_prompt` (All release notes),
 `about` (the privacy link), `inspector` and `stats` (a problem line's Help
 link on the room card or in Tower Statistics, #2036), and `help_key` (F1 with
 no room card up); `game` for a page the game opened without naming where (an older build,
@@ -573,7 +573,7 @@ The windows and cards that came with the menu bar report through `app_action`:
 | `window_close` | `tower`, `bulletin` or `map` | The player's press on the Tower Info, Bulletin or Map window's own ✕ (`map` from the release after 4.7.0; through 4.7.0 a window-menu Close on the desk also sent `tower` or `bulletin`). Esc on the Map, the menus' own toggles (`menu_pick` rows) and the desk's window menu (`desk_win_menu <window>_close`, which presses the ✕ from a script) are not counted here |
 | `window_move` | `tower`, `bulletin`, `map`, `dialog` or `card` | The first drag of that window in a page life (latched per window): Tower Info, the Bulletin and the Map off the 1994 desk (on it the desk sends `desk_window <window>_move`), any dialog (one latch for all of them) or the facility card, on the desk or off it. A double-click that puts a window home is not a drag. Through 4.7.0, `tower` and `bulletin` also fired on the desk beside `desk_window`, and `map`, `dialog` and `card` did not exist; from the release after 4.7.0 they read as above |
 | `bulletin_read_back` | none | The player scrolled the Bulletin down from its newest line to read older ones, at most once per page life (`src/ui/bulletinReadBack.ts`). New lines arriving never move the Bulletin, so they never send it. From the release after 4.8.0; it counts the sessions that read the Bulletin's history. From the release after 4.11.1 the Bulletin no longer carries the daily breakfast, lunch and dinner rush lines (#2090), so a busy tower's Bulletin holds fewer lines and older ones stay in reach longer; compare read-back counts across that release with care |
-| `welcome_shown` | none | The welcome window opened |
+| `welcome_shown` | none | The welcome window opened. Through 4.22.0 only: the release after it removed the welcome window, so it and the two rows below stop there |
 | `welcome_close` | `ok`, `x`, `escape`, `backdrop` or `displaced` | How it went: its OK, its ✕, Escape, a click beside it, or another dialog taking its place. A page closed while it is up sends none |
 | `welcome_link` | `first_tower`, `modes` or `whats_new` | One of its help links |
 | `screensaver_start` | `idle`, `return` or `preview` | The screen saver came up: the paused tower sat untouched for the wait, the player came back to the tab after the wait, or the dialog's Preview |
