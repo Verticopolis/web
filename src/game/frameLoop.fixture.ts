@@ -139,6 +139,7 @@ export function makeApp(over: Record<string, unknown> = {}) {
     onboarding: { tick: vi.fn() },
     scheduleReview: { tick: vi.fn() },
     personCard: { tick: vi.fn() },
+    inspector: { current: null as { type: "unit" | "transport"; id: number } | null, followStep: vi.fn() },
     selected: null,
     refreshEditor: vi.fn(),
     // Far in the past so the ~6Hz throttle block always runs.

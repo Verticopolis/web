@@ -80,12 +80,14 @@ export function createCardKit(app: { readonly enginePort: EnginePort; readonly r
   // engine-authored explanation. Its key follows the same per-hour and
   // per-revision contract as the inspector's demand memo, plus the current
   // unit card, population and stars. A user command explicitly requests a
-  // fresh reading; a notice countdown stays live, minute by minute.
-  let diagnosticCache: { id: number; key: string; parts: ProblemParts } | undefined;
+  // fresh reading; a notice countdown stays live, minute by minute. It keeps
+  // the last two units, so the editor's room and the hover card's room, both
+  // read at that refresh, never push each other out (#2742).
+  const diagnosticCache = new Map<number, { key: string; parts: ProblemParts }>();
   const portUnitLines = (id: number, fresh = false): readonly TemplateResult[] => {
     const u = cards.unit(id);
     if (!u) {
-      diagnosticCache = undefined;
+      diagnosticCache.delete(id);
       return [];
     }
     const header = app.reader.header;
@@ -119,15 +121,19 @@ export function createCardKit(app: { readonly enginePort: EnginePort; readonly r
     // hourly, so a card with a notice is read whole each time. Only a
     // hand-edited save can put a recycling center on notice.
     if (u.state === "vacating") {
-      diagnosticCache = undefined;
+      diagnosticCache.delete(id);
       return joinProblemParts(tenantParts(id), recycling);
     }
+    const kept = diagnosticCache.get(id);
     let parts: ProblemParts;
-    if (!fresh && diagnosticCache?.id === id && diagnosticCache.key === key) {
-      parts = diagnosticCache.parts;
+    if (!fresh && kept?.key === key) {
+      parts = kept.parts;
     } else {
       parts = tenantParts(id);
-      diagnosticCache = { id, key, parts };
+      // The newest read goes last; past two, the oldest unit is dropped.
+      diagnosticCache.delete(id);
+      diagnosticCache.set(id, { key, parts });
+      if (diagnosticCache.size > 2) diagnosticCache.delete(diagnosticCache.keys().next().value!);
     }
     return joinProblemParts(parts, recycling);
   };
@@ -136,7 +142,7 @@ export function createCardKit(app: { readonly enginePort: EnginePort; readonly r
     catalog: () => catalogOf(app),
     diagnostics: {
       invalidate: () => {
-        diagnosticCache = undefined;
+        diagnosticCache.clear();
       },
       unit: (id, fresh = false) => portUnitLines(id, fresh),
       transport: (id) => {

@@ -364,6 +364,8 @@ class GameApp implements GameAppPorts {
     // Drop a build-refusal tooltip if one was up, so a tool switch doesn't
     // leave a stale Modern hover tip pinned to the old preview cell.
     clearBuildRefusal(this);
+    // Only the Inspect tool hovers a card, so another tool takes it away (#2742).
+    if (tool.type !== "inspect") this.inspector.hide();
   }
 
   /** Port for the inspector ✕ path (see GameAppPorts.clearBuildRefusal): the same

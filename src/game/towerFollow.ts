@@ -84,10 +84,7 @@ function followStep(app: GameApp): void {
   app.lastStar = app.reader.header.star;
   // A box not yet shown belongs to the step it was earned in.
   app.pendingStarUp = null;
-  const stands = (picked: { type: "unit" | "transport"; id: number }): boolean =>
-    picked.type === "unit"
-      ? app.reader.tower.getUnit(picked.id) !== undefined
-      : app.reader.tower.getTransport(picked.id) !== undefined;
+  const stands = standsIn(app);
   // A person's card can name a room the step took away, so it closes either way.
   app.personCard?.close();
   if (app.selected && !stands(app.selected)) app.clearSelection();
@@ -101,4 +98,14 @@ function followStep(app: GameApp): void {
   // The step keeps the log as it is.
   showTower(app.ui, hudSource(app), undefined);
   touchOverviewMap(app);
+}
+
+/** Whether a picked room or shaft still stands in the tower the reader holds. */
+export function standsIn(
+  app: Pick<GameApp, "reader">,
+): (picked: { type: "unit" | "transport"; id: number }) => boolean {
+  return (picked) =>
+    picked.type === "unit"
+      ? app.reader.tower.getUnit(picked.id) !== undefined
+      : app.reader.tower.getTransport(picked.id) !== undefined;
 }
