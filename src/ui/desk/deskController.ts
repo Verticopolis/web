@@ -54,6 +54,7 @@ import {
 } from "./deskGlue";
 import { deskOptionStates, setDeskMenus, wireOptionsControlPanel } from "./deskMenus";
 import { addDeskManual, removeDeskManual } from "./deskHelpWindow";
+import { wireDeskToasts } from "./deskToasts";
 
 /**
  * The 1994 desk (option C, picked by the owner on 2026-11-15): on a computer,
@@ -170,8 +171,7 @@ export class DeskController {
     }, 0);
   }
 
-  /** Bring window `id` up: opened the game's own way if it is closed, back
-   *  from the taskbar if minimized, and in front. */
+  /** Bring window `id` up: opened the game's way if closed, back from the taskbar if minimized, in front. */
   private show(id: DeskWindowId): void {
     // The pocket desk's Map is the game's own card in the tower's view.
     if (this.pocket && id === "map" && this.doc.getElementById("overview-map")?.hidden)
@@ -493,6 +493,7 @@ export class DeskController {
 export function wireDesk(doc: Document = document): DeskController | null {
   if (doc.body.dataset.desk) return null;
   doc.body.dataset.desk = "1";
+  wireDeskToasts(doc, DESK_CHANGE_EVENT, () => deskActive(doc));
   const desk = new DeskController(doc);
   desk.start();
   return desk;
