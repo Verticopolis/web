@@ -98,4 +98,4 @@ The same tower under each set of rules. Modern's escalators climb through the of
 
 ## Keeping Classic honest
 
-Classic follows the 1994 rules as closely as we can. The few places it doesn't, on purpose or not yet, are on [Differences from the 1994 game](/help/differences/). If something else in a Classic tower behaves differently from the original, please [tell us](https://github.com/Verticopolis/web/issues/new/choose) so we can fix it. Ideas for Modern are welcome in [Discussions](https://github.com/Verticopolis/web/discussions).
+Classic follows the 1994 rules as closely as we can. The few places it doesn't, on purpose or not yet, are on [Differences from the 1994 game](/help/differences/). If something else in a Classic tower behaves differently from the original, please [tell us](https://github.com/gumlark/verticopolis-web/issues/new/choose) so we can fix it. Ideas for Modern are welcome in [Discussions](https://github.com/gumlark/verticopolis-web/discussions).

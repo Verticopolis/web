@@ -7,7 +7,7 @@
 #
 #   - Node.js at the .nvmrc version (package.json engines asks for 26.x)
 #   - npm dependencies (npm ci, skipped while the lockfile is unchanged),
-#     which include the engine packages the game pins (Verticopolis/engine
+#     which include the engine packages the game pins (gumlark/verticopolis-engine
 #     builds them, so no Rust toolchain is needed here)
 #   - Docker: starts dockerd when it is installed and not running, and pulls
 #     the pinned Playwright image in the background

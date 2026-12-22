@@ -2,7 +2,7 @@
  * The Verticopolis app mark as an in-code SVG: a stepped art-deco tower with
  * lit gold windows and a setting sun, on an indigo, plum and coral "Metropolis
  * Dusk" sky. `gen-pwa-icons.mjs` rasterizes it for the web app. The sprite
- * atlas that ships it to other frontends is baked in Verticopolis/components,
+ * atlas that ships it to other frontends is baked in gumlark/verticopolis-components,
  * which keeps its own copy.
  */
 

@@ -147,7 +147,7 @@ describe("a feature PR", () => {
       main({ "src/a.ts": "b", ".changes/topic.md": "---\napp: none\ncrate: patch\n---\n" }),
     );
     expect(errors).toHaveLength(1);
-    expect(errors[0]).toMatch(/Verticopolis\/engine/);
+    expect(errors[0]).toMatch(/gumlark\/verticopolis-engine/);
   });
 });
 

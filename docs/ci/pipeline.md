@@ -24,7 +24,7 @@ flowchart TD
 
 **Required checks** (branch rules on `main`): `test`, `e2e-serial`, `e2e-general`,
 `drift-gate`, `Analyze (actions)` and `Analyze (javascript-typescript)`. The engine's own checks (`cargo test`, the conformance
-referee, the fuzzers, the coverage floor) run in Verticopolis/engine. Each sharded job reports through one result
+referee, the fuzzers, the coverage floor) run in gumlark/verticopolis-engine. Each sharded job reports through one result
 job with the required name, so a shard count can change without touching the
 branch rules.
 
@@ -62,7 +62,7 @@ branch rules.
 
 ### Runner queue
 
-The Verticopolis organization's GitHub-hosted runners are shared by every
+The gumlark organization's GitHub-hosted runners are shared by every
 repository in it, and only a fixed number of jobs run at once (20 on
 2026-11-20, measured from the jobs' start and end times). A push to a web pull
 request asked for 32 jobs across Test CI, the drift check, CodeQL and the
@@ -101,7 +101,7 @@ commits the regenerated gallery to the branch. See
   differences. Not required.
 - **Help site**: builds the player's manual when its sources change. The
   engine docs site (docs.verticopolis.com) and the engine bench run in
-  Verticopolis/engine.
+  gumlark/verticopolis-engine.
 - **CodeQL** (`codeql.yml`): code scanning for the workflows (`Analyze
   (actions)`) and the TypeScript and JavaScript (`Analyze
   (javascript-typescript)`), with the default query suite and no build. Both

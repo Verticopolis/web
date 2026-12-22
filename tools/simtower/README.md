@@ -8,7 +8,7 @@ CI, and you must supply your own game disc.
 
 ## Clean-room boundary (read this)
 
-Verticopolis is a clean-room clone ([tdt-format.md](https://github.com/Verticopolis/engine/blob/main/docs/tdt/tdt-format.md) in Verticopolis/engine). The rule is
+Verticopolis is a clean-room clone ([tdt-format.md](https://github.com/gumlark/verticopolis-engine/blob/main/docs/tdt/tdt-format.md) in gumlark/verticopolis-engine). The rule is
 about **game bytes, not tooling**:
 
 - **Committed here:** a generic Microsoft-KWAJ decompressor (`kwajd.c`, a thin
@@ -134,7 +134,7 @@ npx tsx tools/simtower/tdt-to-vctower.ts saves/TSTSAVE.TDT [--diff-empty]
 ### Fixtures for the exporter's fidelity questions (#920, #740, #1629)
 
 The fixture builder is part of the engine, so run these from a
-[Verticopolis/engine](https://github.com/Verticopolis/engine) checkout, with
+[gumlark/verticopolis-engine](https://github.com/gumlark/verticopolis-engine) checkout, with
 the save paths pointing at this repository's `tools/simtower/saves/`.
 
 ```bash
@@ -149,7 +149,7 @@ Each command reads a real save you supply (the ones you made in the game land in
 part and writes DOS 8.3-named files into the same folder as the save, so keep the save in `tools/simtower/saves/` (only our own output; the input is not copied and is never overwritten).
 Then `./run.sh load /wine/drive_c/saves/<NAME>.TDT` for each file and report what the command
 prints under "READ". The owner's PC run of 2026-11-04 answered all four questions; the findings are in
-[tdt-format.md](https://github.com/Verticopolis/engine/blob/main/docs/tdt/tdt-format.md) in Verticopolis/engine (sections 5.1, 7 and 9). The commands stay for re-checking a later codec change.
+[tdt-format.md](https://github.com/gumlark/verticopolis-engine/blob/main/docs/tdt/tdt-format.md) in gumlark/verticopolis-engine (sections 5.1, 7 and 9). The commands stay for re-checking a later codec change.
 
 | Command | Files | Question |
 | --- | --- | --- |
@@ -158,7 +158,7 @@ prints under "READ". The owner's PC run of 2026-11-04 answered all four question
 | `express740` | `EXPLAST`, `EXPFIRST` | Does the game keep every shaft when an express shaft is written first, as our exporter never does? |
 | `infested1629` | `INFCTL`, `INFFLAG`, `INFVAC`, `INFDIRTY` | Does the game treat the hotel status flag 64 as an infested room? The files hold three hotel rooms as vacant and clean (control), infested (0x40), infested and vacant (0x58) and infested and dirty (0x60); the game's own saves have never shown the flag. |
 
-The edits live in `src/tdt/fixtures.rs` (Verticopolis/engine), next to the encoder, and reuse its layout constants. The byte positions they rely on are pinned by `src/tdt/fixtures_tests.rs`, so an encoder change fails a `cargo test` and not a run on the PC.
+The edits live in `src/tdt/fixtures.rs` (gumlark/verticopolis-engine), next to the encoder, and reuse its layout constants. The byte positions they rely on are pinned by `src/tdt/fixtures_tests.rs`, so an encoder change fails a `cargo test` and not a run on the PC.
 
 ### Independently verify a `.TDT`
 
@@ -191,7 +191,7 @@ the zeroed-header-count export bug was found).
   empty tower renders, and any seeded population renders fine). It bites only
   synthetic all-vacant fixtures, never a real save. Party-ruled won't-fix
   2026-07-20 (issue #510). See the engine's
-  [parity checklist](https://github.com/Verticopolis/engine/blob/main/docs/parity.md).
+  [parity checklist](https://github.com/gumlark/verticopolis-engine/blob/main/docs/parity.md).
 - The game is 16-bit Windows 3.1 (`STOWER.EXE` on the disc is a Director autorun
   shell, not the game). It renders through the disc's WinG runtime.
 - Runs in a Wine **virtual desktop** so WSLg routes mouse input to the window.

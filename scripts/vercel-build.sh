@@ -2,7 +2,7 @@
 # The Vercel build. The engine's WASM package (src/public/engine/) is the
 # browser build of the pinned @verticopolis/engine package, copied in before
 # Vite runs; nothing here compiles Rust (the engine is built and published from
-# Verticopolis/engine). A missing package fails the deploy: the app would
+# gumlark/verticopolis-engine). A missing package fails the deploy: the app would
 # otherwise ship without the engine it runs on.
 set -euo pipefail
 

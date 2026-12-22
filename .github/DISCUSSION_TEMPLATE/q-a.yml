@@ -2,7 +2,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Ask anything about playing or building Verticopolis. The [manual](https://help.verticopolis.com/) answers a lot, so it's worth a quick look first. If the game is clearly doing something wrong, a [bug report](https://github.com/Verticopolis/web/issues/new/choose) gets it fixed faster.
+        Ask anything about playing or building Verticopolis. The [manual](https://help.verticopolis.com/) answers a lot, so it's worth a quick look first. If the game is clearly doing something wrong, a [bug report](https://github.com/gumlark/verticopolis-web/issues/new/choose) gets it fixed faster.
   - type: textarea
     id: question
     attributes:

@@ -1,6 +1,6 @@
 <!--
 Thanks for contributing to Verticopolis! Fill in the sections below.
-Simulation rules belong in Verticopolis/engine, and use American English.
+Simulation rules belong in gumlark/verticopolis-engine, and use American English.
 Keep every ## heading and write something under each one: "None" or
 "n/a: <reason>" where a section does not apply. The PR template check
 (.github/workflows/pr-template.yml) fails a description that drops a heading.

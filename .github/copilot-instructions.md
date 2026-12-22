@@ -2,9 +2,9 @@
 
 Verticopolis is a browser-native clone of SimTower (1994): a TypeScript app
 (Excalibur.js, Vite, Vitest) over a Rust/WASM simulation engine
-(`@verticopolis/engine`, from Verticopolis/engine), which is the engine the
+(`@verticopolis/engine`, from gumlark/verticopolis-engine), which is the engine the
 shipped game runs on. The renderer, sprites and audio come from
-`@verticopolis/components` (Verticopolis/components).
+`@verticopolis/components` (gumlark/verticopolis-components).
 [`CONTRIBUTING.md`](../CONTRIBUTING.md) is the contributor guide and
 [`AGENTS.md`](../AGENTS.md) adds the agent layer. When this file disagrees with
 them, they win.
@@ -74,5 +74,5 @@ fixes for its findings.
   source's own, or the readout says where they differ and why (`CLAUDE.md`
   non-negotiables, #977).
 - A new facility starts in the Rust engine (`src/facilities.rs` and
-  its catalog, in Verticopolis/engine), never as a render-layer special case. The Rust engine is the
+  its catalog, in gumlark/verticopolis-engine), never as a render-layer special case. The Rust engine is the
   source of truth for gameplay rules, caps and tuning.

@@ -2,8 +2,8 @@
 
 The look of every window (the tokens, `.win`, `.win-title`, `.btn`, `.well`,
 the window grammar, the responsive tiers) is the design system in
-Verticopolis/components:
-[`docs/design-system.md`](https://github.com/Verticopolis/components/blob/main/docs/design-system.md),
+gumlark/verticopolis-components:
+[`docs/design-system.md`](https://github.com/gumlark/verticopolis-components/blob/main/docs/design-system.md),
 with the stylesheet the game imports from `@verticopolis/components`. This
 page keeps the rules for the game's own TypeScript that builds those windows.
 

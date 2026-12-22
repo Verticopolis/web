@@ -15,7 +15,7 @@ app: minor    # major | minor | patch | none
 - `app` is the tier from CONTRIBUTING.md "Versioning": would a player notice
   anything different?
 - The engine and the components are versioned and released in their own
-  repositories (Verticopolis/engine, Verticopolis/components), so a note here
+  repositories (gumlark/verticopolis-engine, gumlark/verticopolis-components), so a note here
   has no `crate:` level, no `readmes:` line and no `## Engine` section. A note
   written before the split that says `crate: none` still reads. A PR that
   moves the `@verticopolis/engine` or `@verticopolis/components` pin in

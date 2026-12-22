@@ -1,7 +1,7 @@
 name: CodeQL
 
-# Code scanning with the same shape as Verticopolis/engine and
-# Verticopolis/components: the default query suite, no build
+# Code scanning with the same shape as gumlark/verticopolis-engine and
+# gumlark/verticopolis-components: the default query suite, no build
 # (build-mode none), dependency caching, a weekly scheduled run, and one
 # category per language (/language:<name>). The repository's Python
 # (vendored agent tooling and the SimTower harness scripts) and the harness's

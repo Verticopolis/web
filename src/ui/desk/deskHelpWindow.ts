@@ -17,7 +17,7 @@ import { SPONSOR_URL, sponsorOffered } from "../splashTemplate";
  */
 
 /** Where Help > Report a Problem… goes: the game's new-issue chooser. */
-export const REPORT_URL = "https://github.com/Verticopolis/web/issues/new/choose";
+export const REPORT_URL = "https://github.com/gumlark/verticopolis-web/issues/new/choose";
 
 /** The desk's Player's Manual window while the desk is up, which the game's
  *  Help opens instead of a tab (src/ui/uiHelp.ts). */

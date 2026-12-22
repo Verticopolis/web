@@ -1,7 +1,7 @@
 name: GitHub release
 
 # Publishes the GitHub release for a version tag with that version's player
-# notes. The sprite atlas is baked and released from Verticopolis/components,
+# notes. The sprite atlas is baked and released from gumlark/verticopolis-components,
 # which holds the art.
 #
 # Release flow: a version tag (v<package.json version>, plain x.y.z) is the

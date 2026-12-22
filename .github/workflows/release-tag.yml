@@ -8,7 +8,7 @@ name: Release tags
 # dispatches deploy-production.yml, which deploys production from the tag. A
 # tag created with the workflow token does not start a tag-push workflow, so
 # this dispatches the runs itself (a workflow_dispatch from the workflow token
-# does run). The engine is tagged and released from Verticopolis/engine.
+# does run). The engine is tagged and released from gumlark/verticopolis-engine.
 #
 # A tag or release that already exists is left alone, so a re-run is safe.
 on:

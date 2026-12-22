@@ -45,14 +45,14 @@ export function siteHref(href, base = HELP_BASE, gameOrigin = GAME_ORIGIN) {
   return base + rest;
 }
 
-/** The engine developer docs (docs/engine-site in Verticopolis/engine), for players who want the
+/** The engine developer docs (docs/engine-site in gumlark/verticopolis-engine), for players who want the
  *  rules as code. */
 export const ENGINE_DOCS = "https://docs.verticopolis.com/";
 
 /** The game's source, linked from the title bar and the phone's menu. */
-export const GITHUB = "https://github.com/Verticopolis/web";
+export const GITHUB = "https://github.com/gumlark/verticopolis-web";
 
-export const GITHUB_ISSUES = "https://github.com/Verticopolis/web/issues/new/choose";
+export const GITHUB_ISSUES = "https://github.com/gumlark/verticopolis-web/issues/new/choose";
 
 /** The owner's GitHub Sponsors page, the tip jar the game's splash also links
  *  (SPONSOR_URL in src/ui/splashTemplate.ts; a test holds the two equal). */

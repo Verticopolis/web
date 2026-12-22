@@ -43,9 +43,9 @@ describe("change notes", () => {
   });
 
   it("sends an engine change to the engine's repository", () => {
-    expect(() => parseNote(note("app: none\ncrate: patch"), "x.md")).toThrow(/Verticopolis\/engine/);
-    expect(() => parseNote(note("app: none\nreadmes: unchanged"), "x.md")).toThrow(/Verticopolis\/engine/);
-    expect(() => parseNote(note("app: none", "## Engine\n- A fix.\n"), "x.md")).toThrow(/Verticopolis\/engine/);
+    expect(() => parseNote(note("app: none\ncrate: patch"), "x.md")).toThrow(/gumlark\/verticopolis-engine/);
+    expect(() => parseNote(note("app: none\nreadmes: unchanged"), "x.md")).toThrow(/gumlark\/verticopolis-engine/);
+    expect(() => parseNote(note("app: none", "## Engine\n- A fix.\n"), "x.md")).toThrow(/gumlark\/verticopolis-engine/);
   });
 
   it("reads Contributors lines at any level, and credits each person once", () => {

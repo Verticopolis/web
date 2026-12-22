@@ -8,7 +8,7 @@ import { afterAll, type RunnerTask } from "vitest";
  * - `VC_CARD_TEXT_UPDATE=rust`: the card-text lines, from the Rust sweep, on
  *   the committed towers.
  * The frame-day and port-edit goldens live in the engine's glue lane
- * (Verticopolis/engine, `packages/verticopolis-engine/glue/goldens/`).
+ * (gumlark/verticopolis-engine, `packages/verticopolis-engine/glue/goldens/`).
  */
 
 /** A switch's value, or undefined when it is unset, empty or "0" (off). */

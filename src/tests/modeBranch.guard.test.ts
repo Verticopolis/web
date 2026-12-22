@@ -8,7 +8,7 @@ import { repoRel, sourceFiles } from "./guardFiles";
  * Shift-left guard: a Classic or Modern difference is a named rule.
  *
  * The engine keeps its mode rules as named methods on `GameMode`
- * (Verticopolis/engine), and the catalog publishes the ones a frontend needs,
+ * (gumlark/verticopolis-engine), and the catalog publishes the ones a frontend needs,
  * so the web asks those rules by name. A bare `mode === "modern"` hides which
  * rule it means and lets two copies of one rule drift apart. This guard keeps
  * new ones out.

@@ -6,7 +6,7 @@ description: 'Review guidance for a pull request that touches the save loaders (
 # Engine review
 
 Verticopolis runs one simulation: the Rust engine, built and published from
-[Verticopolis/engine](https://github.com/Verticopolis/engine) as the
+[gumlark/verticopolis-engine](https://github.com/gumlark/verticopolis-engine) as the
 `@verticopolis/engine` package. The game pins a version in `package.json` and
 runs that version's bytes. Frontends may differ; simulations may not. A
 change to a simulation rule, the conformance lock, the loader table or the
@@ -61,14 +61,14 @@ npx vitest run --project integration tdt storage   # the save and TDT round trip
 ```
 
 A failure that points into the engine (a hash, a refusal, a loader case) is
-reproduced and fixed in Verticopolis/engine, then picked up here by a version
+reproduced and fixed in gumlark/verticopolis-engine, then picked up here by a version
 bump.
 
 ## Where the rules live
 
 - `CONTRIBUTING.md`: the game's rules and versioning.
 - `docs/performance/hot-path-review.md`: the hot-path complexity checklist.
-- [Verticopolis/engine](https://github.com/Verticopolis/engine): the
+- [gumlark/verticopolis-engine](https://github.com/gumlark/verticopolis-engine): the
   simulation, the conformance suite, the loader table and the engine's own
   review rules.
 

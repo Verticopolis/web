@@ -1,13 +1,13 @@
 # Project Context: Verticopolis (AI agent rules)
 
 Foundational context every BMAD agent (bmm / cis / **gds game agents**) must carry
-when working in Verticopolis/web, the web game. Concise on purpose. Only the non-obvious rules an LLM needs reminding of. For the
+when working in gumlark/verticopolis-web, the web game. Concise on purpose. Only the non-obvious rules an LLM needs reminding of. For the
 full spec see the PRD under `_bmad-output/planning-artifacts/prds/`.
 
 ## What this is
 - **Verticopolis**: a from-scratch, browser-native clone of **SimTower (1994, Maxis/OPeNBooK)**.
 - **The single source of truth is SimTower 1994**, specifically the GameFAQs/Kiwizoid
-  FAQ (summarized with attribution in Verticopolis/engine under
+  FAQ (summarized with attribution in gumlark/verticopolis-engine under
   `_bmad-output/planning-artifacts/reviews/faq-parity-2026-06-30/faq-canon.md`).
   For **Classic**, the bar is **gameplay parity**, not reinvention: Classic is
   parity-locked to 1994 and new mechanics are out of scope there.
@@ -28,7 +28,7 @@ full spec see the PRD under `_bmad-output/planning-artifacts/prds/`.
 - **Connected / multi-tower** ideas remain an **owner-gated epic** (the 375-wide
   single-lot `LOT_WIDTH` and save format make it a rewrite, not a Modern toggle),
   not part of the standing Modern-sandbox sanction.
-- The living plan for Modern additions is in Verticopolis/engine,
+- The living plan for Modern additions is in gumlark/verticopolis-engine,
   `_bmad-output/planning-artifacts/gdds/gdd-modern-expansion-2026-07-22.md`.
 
 ## Stack: NOT a Unity/Unreal/Godot game
@@ -52,7 +52,7 @@ full spec see the PRD under `_bmad-output/planning-artifacts/prds/`.
   injection seam, no host-command bridge, no shell save store, no desktop consent
   flow and no `/api/ingest/desktop` route. Do not reintroduce a build mode or a
   wrapper-detection branch: other frontends consume the Rust engine
-  (the `verticopolis-engine` crate in Verticopolis/engine) directly rather than wrapping
+  (the `verticopolis-engine` crate in gumlark/verticopolis-engine) directly rather than wrapping
   this web build. Historical planning documents that describe the wrapper epics
   stay as records.
 - Store configs, CI signing, and anything monetization-shaped never live here.
@@ -62,12 +62,12 @@ full spec see the PRD under `_bmad-output/planning-artifacts/prds/`.
 ## Where the truth lives: the engine and the components
 - Each Verticopolis repository has its own BMAD setup (2026-11-20). This file
   covers the web game. Gameplay rules, caps, tuning, canon and parity live in
-  [Verticopolis/engine](https://github.com/Verticopolis/engine): its
+  [gumlark/verticopolis-engine](https://github.com/gumlark/verticopolis-engine): its
   `_bmad-output/project-context.md` holds the canon rules that are easy to get
   wrong, `docs/parity.md` how a Classic tower matches 1994, and its backlog
   the engine's open work. The renderer, the Win95 windows and desk, the sprites
   and the audio live in
-  [Verticopolis/components](https://github.com/Verticopolis/components), with
+  [gumlark/verticopolis-components](https://github.com/gumlark/verticopolis-components), with
   its own context, design system and backlog.
 - The web UI reads every rule through the engine's catalog. Quote numbers from
   there, never hard-code duplicates, and never add a TypeScript copy of a rule
@@ -84,8 +84,8 @@ full spec see the PRD under `_bmad-output/planning-artifacts/prds/`.
 ## Artifacts & working conventions
 - BMAD output lives under `_bmad-output/` (`planning-artifacts/prds`, `.../reviews`).
   On 2026-11-20 the records and backlog rows about the engine moved to
-  Verticopolis/engine's `_bmad-output/`, and those about the renderer, sprites,
-  audio and shared windows to Verticopolis/components', each with its git
+  gumlark/verticopolis-engine's `_bmad-output/`, and those about the renderer, sprites,
+  audio and shared windows to gumlark/verticopolis-components', each with its git
   history. Records dated before then may name paths that moved with them.
 - **Shift-left + regression testing** (full rule in `AGENTS.md` -> Testing
   discipline): every bug fix ships a regression test pinning the failure,
@@ -145,7 +145,7 @@ full spec see the PRD under `_bmad-output/planning-artifacts/prds/`.
   `GRID.width`.
 
 ## UI design system
-- `docs/design-system.md` in Verticopolis/components is the contract for all UI/CSS work: tokens +
+- `docs/design-system.md` in gumlark/verticopolis-components is the contract for all UI/CSS work: tokens +
   components (`.btn`/`.win`/`.win-title`/`.well`/`.field`/`.kv`) in its `src/styles.css` and the parts
   it imports (`src/styles/`, `src/styles/game/`), organized as ONE
   generation of CSS. **No skin on IDs; edit rules, never out-specify them; press-only button
@@ -169,5 +169,5 @@ full spec see the PRD under `_bmad-output/planning-artifacts/prds/`.
   `_bmad/custom/bmad-code-review.toml`. The page stays one page here and governs
   every Verticopolis repository; their review overrides read it from this repository.
 - The renderer's platform gotchas (Excalibur physics stays off, large visuals
-  are banded, WebGL context loss recovers in place) live in Verticopolis/components'
+  are banded, WebGL context loss recovers in place) live in gumlark/verticopolis-components'
   project context, with the renderer.

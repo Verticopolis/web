@@ -12,7 +12,7 @@ import { SKIPPED_PATHS, repoRel, sourceFiles } from "./guardFiles";
  * 2,900-line god-object in their head, so regressions ride in under green
  * gates. This test walks `src/` and `scripts/` for TypeScript and fails any
  * code file over {@link MAX_LINES} lines. The engine's Rust is held to the same
- * ceiling in Verticopolis/engine.
+ * ceiling in gumlark/verticopolis-engine.
  *
  * The exemption set lives in `fileSize.ratchet.txt` (one path per line), NOT in
  * this file. That keeps it a ratchet, not a permanent exemption: it lists the
