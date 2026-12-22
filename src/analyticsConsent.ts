@@ -82,15 +82,34 @@ export interface RecordingsPlace {
   readonly sending: boolean;
   /** The browser sends Global Privacy Control, which we read as No thanks. */
   readonly objected: boolean;
+  /** An automated browser: a test runner, a crawler or an agent's browser. */
+  readonly automated: boolean;
+  /** A preview deployment (`*.vercel.app`), which only the team visits. */
+  readonly preview: boolean;
+}
+
+const AUTOMATED_AGENT = /bot|crawl|spider|headless|lighthouse/i;
+
+/** Whether the browser says it is automated, by `navigator.webdriver` or its
+ *  user agent. */
+export function automatedBrowser(nav: Pick<Navigator, "webdriver" | "userAgent"> | undefined): boolean {
+  if (!nav) return false;
+  return nav.webdriver === true || AUTOMATED_AGENT.test(nav.userAgent ?? "");
 }
 
 function livePlace(): RecordingsPlace {
-  return { desktop: DESKTOP_BUILD, sending: telemetryHostAllowed(), objected: globalPrivacyControl() };
+  return {
+    desktop: DESKTOP_BUILD,
+    sending: telemetryHostAllowed(),
+    objected: globalPrivacyControl(),
+    automated: automatedBrowser(globalThis.navigator),
+    preview: (globalThis.location?.hostname ?? "").endsWith(".vercel.app"),
+  };
 }
 
 /** Whether this page may ask about recordings and record: never in the
- *  desktop build, on a host that sends nothing, or under Global Privacy
- *  Control. */
+ *  desktop build, on a host that sends nothing, under Global Privacy
+ *  Control, in an automated browser, or on a preview deployment. */
 export function recordingsOffered(place: RecordingsPlace = livePlace()): boolean {
-  return !place.desktop && place.sending && !place.objected;
+  return !place.desktop && place.sending && !place.objected && !place.automated && !place.preview;
 }

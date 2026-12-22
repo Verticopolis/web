@@ -4,6 +4,7 @@ import {
   CONSENT_MAX_AGE_S,
   consentCookieDomain,
   readRecordingsAnswer,
+  automatedBrowser,
   recordingsOffered,
   saveRecordingsAnswer,
   type CookiePage,
@@ -90,13 +91,46 @@ describe("saveRecordingsAnswer", () => {
 });
 
 describe("recordingsOffered", () => {
+  const ordinary = { desktop: false, sending: true, objected: false, automated: false, preview: false };
+
   it("offers on a sending web host with no Global Privacy Control", () => {
-    expect(recordingsOffered({ desktop: false, sending: true, objected: false })).toBe(true);
+    expect(recordingsOffered(ordinary)).toBe(true);
   });
 
   it("never offers in the desktop build, on a host that sends nothing, or under Global Privacy Control", () => {
-    expect(recordingsOffered({ desktop: true, sending: true, objected: false })).toBe(false);
-    expect(recordingsOffered({ desktop: false, sending: false, objected: false })).toBe(false);
-    expect(recordingsOffered({ desktop: false, sending: true, objected: true })).toBe(false);
+    expect(recordingsOffered({ ...ordinary, desktop: true })).toBe(false);
+    expect(recordingsOffered({ ...ordinary, sending: false })).toBe(false);
+    expect(recordingsOffered({ ...ordinary, objected: true })).toBe(false);
+  });
+
+  it("never offers in an automated browser or on a preview deployment", () => {
+    expect(recordingsOffered({ ...ordinary, automated: true })).toBe(false);
+    expect(recordingsOffered({ ...ordinary, preview: true })).toBe(false);
+  });
+});
+
+describe("automatedBrowser", () => {
+  const chrome =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
+
+  it("reads an ordinary browser as a person", () => {
+    expect(automatedBrowser({ webdriver: false, userAgent: chrome })).toBe(false);
+    expect(automatedBrowser(undefined)).toBe(false);
+  });
+
+  it("reads navigator.webdriver as automated", () => {
+    expect(automatedBrowser({ webdriver: true, userAgent: chrome })).toBe(true);
+  });
+
+  it("reads a bot, crawler, spider, headless or Lighthouse user agent as automated", () => {
+    for (const agent of [
+      "Googlebot/2.1",
+      "SomeCrawler/1.0",
+      "Baiduspider",
+      "HeadlessChrome/141.0.0.0",
+      "Chrome-Lighthouse",
+    ]) {
+      expect(automatedBrowser({ webdriver: false, userAgent: agent })).toBe(true);
+    }
   });
 });

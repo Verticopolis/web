@@ -17,7 +17,7 @@ To count how many players come back, the game keeps a short note in your browser
 
 ## Play recordings, only with your OK
 
-About 20 seconds into your first game, a small window asks "Can we record how you play?" Nothing below happens unless you pick OK. No thanks, or closing the window, keeps everything as described above, and the game doesn't ask again. If your browser sends Global Privacy Control, the game takes that as No thanks and never asks.
+About 20 seconds into your first game, a small window asks "Can we record how you play?" Nothing below happens unless you pick OK. No thanks, or closing the window, keeps everything as described above, and the game doesn't ask again. If your browser sends Global Privacy Control, the game takes that as No thanks and never asks. It also never asks, and never records, in a browser that says it is run by a program, such as a search engine's crawler or a test runner.
 
 If you pick OK:
 
