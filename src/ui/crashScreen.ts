@@ -7,6 +7,7 @@ import type { MessageParagraph } from "@verticopolis/components/windows/messageB
 import { readRecoveryText } from "../storage/recoveryCopy";
 import { downloadRecoveryCopy, RECOVERY_COPY_STATUS } from "./recoveryCopy";
 import { GRAPHICS_RECOVERY_ID } from "./graphicsRecovery";
+import { DESKTOP_BUILD } from "../deployTarget";
 
 /**
  * The full-screen crash card. Shown when the game can no longer draw (the GPU
@@ -54,7 +55,17 @@ function saveLineFor(save: CrashScreenOptions["save"]): string {
   return "Your latest changes couldn't be saved: the save hit an unexpected error." + priorNote;
 }
 
-export function showCrashScreen(opts: CrashScreenOptions): void {
+/** What the graphics reset usually means: a browser game runs on phones and
+ *  tablets too, the desktop build only on a computer. */
+function causeLineFor(desktop: boolean): string {
+  return desktop
+    ? "The graphics driver reset while the game was running. This can happen when the graphics card runs out of memory or its driver restarts, most often on a very large tower at the fastest speed."
+    : "The graphics driver reset while the game was running. On phones and tablets this usually means the device ran out of graphics memory, often on a very large tower at the fastest speed.";
+}
+
+/** Shows the crash card. `desktop` is the desktop build, which has no tabs
+ *  and runs on a computer, so its words leave out tabs and phones. */
+export function showCrashScreen(opts: CrashScreenOptions, desktop: boolean = DESKTOP_BUILD): void {
   if (document.getElementById(CRASH_SCREEN_ID)) return;
   // A second loss during an in-place recovery lands here while the "Recovering
   // graphics" card is up; this card replaces it rather than stacking on it.
@@ -63,17 +74,17 @@ export function showCrashScreen(opts: CrashScreenOptions): void {
   // Device-distress advice: shown for a rapid double crash AND for a first
   // loss whose in-place recovery failed or timed out (the GPU stayed wedged
   // for seconds, which is the same distress signal by another route).
+  // A repeat counts a loss the game recovered from on the spot too, so it
+  // says the graphics reset twice rather than that the game crashed twice.
+  const advice = desktop
+    ? "Closing other apps before reloading may help."
+    : "Closing other tabs or apps before reloading may help.";
   const repeatLine: MessageParagraph[] = [];
-  if (opts.crash.repeat)
-    repeatLine.push(
-      html`<b>This is the second crash in a row.</b> Closing other tabs or apps before reloading may help.`,
-    );
+  if (opts.crash.repeat) repeatLine.push(html`<b>The graphics reset twice in a short time.</b> ${advice}`);
   else if (opts.crash.recoveryFailed)
-    repeatLine.push(
-      html`<b>The game tried to restart its graphics and couldn't.</b> Closing other tabs or apps before reloading may help.`,
-    );
+    repeatLine.push(html`<b>The game tried to restart its graphics and couldn't.</b> ${advice}`);
   const text: MessageParagraph[] = [
-    "The graphics driver reset while the game was running. On phones and tablets this usually means the device ran out of graphics memory, often on a very large tower at the fastest speed.",
+    causeLineFor(desktop),
     saveLineFor(opts.save),
     ...repeatLine,
     "A crash report helps us fix this. It's a zip with the crash details and your tower save; nothing is sent anywhere until you attach it to a bug report yourself.",

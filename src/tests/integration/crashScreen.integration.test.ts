@@ -12,7 +12,11 @@ vi.mock("../../ui/downloadFile", () => ({ downloadFile: vi.fn() }));
  *  file pins the sentences each flag combination renders, so a wording change
  *  is a deliberate edit here rather than an accident. */
 
-function show(overrides: Partial<CrashScreenOptions> = {}, save: Partial<CrashScreenOptions["save"]> = {}) {
+function show(
+  overrides: Partial<CrashScreenOptions> = {},
+  save: Partial<CrashScreenOptions["save"]> = {},
+  desktop = false,
+) {
   const opts: CrashScreenOptions = {
     crash: { kind: "webgl-context-lost", repeat: false, saveFlushed: true, behindSplash: false, recoveryFailed: false },
     save: { flushed: true, behindSplash: false, storageBlame: false, hadPriorSave: false, ...save },
@@ -23,7 +27,7 @@ function show(overrides: Partial<CrashScreenOptions> = {}, save: Partial<CrashSc
     onReload: vi.fn(),
     ...overrides,
   };
-  showCrashScreen(opts);
+  showCrashScreen(opts, desktop);
   return { opts, card: document.getElementById("crash-screen")! };
 }
 
@@ -55,7 +59,7 @@ describe("crash screen wording and wiring", () => {
     expect(card.textContent).toContain("The game crashed");
     expect(card.textContent).toContain("graphics driver reset");
     expect(card.textContent).toContain("Your tower was saved. Nothing is lost.");
-    expect(card.textContent).not.toContain("second crash in a row");
+    expect(card.textContent).not.toContain("graphics reset twice");
   });
 
   it("a failed flush blames storage only for a storage failure, and reassures only when a prior save exists", () => {
@@ -87,7 +91,7 @@ describe("crash screen wording and wiring", () => {
         recoveryFailed: false,
       },
     });
-    expect(card.textContent).toContain("second crash in a row");
+    expect(card.textContent).toContain("graphics reset twice");
   });
 
   it("a failed in-place recovery adds the same device-distress advice on a first loss", () => {
@@ -102,7 +106,37 @@ describe("crash screen wording and wiring", () => {
     });
     expect(card.textContent).toContain("tried to restart its graphics");
     expect(card.textContent).toContain("Closing other tabs or apps");
-    expect(card.textContent).not.toContain("second crash in a row"); // it was one crash; stay honest
+    expect(card.textContent).not.toContain("graphics reset twice"); // it was one crash; stay honest
+  });
+
+  it("in the desktop build, speaks of a computer: no phones, tablets or tabs", () => {
+    const repeat = {
+      kind: "webgl-context-lost",
+      repeat: true,
+      saveFlushed: true,
+      behindSplash: false,
+      recoveryFailed: false,
+    } as const;
+    const { card } = show({ crash: repeat }, {}, true);
+    expect(card.textContent).toContain("graphics card runs out of memory or its driver restarts");
+    expect(card.textContent).toContain(
+      "The graphics reset twice in a short time. Closing other apps before reloading may help.",
+    );
+    expect(card.textContent).not.toContain("phones");
+    expect(card.textContent).not.toContain("tabs");
+  });
+
+  it("in a browser, keeps the phone and tab advice", () => {
+    const repeat = {
+      kind: "webgl-context-lost",
+      repeat: true,
+      saveFlushed: true,
+      behindSplash: false,
+      recoveryFailed: false,
+    } as const;
+    const { card } = show({ crash: repeat });
+    expect(card.textContent).toContain("On phones and tablets");
+    expect(card.textContent).toContain("Closing other tabs or apps before reloading may help.");
   });
 
   it("a first loss with no recovery attempt shows no distress advice", () => {

@@ -113,7 +113,7 @@ test.describe("WebGL context loss: in-place recovery", () => {
       gl.getExtension("WEBGL_lose_context")!.loseContext();
     });
     await expect(page.locator("#crash-screen")).toBeVisible();
-    await expect(page.locator("#crash-screen")).toContainText("second crash in a row");
+    await expect(page.locator("#crash-screen")).toContainText("The graphics reset twice in a short time.");
   });
 
   test("a loss behind the title screen recovers in place and leaves the title screen up", async ({ page }) => {
