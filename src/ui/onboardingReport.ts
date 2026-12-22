@@ -16,18 +16,29 @@ export interface OnboardingReport {
 }
 
 /** Passes a checklist's progress to its report, each step at most once per
- *  opening, so a step that comes undone and is done again counts once. */
+ *  opening, so a step that comes undone and is done again counts once. A step
+ *  the tower had already done when the checklist opened, or that a swapped-in
+ *  tower brought, is never the player's and is never sent. */
 export class OnboardingTally {
   private readonly done = new Set<number>();
 
   constructor(
     private readonly report: () => OnboardingReport | undefined,
-    private readonly ids: readonly { id: OnboardStepId }[],
+    private readonly steps: readonly { id: OnboardStepId; done: (bits: number) => boolean }[],
   ) {}
 
-  opened(step: number, replay: boolean): void {
+  /** The checklist opened on `step`, over a tower whose progress is `bits`. */
+  opened(step: number, bits: number, replay: boolean): void {
     this.done.clear();
-    this.report()?.opened(this.ids[step].id, replay);
+    this.adopted(bits);
+    this.report()?.opened(this.steps[step].id, replay);
+  }
+
+  /** A tower with progress `bits` was swapped in: its done steps are not the player's. */
+  adopted(bits: number): void {
+    this.steps.forEach((s, i) => {
+      if (s.done(bits)) this.done.add(i);
+    });
   }
 
   /** The steps from `from` up to `to` are done. Only play advances them: a
@@ -36,7 +47,7 @@ export class OnboardingTally {
     for (let i = from; i < to; i++) {
       if (this.done.has(i)) continue;
       this.done.add(i);
-      this.report()?.step(this.ids[i].id, i);
+      this.report()?.step(this.steps[i].id, i);
     }
   }
 

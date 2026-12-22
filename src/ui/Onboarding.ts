@@ -369,7 +369,7 @@ export class OnboardingController {
     this.mountPanel();
     this.render();
     this.applyHintAndPulse();
-    this.tally.opened(this.step, replay);
+    this.tally.opened(this.step, port.onboarding(), replay);
     return true;
   }
 
@@ -388,6 +388,7 @@ export class OnboardingController {
     if (!this.active) return;
     this.port = port;
     this.step = firstIncompleteStep(port);
+    this.tally.adopted(port.onboarding());
     if (this.step >= ONBOARD_STEPS.length) {
       this.finish("swapped");
       return;

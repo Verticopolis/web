@@ -110,6 +110,32 @@ describe("Getting Started reports", () => {
     ]);
   });
 
+  it("never reports a later step the tower had done before the opening", () => {
+    const { ctl, report, port, set } = setup();
+    set(ONBOARDING_FLAG.play);
+    ctl.arm(port, true);
+    set(ALL & ~ONBOARDING_FLAG.connect);
+    ctl.tick();
+    set(ALL);
+    ctl.tick();
+    expect(report.step.mock.calls).toEqual([
+      ["lobby", 0],
+      ["floor", 1],
+      ["office", 2],
+      ["connect", 3],
+    ]);
+  });
+
+  it("never reports a later step a swapped-in tower brought", () => {
+    const { ctl, report, port, set } = setup();
+    ctl.arm(port);
+    set(ONBOARDING_FLAG.lobby | ONBOARDING_FLAG.office);
+    ctl.adoptSim(port, true);
+    set(ONBOARDING_FLAG.lobby | ONBOARDING_FLAG.floor | ONBOARDING_FLAG.office);
+    ctl.tick();
+    expect(report.step).toHaveBeenCalledExactlyOnceWith("floor", 1);
+  });
+
   it("reports a swap onto a tower with every step done as swapped", () => {
     const { ctl, report, port, set } = setup();
     ctl.arm(port);
