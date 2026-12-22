@@ -467,7 +467,7 @@ raw samples and the machine-written `report.md`, its snapshot header on top.
 The repository keeps only a short summary of each run, in
 `docs/performance/results/<date>-<sha>-<label>.md` (the top numbers and what
 they show, dated at the top, with no local paths), committed through a PR. The
-raw folder goes to the private maniator/verticopolis-benchmarks repository,
+raw folder goes to the private gumlark/verticopolis-benchmarks repository,
 under `results/<date>-<sha>-<label>/`, with home-directory paths replaced by
 `<home>`, and the summary links to it. **A run that is not committed and
 summarized is not evidence.** Not
@@ -913,7 +913,7 @@ engine source, so the engine source hash must still equal `b2786beb…`. No hand
 editing is needed: the commands below apply it with `git apply`.
 
 ```powershell
-git -c core.autocrlf=false clone https://github.com/Verticopolis/web.git "<home>\projects\vc-run0a"
+git -c core.autocrlf=false clone https://github.com/gumlark/verticopolis-web.git "<home>\projects\vc-run0a"
 cd "<home>\projects\vc-run0a"
 git checkout e25ec01
 git status --porcelain            # must print nothing
@@ -948,7 +948,7 @@ Run it after #1124 (the harness with the cost split) is merged. A/A mode has
 landed. The shape:
 
 ```powershell
-git -c core.autocrlf=false clone https://github.com/Verticopolis/web.git "<home>\projects\vc-run0b"
+git -c core.autocrlf=false clone https://github.com/gumlark/verticopolis-web.git "<home>\projects\vc-run0b"
 cd "<home>\projects\vc-run0b"
 git checkout <main-sha>
 git status --porcelain

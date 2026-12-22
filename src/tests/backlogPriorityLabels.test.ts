@@ -35,8 +35,8 @@ describe("parseBacklogPriorities", () => {
       ...HEAD,
       row("#10", "P1"),
       row("—", "P2"),
-      row("Verticopolis/engine#10", "P3"),
-      row("Verticopolis/components#7", "P3"),
+      row("gumlark/verticopolis-engine#10", "P3"),
+      row("gumlark/verticopolis-components#7", "P3"),
       row("#11", "P3", "a \\| b"),
     ].join("\n");
     const { priorities, errors } = parseBacklogPriorities(md);

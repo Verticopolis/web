@@ -41,7 +41,7 @@ test("Help > About opens About this game with its privacy link and no What's new
   await expect(about.locator('a[data-act="privacy"]')).toHaveAttribute("href", "/help/privacy/?from=game&via=about");
   await expect(about.locator('a[data-act="report"]')).toHaveAttribute(
     "href",
-    /^https:\/\/github\.com\/Verticopolis\/web\/issues\/new\?template=bug_report\.yml&/,
+    /^https:\/\/github\.com\/gumlark\/verticopolis-web\/issues\/new\?template=bug_report\.yml&/,
   );
   // The old Help menu's What's new went away with #2063.
   await expect(about.locator('[data-act="whats-new"]')).toHaveCount(0);

@@ -3,7 +3,7 @@ import type { ModalView } from "@verticopolis/components/windows/uiModal";
 
 /**
  * lit-html templates for the UI dialogs, the declarative replacement for the
- * retired string builders (see the plan of record in Verticopolis/components,
+ * retired string builders (see the plan of record in gumlark/verticopolis-components,
  * `_bmad-output/planning-artifacts/design/ui-rendering-engine-2026-07-14/`).
  * Unlike the string builders, a template binds its actions inline with `@click`,
  * so the dialog controller no longer needs a separate `wireActions` pass. lit

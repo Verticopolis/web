@@ -9,7 +9,7 @@
  * It raises the app version with `npm version` (package.json and the lockfile
  * together) and writes the `CHANGELOG.md` section from the notes' Player
  * lines, with their Contributors lines under a `### Contributors` heading.
- * Then it deletes the notes. The engine is released from Verticopolis/engine.
+ * Then it deletes the notes. The engine is released from gumlark/verticopolis-engine.
  * The rules are in `src/build/changeNotes.ts`; CI checks the result with
  * `scripts/version-check.ts`.
  *

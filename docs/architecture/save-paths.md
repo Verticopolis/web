@@ -1,7 +1,7 @@
 # Save, load, import and export paths
 
 How a tower is kept, opened and written, as `main` has it. The Rust engine
-(Verticopolis/engine) owns what a save means; the web game owns where the bytes are
+(gumlark/verticopolis-engine) owns what a save means; the web game owns where the bytes are
 kept. The folder linked on the player's computer has its own page,
 [linked-folder.md](./linked-folder.md).
 
@@ -81,9 +81,9 @@ TypeScript `.vctower` reader or writer outside the named allowances.
 ## `.TDT` files
 
 The engine owns the 1994 `.TDT` format: its codec is `src/tdt/`, and
-the format is written up beside it in Verticopolis/engine,
-[tdt-format.md](https://github.com/Verticopolis/engine/blob/main/docs/tdt/tdt-format.md) for what the values mean and
-[tdt-byte-map.md](https://github.com/Verticopolis/engine/blob/main/docs/tdt/tdt-byte-map.md) for every byte. The game decodes
+the format is written up beside it in gumlark/verticopolis-engine,
+[tdt-format.md](https://github.com/gumlark/verticopolis-engine/blob/main/docs/tdt/tdt-format.md) for what the values mean and
+[tdt-byte-map.md](https://github.com/gumlark/verticopolis-engine/blob/main/docs/tdt/tdt-byte-map.md) for every byte. The game decodes
 none of a `.TDT` itself. Its part is the UI around the engine's calls:
 
 - **Picking.** The file picker and the drop target accept `.TDT`
@@ -99,7 +99,7 @@ none of a `.TDT` itself. Its part is the UI around the engine's calls:
 
 The game's tests cover its own part: `tdtImportHelpers.test.ts` the sniff,
 and the two report tests the sentences. The engine tests the codec in its
-own Rust suite (`tests/tdt_*.rs` in Verticopolis/engine): the import, the
+own Rust suite (`tests/tdt_*.rs` in gumlark/verticopolis-engine): the import, the
 export and the real 1997 saves. It also tests its catalog against the
 format notes itself.
 

@@ -10,12 +10,12 @@ diagram companion to it.
 The simulation and the pieces the game draws with have their own tours, in
 their own repositories:
 
-- **[Verticopolis/engine ARCHITECTURE.md](https://github.com/Verticopolis/engine/blob/main/ARCHITECTURE.md)**:
+- **[gumlark/verticopolis-engine ARCHITECTURE.md](https://github.com/gumlark/verticopolis-engine/blob/main/ARCHITECTURE.md)**:
   the subsystems, a step of time, Classic vs Modern, the catalog, commands and
   undo, what a host reads, saves, and the conformance lock. How a Classic
   tower matches the 1994 game is its
-  [`docs/parity.md`](https://github.com/Verticopolis/engine/blob/main/docs/parity.md).
-- **[Verticopolis/components ARCHITECTURE.md](https://github.com/Verticopolis/components/blob/main/ARCHITECTURE.md)**:
+  [`docs/parity.md`](https://github.com/gumlark/verticopolis-engine/blob/main/docs/parity.md).
+- **[gumlark/verticopolis-components ARCHITECTURE.md](https://github.com/gumlark/verticopolis-components/blob/main/ARCHITECTURE.md)**:
   the render model, the Excalibur scene, input hooks, the sprites and atlas,
   the windows and styles, and audio.
 
@@ -31,13 +31,13 @@ other two as npm packages and pins their versions in `package.json`:
 
 ```mermaid
 flowchart LR
-    subgraph engine["Verticopolis/engine"]
+    subgraph engine["gumlark/verticopolis-engine"]
         E["@verticopolis/engine<br/>the simulation (Rust to WASM)<br/>+ port, host, binding, model, catalog, events"]
     end
-    subgraph components["Verticopolis/components"]
+    subgraph components["gumlark/verticopolis-components"]
         C["@verticopolis/components<br/>render, windows, styles,<br/>presentation, audio"]
     end
-    subgraph web["Verticopolis/web (this one)"]
+    subgraph web["gumlark/verticopolis-web (this one)"]
         Join["src/engineRender.ts<br/>joins the two, no copy"]
         Game["src/: the game"]
         Help["help-site/: the player's manual"]
@@ -49,20 +49,20 @@ flowchart LR
     C --> Game
 ```
 
-- **[Verticopolis/engine](https://github.com/Verticopolis/engine)**: the
+- **[gumlark/verticopolis-engine](https://github.com/gumlark/verticopolis-engine)**: the
   simulation, a deterministic Rust engine compiled to WebAssembly and
   published as `@verticopolis/engine`, with the TypeScript layer a host uses
   (`port/*`: `EnginePort`, the view reader and the frame reader; `host/*`:
   loading and checking the package; `binding/*`, `model/*`, `catalog/*`,
   `events/*`), the conformance suite it is held to, and the engine docs site
   at docs.verticopolis.com.
-- **[Verticopolis/components](https://github.com/Verticopolis/components)**:
+- **[gumlark/verticopolis-components](https://github.com/gumlark/verticopolis-components)**:
   what draws and plays the game, published as `@verticopolis/components`: the
   Excalibur scene, sprites and the overview Map (`render/*`), what each room
   shows (`presentation/*`), audio (`audio/*`), the Win95 windows and menus
   (`windows/*`) and the stylesheet. It knows nothing about the engine; it
   reads a render model.
-- **Verticopolis/web** (this repository): the game itself, which runs the
+- **gumlark/verticopolis-web** (this repository): the game itself, which runs the
   engine and hands its frame to the renderer as the render model
   (`src/engineRender.ts`, a typed pass-through with no copy).
 
@@ -178,7 +178,7 @@ through hooks; see [Input](#input-how-a-click-becomes-a-state-change) below.
 Excalibur drives a per-frame `onUpdate`. `runFrame` (`src/game/frameLoop.ts`)
 hands the engine the real elapsed milliseconds, the speed's minutes per second
 and the carry owed from the last frame. The engine paces and steps those
-minutes itself (`FrameStepper` in Verticopolis/engine), capping the carry so a slow
+minutes itself (`FrameStepper` in gumlark/verticopolis-engine), capping the carry so a slow
 frame never snowballs. The view reader then decodes the new frame, and,
 **throttled to about 6 Hz**, the comparatively expensive DOM and audio surfaces
 refresh so panning stays smooth on a busy tower. Rendering reads the frame
@@ -215,8 +215,8 @@ throw, so steps that already ran are never owed again.
 
 A tower's mode is fixed at founding, and every rule the two modes disagree on
 lives in the engine
-([Classic vs Modern](https://github.com/Verticopolis/engine/blob/main/ARCHITECTURE.md#classic-vs-modern-the-rule-set-strategy)
-in Verticopolis/engine). The web UI reads the rules it shows from the
+([Classic vs Modern](https://github.com/gumlark/verticopolis-engine/blob/main/ARCHITECTURE.md#classic-vs-modern-the-rule-set-strategy)
+in gumlark/verticopolis-engine). The web UI reads the rules it shows from the
 engine's catalog (its `rules` block, a facility's `available`, the economy's
 `autoBridgeToggleable`). The few places in the game's TypeScript that still
 test the mode's name are listed, with their counts, in
@@ -238,8 +238,8 @@ The engine decides every rule; the host only shows the answer.
 Undo and redo live in the engine too: `appHistory` (`src/game/appHistory.ts`)
 opens, commits or discards the engine's undo step around each gesture, and the
 engine records only what the edit changed
-([Commands and undo](https://github.com/Verticopolis/engine/blob/main/ARCHITECTURE.md#commands-and-undo)
-in Verticopolis/engine).
+([Commands and undo](https://github.com/gumlark/verticopolis-engine/blob/main/ARCHITECTURE.md#commands-and-undo)
+in gumlark/verticopolis-engine).
 
 ```mermaid
 flowchart LR
@@ -264,8 +264,8 @@ The engine writes a tower as save text and reads it back through its loader,
 which bounds the inflate, coerces bad values, migrates older saves to the
 current version and refuses a save from a newer build with an "update the
 game" message
-([Saves and files](https://github.com/Verticopolis/engine/blob/main/ARCHITECTURE.md#saves-and-files)
-in Verticopolis/engine). The tower is the
+([Saves and files](https://github.com/gumlark/verticopolis-engine/blob/main/ARCHITECTURE.md#saves-and-files)
+in gumlark/verticopolis-engine). The tower is the
 document: every tower has its own file in **My Towers** (IndexedDB,
 `src/storage/fileSpace.ts`) from its founding, with its previous versions, and
 File > Save and the 30-second autosave write it. The **Auto-save** is the crash
@@ -388,8 +388,8 @@ flowchart LR
 How the game boots, checks and repairs the package, steps it each frame and
 handles a fault is [docs/architecture/engine-host.md](docs/architecture/engine-host.md).
 The original contract, with the reasoning behind each choice, is
-[`engine-port-contract.md`](https://github.com/Verticopolis/engine/blob/main/_bmad-output/planning-artifacts/architecture/architecture-rust-facade-2026-10-20/engine-port-contract.md)
-(a dated planning record in Verticopolis/engine).
+[`engine-port-contract.md`](https://github.com/gumlark/verticopolis-engine/blob/main/_bmad-output/planning-artifacts/architecture/architecture-rust-facade-2026-10-20/engine-port-contract.md)
+(a dated planning record in gumlark/verticopolis-engine).
 
 ## Where to go next
 
@@ -400,7 +400,7 @@ The original contract, with the reasoning behind each choice, is
 - **[docs/architecture/](docs/architecture/README.md)**: the engine host, save
   paths, the linked folder and the Help bar.
 - **[SOUNDS.md](./SOUNDS.md)**: where the game's sounds are fired from.
-- **[Verticopolis/engine](https://github.com/Verticopolis/engine/blob/main/ARCHITECTURE.md)**:
+- **[gumlark/verticopolis-engine](https://github.com/gumlark/verticopolis-engine/blob/main/ARCHITECTURE.md)**:
   the simulation, its rules, caps and tuning, and building the engine.
-- **[Verticopolis/components](https://github.com/Verticopolis/components/blob/main/ARCHITECTURE.md)**:
+- **[gumlark/verticopolis-components](https://github.com/gumlark/verticopolis-components/blob/main/ARCHITECTURE.md)**:
   the renderer, windows, styles and audio.

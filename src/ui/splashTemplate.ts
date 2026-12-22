@@ -22,7 +22,7 @@ import { shellExitOffered } from "./desk/shellExit";
 const APP_VERSION = typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "dev";
 
 /** Where the splash's Sponsor link goes: the owner's GitHub Sponsors page, the
- *  same account the org-wide `.github/FUNDING.yml` (in Verticopolis/.github)
+ *  same account the org-wide `.github/FUNDING.yml` (in gumlark/.github)
  *  names. The help site's Support page links the same address
  *  (help-site/site.mjs, SPONSOR_URL), and a test holds the two equal. The game stays
  *  free and nothing in it is locked; this is a tip jar. */

@@ -142,7 +142,7 @@ jobs:
   # The prose lane (docs, planning files and .changes notes) runs the build,
   # the change-note check and only the unit project, without coverage: the
   # guard tests that read those files are unit tests. The engine conformance
-  # suite runs in Verticopolis/engine, through the same binding.
+  # suite runs in gumlark/verticopolis-engine, through the same binding.
   test:
     needs: changes
     # Even a failed classifier must not silently suppress this required check;

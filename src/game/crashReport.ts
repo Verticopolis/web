@@ -194,5 +194,5 @@ export function bugReportUrl(details: Pick<CrashDetails, "version" | "crash">): 
       "I am attaching it to this issue by dragging the zip file into this text box.",
     ].join("\n"),
   });
-  return `https://github.com/Verticopolis/web/issues/new?${params.toString()}`;
+  return `https://github.com/gumlark/verticopolis-web/issues/new?${params.toString()}`;
 }

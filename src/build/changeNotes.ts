@@ -12,7 +12,7 @@
  *
  * `app` takes `major`, `minor`, `patch` or `none`, by the tier rules in
  * CONTRIBUTING.md "Versioning". The engine is versioned and released from
- * Verticopolis/engine; the game moves to a new engine by raising
+ * gumlark/verticopolis-engine; the game moves to a new engine by raising
  * `@verticopolis/engine` in package.json, which is a game change like any
  * other. Notes written before the split say `crate: none`, which is still
  * read and means nothing. The release driver runs `npm run release`
@@ -57,7 +57,7 @@ const SECTIONS = new Map<string, Section>([
 ]);
 /** Where a note's engine change goes now. */
 const ENGINE_HOME =
-  "the engine is versioned in Verticopolis/engine: write its change there, and raise @verticopolis/engine here once it is released";
+  "the engine is versioned in gumlark/verticopolis-engine: write its change there, and raise @verticopolis/engine here once it is released";
 const EM_DASH = "—";
 
 export function isNoteFile(name: string): boolean {

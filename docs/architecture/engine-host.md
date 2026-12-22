@@ -2,18 +2,18 @@
 
 How the web game loads the Rust engine, runs it each frame and reads it back.
 The engine itself is built and published from
-[Verticopolis/engine](https://github.com/Verticopolis/engine) and described on
+[gumlark/verticopolis-engine](https://github.com/gumlark/verticopolis-engine) and described on
 the docs site, and its own tour is
-[ARCHITECTURE.md](https://github.com/Verticopolis/engine/blob/main/ARCHITECTURE.md)
+[ARCHITECTURE.md](https://github.com/gumlark/verticopolis-engine/blob/main/ARCHITECTURE.md)
 there; this page covers the browser side. The TypeScript a host needs ships
 in the engine package as subpaths (`host/*`, `binding/*`, `port/*`,
 `catalog/*`, `model/*`, `events/*`), from
-`packages/verticopolis-engine/src/` in Verticopolis/engine. The game's own
+`packages/verticopolis-engine/src/` in gumlark/verticopolis-engine. The game's own
 boot files (`engineBoot`, `engineChoice`, `engineDiagnostics`, `engineLabel`,
 `engineRepair`, `slotPopulation`) are in `src/engineHost/`, and
 `src/bootstrap.ts`, `src/engineRender.ts` and `src/game/` are in this
 repository too. The renderer reads the engine through the render model of
-[Verticopolis/components](https://github.com/Verticopolis/components), which
+[gumlark/verticopolis-components](https://github.com/gumlark/verticopolis-components), which
 depends on no simulation. The engine version
 the game runs is the `@verticopolis/engine` pin in `package.json`;
 `scripts/engine-install.ts` copies its browser build into `src/public/engine/`
@@ -89,7 +89,7 @@ flowchart LR
 
 - **Time.** `runFrame` (`src/game/frameLoop.ts`) hands the engine the real
   milliseconds, the speed and the carry; the engine paces and steps the owed
-  minutes itself (`FrameStepper`, `src/fixed_step.rs` in Verticopolis/engine).
+  minutes itself (`FrameStepper`, `src/fixed_step.rs` in gumlark/verticopolis-engine).
 - **The view.** `port/viewReader` decodes the engine's
   `Float64Array`s using the slots and code tables of `viewLayout()`. The
   structure is decoded only when the tower revision moves; the frame patches
@@ -98,8 +98,8 @@ flowchart LR
 - **Commands.** A build or edit is one `EnginePort` call that answers a result
   record: done or refused, the money moved, and the engine's reason
   (`lastReason()`). The full contract is in
-  [`engine-port-contract.md`](https://github.com/Verticopolis/engine/blob/main/_bmad-output/planning-artifacts/architecture/architecture-rust-facade-2026-10-20/engine-port-contract.md),
-  and `port/enginePort.types.test.ts` in Verticopolis/engine holds the
+  [`engine-port-contract.md`](https://github.com/gumlark/verticopolis-engine/blob/main/_bmad-output/planning-artifacts/architecture/architecture-rust-facade-2026-10-20/engine-port-contract.md),
+  and `port/enginePort.types.test.ts` in gumlark/verticopolis-engine holds the
   binding to the `EnginePort` type.
 - **Faults.** A WASM trap in a command, a tick or a save is told apart from a
   clean refusal (`isEngineTrap`, `host/hostFault`). The first trap
@@ -120,7 +120,7 @@ The frame-day and port-edit goldens pin what the engine does when a frame
 loop drives it through the port: a day on every fixture at every speed, and
 the player's edits with undo and redo, each checked step by step. They live
 with the engine, in its glue lane
-([`conformance/README.md`](https://github.com/Verticopolis/engine/blob/main/conformance/README.md)),
+([`conformance/README.md`](https://github.com/gumlark/verticopolis-engine/blob/main/conformance/README.md)),
 and an engine change that moves them refreshes them in the same engine pull
 request, so a pin raise here carries them already moved.
 
@@ -136,7 +136,7 @@ request, so a pin raise here carries them already moved.
 | `binding/*` in `@verticopolis/engine` | `checkBinding`, the method lists and their tiers |
 | `port/*` in `@verticopolis/engine` | `EnginePort`, the view and frame readers, typed reads (cards, panels, schedules) |
 | `catalog/*` in `@verticopolis/engine` | The catalog's types the UI reads prices, sizes and rules from |
-| `src/wasm.rs`, `src/wasm/`, `src/wasm_port*.rs` in Verticopolis/engine | The Rust side of the binding |
+| `src/wasm.rs`, `src/wasm/`, `src/wasm_port*.rs` in gumlark/verticopolis-engine | The Rust side of the binding |
 
 A worker host was tried and not adopted; its record is
 [wasm-worker-host.md](./wasm-worker-host.md).

@@ -21,7 +21,7 @@ export const SECTIONS = [
 
 /** Section 1's table: every surface and its paths. Changing the gate's scope must be deliberate. */
 export const SURFACES: Record<string, string[]> = {
-  "Rust engine and its build (Verticopolis/engine)": [
+  "Rust engine and its build (gumlark/verticopolis-engine)": [
     "src/",
     "Cargo.toml",
     "engine-rs/src/",
@@ -32,7 +32,7 @@ export const SURFACES: Record<string, string[]> = {
     "scripts/layer-build.ts",
     "packages/verticopolis-engine/tsconfig.build.json",
   ],
-  "WASM binding (Verticopolis/engine)": [
+  "WASM binding (gumlark/verticopolis-engine)": [
     "src/wasm.rs",
     "src/wasm/",
     "src/frame.rs",
@@ -40,13 +40,13 @@ export const SURFACES: Record<string, string[]> = {
     "engine-rs/src/wasm/",
     "engine-rs/src/frame.rs",
   ],
-  "The package's TypeScript layer (Verticopolis/engine)": [
+  "The package's TypeScript layer (gumlark/verticopolis-engine)": [
     "packages/verticopolis-engine/src/",
     "packages/verticopolis-engine/events/",
     "src/events/",
   ],
-  "Binding and hosts (Verticopolis/components)": ["src/engineBinding/", "src/wasmhost/", "src/simport/"],
-  "Rendering and audio (Verticopolis/components)": [
+  "Binding and hosts (gumlark/verticopolis-components)": ["src/engineBinding/", "src/wasmhost/", "src/simport/"],
+  "Rendering and audio (gumlark/verticopolis-components)": [
     "src/render/",
     "src/presentation/",
     "src/catalog/",
@@ -64,13 +64,14 @@ export const SURFACES: Record<string, string[]> = {
 
 /** Whether a surface's paths are in another repository, which this guard
  *  cannot check on disk. */
-export const IN_OTHER_REPO = (surface: string): boolean => /\(Verticopolis\/(engine|components)\)$/.test(surface);
+export const IN_OTHER_REPO = (surface: string): boolean =>
+  /\(gumlark\/verticopolis-(engine|components)\)$/.test(surface);
 
 /**
  * The code spans of section 1's not-hot-path list, in order. This pins the
  * list's wording; it is not an exclusion list (the engine's `src/` is here
  * only because the `*_tests.rs` files it names live there). The paths in
- * {@link NOT_HOT_IN_ENGINE} are in Verticopolis/engine, before and after its
+ * {@link NOT_HOT_IN_ENGINE} are in gumlark/verticopolis-engine, before and after its
  * crate moved to the repository root.
  */
 export const NOT_HOT = [
@@ -89,7 +90,7 @@ export const NOT_HOT = [
   "engine-rs/src/bin/",
 ];
 
-/** The entries of {@link NOT_HOT} that name Verticopolis/engine paths, which this guard cannot check on disk. */
+/** The entries of {@link NOT_HOT} that name gumlark/verticopolis-engine paths, which this guard cannot check on disk. */
 export const NOT_HOT_IN_ENGINE = [
   "tests/",
   "engine-rs/tests/",

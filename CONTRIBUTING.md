@@ -3,9 +3,9 @@
 Verticopolis is an unofficial, from-scratch homage to the 1994 game *SimTower*:
 a browser-native high-rise builder with its own code and art. The simulation
 is a Rust engine compiled to WebAssembly, built and published from
-[Verticopolis/engine](https://github.com/Verticopolis/engine); the rendering,
+[gumlark/verticopolis-engine](https://github.com/gumlark/verticopolis-engine); the rendering,
 audio and engine host come from
-[Verticopolis/components](https://github.com/Verticopolis/components); this
+[gumlark/verticopolis-components](https://github.com/gumlark/verticopolis-components); this
 repository is the game around them (UI, storage, the app shell, the player's
 manual), in TypeScript. It is not affiliated with or derived from the original; the canon it mirrors
 is behavior, not assets.
@@ -104,7 +104,7 @@ Verticopolis has **two test tiers**:
   **happy-dom** environment. Covers the game controllers, UI logic, sprites,
   audio and storage, and (in the integration project) the Rust engine through
   its WASM binding. The engine's own rules are Rust tests in
-  Verticopolis/engine. The suite has generous
+  gumlark/verticopolis-engine. The suite has generous
   timeouts (30s) because a few tests drive many in-game days of the full
   simulation over a tall tower. It is split by filename into two **vitest
   projects** (`vite.config.ts` `test.projects`):
@@ -126,7 +126,7 @@ Verticopolis has **two test tiers**:
     pinned hashes, the catalog digests and the fixtures). `npm install` copies
     the player build into `src/public/engine/` (`scripts/engine-install.ts`),
     which is build output and is not checked in. The conformance suite does
-    not run here: Verticopolis/engine replays it natively, under WASI and
+    not run here: gumlark/verticopolis-engine replays it natively, under WASI and
     through the JavaScript binding the game loads (its glue suites) on every
     pull request and push to its main branch. The lock, the engine's goldens,
     its fuzzers and its Rust tests live there too, since it owns every
@@ -339,7 +339,7 @@ the code under test did. The rules:
   engine.
 - **A check that needs the real engine is an integration test**
   (`*.integration.test.ts`, listed in `test:wasm:host` when it needs the
-  package) **or a Rust test** in Verticopolis/engine.
+  package) **or a Rust test** in gumlark/verticopolis-engine.
 - **No recorded engine answers.** Never capture what the engine said and replay
   it as a stand-in engine, and never refresh a unit test's fixtures from a live
   engine. (The conformance locks and catalog digests are written from the Rust
@@ -372,7 +372,7 @@ that are easy to test.
   aggregated over the measured set (`coverage.thresholds` in
   [`vite.config.ts`](./vite.config.ts)).
 The renderer, the sprites and the audio graph, which had their own per-file
-floors here, live in Verticopolis/components now and keep their floors there.
+floors here, live in gumlark/verticopolis-components now and keep their floors there.
 
 ### What is excluded from unit coverage, and why
 
@@ -446,7 +446,7 @@ layer sitting on top, exactly like the original SimTower corridor model.
 A tower is founded under an immutable `GameMode` (`classic` | `modern`), chosen
 once at creation and persisted. Behavior the two modes disagree on belongs
 behind the mode's rule methods in the Rust engine (`src/rules/` in
-Verticopolis/engine), which the simulation calls. In this repository,
+gumlark/verticopolis-engine), which the simulation calls. In this repository,
 `src/tests/modeBranch.guard.test.ts` fails a new inline test of the mode in
 the TypeScript, and `src/tests/modeBranch.ratchet.txt` lists the old ones,
 which only go down. Move such a test into the catalog when you change that
@@ -490,7 +490,7 @@ commit by hand (`git tag v2.30.0 <commit> && git push origin v2.30.0`), or run
 "GitHub release" from the Actions tab with "Use workflow from" set to the tag.
 Either way the run checks out its own tag and no other ref. It publishes when
 the tag has no published release and leaves a published one alone. The
-sprite atlas is baked and released from Verticopolis/components, which holds
+sprite atlas is baked and released from gumlark/verticopolis-components, which holds
 the art.
 
 **Declare the tier in the same PR as any player-facing change.** The tier is keyed
@@ -656,10 +656,10 @@ or else close and reopen the PR. `npm run release` on a local
 
 The engine and the components have versions, changelogs and release lanes of
 their own, in their own repositories:
-[Verticopolis/engine](https://github.com/Verticopolis/engine) (the
+[gumlark/verticopolis-engine](https://github.com/gumlark/verticopolis-engine) (the
 `verticopolis-engine` crate on crates.io and `@verticopolis/engine` on npm,
 with its tooling and conformance packages on each engine release) and
-[Verticopolis/components](https://github.com/Verticopolis/components)
+[gumlark/verticopolis-components](https://github.com/gumlark/verticopolis-components)
 (`@verticopolis/components` on npm). A change to a simulation rule, the
 binding, the renderer or the audio lands there, under that repository's
 CONTRIBUTING.md, and reaches the game when a PR here raises the pin in
@@ -676,7 +676,7 @@ release's own conformance lock.
 ### The changelog, and the update label
 
 `CHANGELOG.md` is for players, one section per app version. The engine's
-changelog is `CHANGELOG.md` at the root of Verticopolis/engine, and the
+changelog is `CHANGELOG.md` at the root of gumlark/verticopolis-engine, and the
 components keep theirs in their repository. Classify a change by what a
 player would notice: an engine fix a player can feel gets a Player line in
 the note of the PR that moves the pin.
@@ -819,7 +819,7 @@ alone.
   robust, comprehensive, elevate, streamline, and the like). Keep copy plain,
   human, and grammatically correct.
 - **Game logic lives in the Rust engine.** Rules, caps, prices, tuning and
-  every gameplay calculation belong in the engine (Verticopolis/engine); the
+  every gameplay calculation belong in the engine (gumlark/verticopolis-engine); the
   web game reads them
   through the catalog and the frame and never keeps its own copy.
 - **Help and analytics change in the same PR.** A change players can see
@@ -888,15 +888,15 @@ locked tag has moved upstream.
 - **A tag that moved upstream** fails the check. Read the action's history
   first, then run `gh actions-lock --relock`.
 - **A new third-party action needs the organization's OK first.** Workflows
-  in the Verticopolis organization may use actions from GitHub (`actions/*`,
-  `github/*`), from Verticopolis itself, and an allow-list in the
+  in the gumlark organization may use actions from GitHub (`actions/*`,
+  `github/*`), from gumlark itself, and an allow-list in the
   organization's Actions settings (now `Swatinem/rust-cache`,
   `taiki-e/install-action` and `rust-lang/crates-io-auth-action`). A run that
   calls any other action fails to start. Ask the owner to add it before the
   pull request that uses it, as `owner/repo@*`: the policy checks the locked
   commit, so an entry pinned to a tag never matches.
 - **Not covered:** reusable workflows called from another repository (the
-  shared ones in Verticopolis/.github carry their own lockfile there), and
+  shared ones in gumlark/.github carry their own lockfile there), and
   container images: pin an image by its digest instead
   (`image:tag@sha256:…`), as `pr-agent.yml` does.
 
@@ -904,8 +904,8 @@ locked tag has moved upstream.
 
 | Path | What |
 | --- | --- |
-| `@verticopolis/engine` (npm) | The simulation, built from [Verticopolis/engine](https://github.com/Verticopolis/engine): the Rust engine compiled to WebAssembly, the only engine the game runs. It owns the rules, caps and tuning, the catalog the UI reads, saves and `.TDT`, and undo. Its tooling and conformance packages come from the same engine release. |
-| `@verticopolis/components` (npm) | Rendering, sprites, audio, the desk and every reusable window, and the styles, built from [Verticopolis/components](https://github.com/Verticopolis/components). It knows nothing of the engine. |
+| `@verticopolis/engine` (npm) | The simulation, built from [gumlark/verticopolis-engine](https://github.com/gumlark/verticopolis-engine): the Rust engine compiled to WebAssembly, the only engine the game runs. It owns the rules, caps and tuning, the catalog the UI reads, saves and `.TDT`, and undo. Its tooling and conformance packages come from the same engine release. |
+| `@verticopolis/components` (npm) | Rendering, sprites, audio, the desk and every reusable window, and the styles, built from [gumlark/verticopolis-components](https://github.com/gumlark/verticopolis-components). It knows nothing of the engine. |
 | `src/game/` | Game controllers: the testable logic behind the composition root. |
 | `src/ui/` | The game's glue for the components' windows, and its own native `<dialog>` modals. The `UI` shell delegates to friend-modules: `templates/` (lit-html bodies), `uiDialogs`, `uiPanels`, `uiStatus`, `toolsWindow`. `desk/` runs the 1994 desk and its Help window. |
 | `src/manual/` | The player's manual's side of the Help window (`manualEmbed`), and its offline worker ([`docs/architecture/help-window.md`](./docs/architecture/help-window.md)). |

@@ -123,4 +123,4 @@ Enter does not reopen from its opener (#1842). See `e2e/spacePan.spec.ts`,
 `src/game/inputKeysSpaceHold.test.ts`, `src/game/inputKeysSpaceFocus.test.ts`,
 `src/game/inputKeysPointers.test.ts`, `src/game/engineWiring.test.ts`,
 `src/ui/toolsWindow.test.ts`, and
-`src/render/excalibur/towerInputCameraInput.test.ts` in Verticopolis/components.
+`src/render/excalibur/towerInputCameraInput.test.ts` in gumlark/verticopolis-components.

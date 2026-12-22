@@ -12,7 +12,7 @@ tenants, set the rents, keep everyone happy, and climb the star ratings all the
 way to a coveted **TOWER**.
 
 The simulation is a **Rust** engine
-([Verticopolis/engine](https://github.com/Verticopolis/engine)) compiled to
+([gumlark/verticopolis-engine](https://github.com/gumlark/verticopolis-engine)) compiled to
 **WebAssembly**, and it is the only engine the game runs. Everything around it
 is **TypeScript** on the **[Excalibur.js](https://excaliburjs.com/)** game
 engine (camera, scene, culling and the render loop). The music is a
@@ -54,7 +54,7 @@ sprite is drawn in code.
 Where a Classic tower differs from the original, on purpose or not yet, is on
 [Differences from the 1994 game](https://help.verticopolis.com/differences/);
 the developer's checklist is
-[`docs/parity.md`](https://github.com/Verticopolis/engine/blob/main/docs/parity.md) in Verticopolis/engine.
+[`docs/parity.md`](https://github.com/gumlark/verticopolis-engine/blob/main/docs/parity.md) in gumlark/verticopolis-engine.
 
 ## Quick start
 
@@ -64,16 +64,16 @@ npm run dev   # open the printed localhost URL
 ```
 
 No Rust toolchain is needed: the engine comes from npm as
-`@verticopolis/engine`, built and published from Verticopolis/engine.
+`@verticopolis/engine`, built and published from gumlark/verticopolis-engine.
 
 ## The Verticopolis repositories
 
 | Repository | What it holds |
 | --- | --- |
-| **[Verticopolis/web](https://github.com/Verticopolis/web)** (this one) | The game at [verticopolis.com](https://verticopolis.com), its player's manual and the release lane. Bugs and ideas from playing go here. |
-| [Verticopolis/engine](https://github.com/Verticopolis/engine) | The Rust engine as the `verticopolis-engine` crate and the `@verticopolis/engine` WebAssembly package, the conformance suite and the [engine docs](https://docs.verticopolis.com/) |
-| [Verticopolis/components](https://github.com/Verticopolis/components) | `@verticopolis/components`: the renderer, the Windows 95 desk, windows and menus, the title screen, the sprites and audio. It reads a render model and knows nothing of the engine |
-| [Verticopolis/storage](https://github.com/Verticopolis/storage) | `@verticopolis/storage`: save storage for any game, with atomic writes and a backup, for IndexedDB, a desktop shell or files. It knows no game and no engine; this game does not use it yet |
+| **[gumlark/verticopolis-web](https://github.com/gumlark/verticopolis-web)** (this one) | The game at [verticopolis.com](https://verticopolis.com), its player's manual and the release lane. Bugs and ideas from playing go here. |
+| [gumlark/verticopolis-engine](https://github.com/gumlark/verticopolis-engine) | The Rust engine as the `verticopolis-engine` crate and the `@verticopolis/engine` WebAssembly package, the conformance suite and the [engine docs](https://docs.verticopolis.com/) |
+| [gumlark/verticopolis-components](https://github.com/gumlark/verticopolis-components) | `@verticopolis/components`: the renderer, the Windows 95 desk, windows and menus, the title screen, the sprites and audio. It reads a render model and knows nothing of the engine |
+| [gumlark/verticopolis-storage](https://github.com/gumlark/verticopolis-storage) | `@verticopolis/storage`: save storage for any game, with atomic writes and a backup, for IndexedDB, a desktop shell or files. It knows no game and no engine; this game does not use it yet |
 
 The engine and the components were split out of this repository with their
 history, and the game builds from their npm packages. A change to the
@@ -81,7 +81,7 @@ simulation, the renderer, the sprites or the audio goes to their repository;
 this one raises the pins in `package.json` to pick it up. Each repository has its own
 issue forms; the organization-wide funding link, security policy and the
 shared PR template and issue form checks live in
-[Verticopolis/.github](https://github.com/Verticopolis/.github).
+[gumlark/.github](https://github.com/gumlark/.github).
 
 ## Learn more
 
@@ -89,9 +89,9 @@ shared PR template and issue form checks live in
 | --- | --- |
 | [Your first tower](https://help.verticopolis.com/first-tower/) | [CONTRIBUTING.md](CONTRIBUTING.md): setup, quality gates, tests and coverage, versioning, review |
 | [Controls](https://help.verticopolis.com/controls/) (mouse, touch, keyboard) | [ARCHITECTURE.md](ARCHITECTURE.md): source layout, the frame loop, input, saves, the PWA; deeper pages in [docs/architecture/](docs/architecture/README.md) |
-| [Rooms](https://help.verticopolis.com/rooms/) | [Verticopolis/engine](https://github.com/Verticopolis/engine): working on the simulation |
+| [Rooms](https://help.verticopolis.com/rooms/) | [gumlark/verticopolis-engine](https://github.com/gumlark/verticopolis-engine): working on the simulation |
 | [Map and windows](https://help.verticopolis.com/tower/map-and-windows/) | [docs.verticopolis.com](https://docs.verticopolis.com/): the engine package, crate, API and conformance |
-| [Importing and exporting](https://help.verticopolis.com/your-towers/importing-exporting/) | [docs/tdt/ in Verticopolis/engine](https://github.com/Verticopolis/engine/tree/main/docs/tdt): the `.TDT` save format |
+| [Importing and exporting](https://help.verticopolis.com/your-towers/importing-exporting/) | [docs/tdt/ in gumlark/verticopolis-engine](https://github.com/gumlark/verticopolis-engine/tree/main/docs/tdt): the `.TDT` save format |
 | [The whole manual](https://help.verticopolis.com/) | [docs/screenshots.md](docs/screenshots.md): the screenshot gallery and how it is rendered, including the [1★ to TOWER ladder](docs/screenshots/milestones/) |
 
 ## License
@@ -105,7 +105,7 @@ name: you are welcome to copy, change and share the game under its
 licenses, but please give your copy a name of its own.
 
 Questions, ideas or a tower to show off? Come say hi in
-[Discussions](https://github.com/Verticopolis/web/discussions).
+[Discussions](https://github.com/gumlark/verticopolis-web/discussions).
 
 Verticopolis is free to play and nothing in it is locked. If you would like to
 help keep it going, you can [sponsor it on GitHub](https://github.com/sponsors/maniator).

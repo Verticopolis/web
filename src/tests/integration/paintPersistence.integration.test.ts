@@ -23,7 +23,7 @@ const SHOP_SUBTYPES = facts("shop").subtypes ?? [];
  * If a future visual input is added without surviving the save, these tests
  * fail the same day the art lands. That the `.TDT` format keeps a room's
  * subtype and spot is the engine's to prove (`tests/tdt_carry.rs` in
- * Verticopolis/engine).
+ * gumlark/verticopolis-engine).
  */
 
 /** A recording 2D-context stand-in (mirrors the spyCtx in sprites.test.ts). */

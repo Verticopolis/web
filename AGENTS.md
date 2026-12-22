@@ -17,7 +17,7 @@ in the stats/editor panels. Existing `src/` code comments are grandfathered;
 don't sweep them, but don't add new em-dashes either. Skip the "X, not Y"
 emphatic-restatement pattern and AI marketing vocabulary. Keep copy plain,
 human, and grammatically correct.
-The engine (Verticopolis/engine) and the components (Verticopolis/components)
+The engine (gumlark/verticopolis-engine) and the components (gumlark/verticopolis-components)
 follow these rules in their own repositories.
 
 ## Agent environment: one setup for every agent
@@ -122,7 +122,7 @@ you need to generate or shape ideas rather than implement them:
 BMAD planning/implementation artifacts are written under `_bmad-output/`.
 
 **Every Verticopolis repository has its own BMAD setup (2026-11-20).**
-Verticopolis/engine and Verticopolis/components carry the same install (core
+gumlark/verticopolis-engine and gumlark/verticopolis-components carry the same install (core
 and bmm 6.9.0, cis v0.2.1, gds v0.6.0, in `_bmad/_config/manifest.yaml`) with
 their own `_bmad/custom/` overrides and their own `_bmad-output/`: project
 context, backlog, specs, plans and party memory. Plan and review engine or
@@ -303,7 +303,7 @@ body it sends, so write it from the form:
   story id) in the fields; the forms' intro text stays in plain language for
   players. A parity issue names where the canon value lives, such as
   `src/facilities.rs` (build caps), `src/econ.rs` (economy) or
-  `src/rules/` (mode rules) in Verticopolis/engine,
+  `src/rules/` (mode rules) in gumlark/verticopolis-engine,
   and whether its parity checklist
   (`docs/parity.md` there) lists it.
 - Apply the form's own labels except `needs-triage` when a backlog row gives
@@ -408,7 +408,7 @@ layers, and build cache. Left unattended it balloons the WSL data disk
 ## Gameplay model notes
 
 - Facilities are defined in the Rust engine (`src/facilities.rs` in
-  Verticopolis/engine, published to the frontend through its catalog), the source of
+  gumlark/verticopolis-engine, published to the frontend through its catalog), the source of
   truth for gameplay rules, caps and tuning. Each has a `width` (in
   tiles) and optional `floors` (height in stories; e.g. the cinema is 2).
 - `basement: true` facilities (parking, recycling, metro) may only be built

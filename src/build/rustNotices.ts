@@ -4,7 +4,7 @@
  * (`THIRD-PARTY.json`), which `scripts/gen-third-party-notices.ts` folds into
  * the notices the game ships. The crate walk over `cargo metadata` and the
  * reading of the Rust toolchain's copyright page live with the engine, in
- * Verticopolis/engine (`src/build/rustNotices.ts`).
+ * gumlark/verticopolis-engine (`src/build/rustNotices.ts`).
  *
  * Keep this file ERASABLE (no enums, namespaces or parameter properties) so
  * `node` can run the scripts that import it directly.

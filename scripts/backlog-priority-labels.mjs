@@ -24,7 +24,7 @@
  * Usage: `node scripts/backlog-priority-labels.mjs [--dry-run]`. It talks to
  * GitHub through the `gh` CLI, which GitHub's runners ship with: the workflow
  * passes the job token as `GH_TOKEN`, and locally your `gh auth login` session
- * works. It targets `Verticopolis/web`, whose issues the backlog cites
+ * works. It targets `gumlark/verticopolis-web`, whose issues the backlog cites
  * (in Actions, the job's `GITHUB_REPOSITORY`, which the workflow guards).
  * `--dry-run` prints the plan and changes nothing.
  *
@@ -328,7 +328,7 @@ async function main() {
   // The backlog's issue numbers belong to this repository, so a local run
   // targets it whatever checkout, fork or codespace the shell is in. Only an
   // Actions run reads GITHUB_REPOSITORY, which the job guards to this repo.
-  const repo = (process.env.GITHUB_ACTIONS === "true" && process.env.GITHUB_REPOSITORY) || "Verticopolis/web";
+  const repo = (process.env.GITHUB_ACTIONS === "true" && process.env.GITHUB_REPOSITORY) || "gumlark/verticopolis-web";
   const backlog = resolve(
     dirname(fileURLToPath(import.meta.url)),
     "../_bmad-output/implementation-artifacts/backlog.md",

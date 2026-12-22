@@ -41,7 +41,8 @@ permissions:
 
 jobs:
   welcome:
-    if: github.repository == 'Verticopolis/web'
+    # This repository's permanent id, so the job keeps running after a rename.
+    if: github.repository_id == '1151548126'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

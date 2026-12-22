@@ -1,7 +1,7 @@
 /**
  * Copy the engine's browser build from the installed `@verticopolis/engine`
  * package into src/public/engine/, where the game serves it. The engine is
- * built and published from Verticopolis/engine; the game pins a version in
+ * built and published from gumlark/verticopolis-engine; the game pins a version in
  * package.json and runs that version's bytes, so nothing here compiles Rust.
  *
  * `npm install` runs this (`postinstall`), and so does the Vercel build

@@ -2,9 +2,9 @@
 
 This checklist moved to the engine, beside the rules it describes, on
 2026-11-20:
-[`docs/parity.md`](https://github.com/Verticopolis/engine/blob/main/docs/parity.md)
-in Verticopolis/engine, with the dated Classic rule audits in its
-[`docs/canon/`](https://github.com/Verticopolis/engine/tree/main/docs/canon).
+[`docs/parity.md`](https://github.com/gumlark/verticopolis-engine/blob/main/docs/parity.md)
+in gumlark/verticopolis-engine, with the dated Classic rule audits in its
+[`docs/canon/`](https://github.com/gumlark/verticopolis-engine/tree/main/docs/canon).
 
 Players read the same story in the manual:
 [Differences from the 1994 game](https://help.verticopolis.com/differences/),

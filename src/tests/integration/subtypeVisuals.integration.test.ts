@@ -34,7 +34,7 @@ const CLINIC_SUBTYPES = subtypes("clinic");
  *     same colors is a regression even though nothing crashes.
  *   - The look is a pure function of `Unit.subtype`. That every canon
  *     variant survives a `.TDT` export and import is the engine's to prove
- *     (`tests/tdt_carry.rs` in Verticopolis/engine).
+ *     (`tests/tdt_carry.rs` in gumlark/verticopolis-engine).
  */
 
 const KINDS: [FacilityKind, readonly string[], Record<string, unknown>][] = [

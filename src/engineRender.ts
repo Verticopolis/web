@@ -12,7 +12,7 @@ import { useTowerSource } from "@verticopolis/components/render/towerSource";
  * frame reader and catalog, typed as the render model the renderer reads,
  * with no copy, and the engine's rules the renderer asks about units. If the
  * two packages' shapes ever stop lining up, the fix goes here, reviewed with
- * the hot-path record, never as a per-frame copy (Verticopolis/engine#89).
+ * the hot-path record, never as a per-frame copy (#89 in the engine repository).
  */
 
 /** The engine's reader, typed as the renderer's input. No copy. */

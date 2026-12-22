@@ -364,7 +364,7 @@ export async function main(argv: readonly string[], repo: string): Promise<numbe
     resumes,
     interruptedAttempts,
     generatedAt: new Date().toISOString(),
-    issue: "Verticopolis/web#972",
+    issue: "gumlark/verticopolis-web#972",
     config,
     environment,
     tsBaseline,

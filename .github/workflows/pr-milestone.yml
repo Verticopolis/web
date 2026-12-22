@@ -46,8 +46,9 @@ permissions:
 
 jobs:
   milestone:
+    # This repository's permanent id, so the job keeps running after a rename.
     if: >-
-      github.repository == 'Verticopolis/web' &&
+      github.repository_id == '1151548126' &&
       (github.event_name != 'pull_request' ||
       (github.event.pull_request.head.repo.full_name == github.repository &&
       github.actor != 'dependabot[bot]'))

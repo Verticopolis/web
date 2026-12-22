@@ -149,7 +149,7 @@ const labels = new Set(
 );
 
 describe.each(Object.entries(WELCOME_MESSAGES))("the %s welcome as posted", (kind, path) => {
-  const posted = renderWelcome(readFileSync(resolve(root, path), "utf8"), "newcomer", "Verticopolis/web");
+  const posted = renderWelcome(readFileSync(resolve(root, path), "utf8"), "newcomer", "gumlark/verticopolis-web");
   const links = [...posted.matchAll(/\]\((https:\/\/[^)]+)\)/g)].map((m) => m[1]);
 
   it("starts with the marker and greets the author", () => {
@@ -159,7 +159,7 @@ describe.each(Object.entries(WELCOME_MESSAGES))("the %s welcome as posted", (kin
   });
 
   it("links CONTRIBUTING.md and the good first issue and help wanted lists", () => {
-    expect(links).toContain("https://github.com/Verticopolis/web/blob/main/CONTRIBUTING.md");
+    expect(links).toContain("https://github.com/gumlark/verticopolis-web/blob/main/CONTRIBUTING.md");
     const linked = links.flatMap((link) => {
       const m = /label%3A%22(.+?)%22/.exec(link);
       return m ? [decodeURIComponent(m[1].split("+").join(" "))] : [];
@@ -169,7 +169,7 @@ describe.each(Object.entries(WELCOME_MESSAGES))("the %s welcome as posted", (kin
 
   it("links only files and labels that exist", () => {
     for (const link of links) {
-      expect(link.startsWith("https://github.com/Verticopolis/web/"), link).toBe(true);
+      expect(link.startsWith("https://github.com/gumlark/verticopolis-web/"), link).toBe(true);
       const blob = /\/blob\/main\/(.+)$/.exec(link);
       if (blob) expect(existsSync(resolve(root, blob[1])), link).toBe(true);
       const label = /label%3A%22(.+?)%22/.exec(link);

@@ -8,7 +8,7 @@
  * PR (a `release/` branch) consumes every pending note and raises the app
  * version by exactly the highest pending level (or to a later version the
  * driver names, such as 3.0.0), and changes nothing but the release files.
- * The engine is versioned in Verticopolis/engine.
+ * The engine is versioned in gumlark/verticopolis-engine.
  *
  * Node only, and ERASABLE (see scripts/screenshot-env.ts); never imported by the app.
  */

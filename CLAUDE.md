@@ -98,8 +98,8 @@ review skill. The BMAD agent rules live in `_bmad-output/project-context.md`.
   reason. This is the pattern the owner rejected in PR #1403.
 - **The engine and the components live in their own repositories.** A
   simulation rule, the binding, the renderer, the sprites or the audio changes
-  in [Verticopolis/engine](https://github.com/Verticopolis/engine) or
-  [Verticopolis/components](https://github.com/Verticopolis/components), under
+  in [gumlark/verticopolis-engine](https://github.com/gumlark/verticopolis-engine) or
+  [gumlark/verticopolis-components](https://github.com/gumlark/verticopolis-components), under
   that repository's CLAUDE.md, and reaches the game when a PR here raises the
   pin in `package.json` (the engine package carries its own tooling build
   and conformance suite, so it is one pin). Never copy
@@ -267,10 +267,10 @@ review skill. The BMAD agent rules live in `_bmad-output/project-context.md`.
 - **The Rust engine is the only engine the shipped game runs** (since app
   2.66.0 and engine crate 1.0.0; every build is the Rust-only
   build). A simulation change
-  lands in Verticopolis/engine. The TypeScript reference engine
+  lands in gumlark/verticopolis-engine. The TypeScript reference engine
   was deleted (#1875); every rule and its tests live in the engine now, so
   never add a TypeScript copy of a rule.
-- **The Rust engine (Verticopolis/engine) is the source of truth for gameplay rules,
+- **The Rust engine (gumlark/verticopolis-engine) is the source of truth for gameplay rules,
   caps and tuning.** Per-tower build caps live in the engine's `src/facilities.rs`
   (`build_cap`, `POOLED_CAPS`, `Kind::max_cars`, `Kind::max_span`) and are
   enforced in one place, `Tower::cap_reason` (`src/tower.rs`). Mirror

@@ -7,9 +7,9 @@
 Where the game's sounds come from: what fires each cue, the player's
 settings, the offline files, and the sounds planned next. The audio layer
 itself (the modules, the bus graph, the lifecycle, the ambient layer and its
-tables, the house rules for audio code) lives in Verticopolis/components with
+tables, the house rules for audio code) lives in gumlark/verticopolis-components with
 the code, in
-[`docs/audio.md`](https://github.com/Verticopolis/components/blob/main/docs/audio.md).
+[`docs/audio.md`](https://github.com/gumlark/verticopolis-components/blob/main/docs/audio.md).
 
 Sources, and which one wins when they disagree:
 
@@ -17,8 +17,8 @@ Sources, and which one wins when they disagree:
   (`@verticopolis/components/audio/*`) is the truth about what plays today.
 - **The SPEC** (`_bmad-output/specs/spec-human-audio-theme/`) and the
   crowd-din-ambience GDD (`_bmad-output/planning-artifacts/gdds/`), both in
-  Verticopolis/components, are the design record for the intended note data.
-- **The audio plan** (in Verticopolis/components,
+  gumlark/verticopolis-components, are the design record for the intended note data.
+- **The audio plan** (in gumlark/verticopolis-components,
   `_bmad-output/planning-artifacts/architecture/architecture-audio-events-2026-10-13.md`)
   decides where cues come from, who owns the simulation's event drain, and
   which new sounds get built next. Its stages are tracked in that
@@ -40,7 +40,7 @@ components' `ToneAudioEngine`.
 - Every sound is original to Verticopolis, UI effects included. No
   third-party sample or sound pack ships, free or paid (audio plan,
   principle 9).
-- The engine (Verticopolis/engine) owns gameplay outcomes and emits gameplay
+- The engine (gumlark/verticopolis-engine) owns gameplay outcomes and emits gameplay
   events. It never plays, schedules, or mixes sound. The call sites are in
   `src/game/`.
 
@@ -118,7 +118,7 @@ ambience.
 
 The engine also emits gameplay events (`star_reached`, `fire_started`,
 `bomb_detonated`, `milestone_reached`, and the rest of
-`src/gameplay/catalog.json` in Verticopolis/engine), but audio does not read them yet. The
+`src/gameplay/catalog.json` in gumlark/verticopolis-engine), but audio does not read them yet. The
 drain, `drainGameplayEvents()` on the engine, empties the buffer, and the
 analytics bridge (`src/analyticsEngineBridge.ts`) is its only caller. **Never
 call it from audio code**: a second caller would steal the batch from
