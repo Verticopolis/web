@@ -36,8 +36,9 @@ export const HELP_SOURCE_PARAM = "via";
  * the Classic vs Modern table (the founding screen, the in-game comparison,
  * This Tower's Rules), `update_prompt` the update prompt's All release notes, `about` About this
  * game's privacy link, `inspector` and `stats` for the room card's and Tower
- * Statistics' links to a problem's help page (#2036), and `help_key` for F1
- * pressed with no room card up (the guide's front page).
+ * Statistics' links to a problem's help page (#2036), `help_key` for F1
+ * pressed with no room card up (the guide's front page), and
+ * `recordings_prompt` the recordings question's Privacy link.
  */
 export const GAME_HELP_SOURCES = [
   "game_menu",
@@ -49,6 +50,7 @@ export const GAME_HELP_SOURCES = [
   "inspector",
   "stats",
   "help_key",
+  "recordings_prompt",
 ] as const;
 
 /** A place in the game that opens the manual. */

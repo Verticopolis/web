@@ -158,6 +158,12 @@ export type AppActionName =
   // game's Help menu) or `help` (any help site link to the Sponsors page). NOT latched, like install_offer. It
   // counts the tap only; whether anyone went on to sponsor is never known here.
   | "sponsor_click"
+  // The play recordings question (owner, 2026-12-22): `recordings_answer`
+  // is the small window's answer, `detail` `yes`, `no` or `close` (its ✕,
+  // read as no); `recordings_switch` is Options > Share Play Recordings,
+  // `detail` `on` or `off`. Both are anonymous counts like every other.
+  | "recordings_answer"
+  | "recordings_switch"
   // The window about our other game (owner, 2026-12-13) opening, and a tap
   // on its See it on itch.io button or its Watch the trailer button (owner,
   // 2026-12-21). `detail` carries where the window was

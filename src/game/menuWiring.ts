@@ -31,6 +31,7 @@ import { deskActive } from "../ui/desk/deskController";
 import { deskOptionStates } from "../ui/desk/deskMenus";
 import { DESK_TITLE_CLASS } from "@verticopolis/components/windows/desk/deskTitle";
 import { topBarView } from "../ui/topBar";
+import { recordingsChecked, toggleRecordings } from "./replayFlow";
 
 /**
  * The menu bar's commands. The components' MenuBar draws the bar from
@@ -243,6 +244,7 @@ export function wireMenus(app: GameApp): MenuBar | null {
   on("mb-win-map", () => setOverviewMapOpen(app, !overviewMapOpen(app)));
   // Options. The toggle sets the item's check itself (UI.setAudioGlyph).
   on("mb-sound", () => void ui.cb.onToggleAudio());
+  on("mb-recordings", () => setMenuState({ "mb-recordings": { checked: toggleRecordings() } }));
   on("mb-win-tools", () => document.getElementById(PALETTE_COLLAPSE_BUTTON_ID)?.click());
   on("mb-fullscreen", () => toggleFullScreen(ui));
   // Help.
@@ -332,6 +334,7 @@ export function wireMenus(app: GameApp): MenuBar | null {
     if (menu.querySelector(`#${FULL_SCREEN_ITEM}`))
       refreshFullScreenTick((checked) => setMenuState({ [FULL_SCREEN_ITEM]: { checked } }));
     put("mb-sound", { checked: !ui.cb.isMuted() });
+    put("mb-recordings", { checked: recordingsChecked() });
     const bar = topBarView();
     put("mb-undo", { disabled: bar.undoOff });
     put("mb-redo", { disabled: bar.redoOff });

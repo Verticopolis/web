@@ -116,6 +116,27 @@ function sessionId(): string {
   return session;
 }
 
+/** Extra properties every event carries while a play recording runs (its
+ *  `$session_id`, so PostHog lines the counts up with the recording). */
+export type RelayLink = () => Record<string, string> | null;
+
+let relayLink: RelayLink | null = null;
+
+/** Set or clear the recording link (`analyticsReplay.ts`). */
+export function setRelayLink(link: RelayLink | null): void {
+  relayLink = link;
+}
+
+/** The link's properties now, or null. A link that throws adds nothing. */
+function readLink(): Record<string, string> | null {
+  if (!relayLink) return null;
+  try {
+    return relayLink();
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Post one event to the relay. Best-effort and never-throw: a serialization
  * failure or a transport hiccup drops the event silently rather than surfacing to
@@ -126,9 +147,10 @@ function sessionId(): string {
 function postToRelay(event: string, properties: Record<string, unknown>): void {
   let body: string;
   try {
+    const linked = readLink();
     const payload: RelayBody = {
       event,
-      properties,
+      properties: linked ? { ...properties, ...linked } : properties,
       session: sessionId(),
       ts: new Date().toISOString(),
     };
