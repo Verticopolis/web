@@ -259,7 +259,10 @@ async function keep(app: Pick<GameApp, "ui">, o: Outgoing): Promise<"file" | "fo
   }
   if (o.linked && (await keptInFolder(o.linked, bytes))) {
     trackAppAction("tower_kept", "folder");
-    app.ui.toast(`Saved "${o.linked.id}" in ${linkedFolder.state()?.name ?? "the linked folder"}.`, "good");
+    app.ui.toast(
+      `Saved your last tower, "${o.linked.id}", in ${linkedFolder.state()?.name ?? "the linked folder"}.`,
+      "good",
+    );
     return "folder";
   }
   try {
@@ -267,7 +270,7 @@ async function keep(app: Pick<GameApp, "ui">, o: Outgoing): Promise<"file" | "fo
     const own = o.fileId === null ? undefined : fileSpace.get(o.fileId);
     if (own && own.kind === "tower" && (await keptInOwnFile(own.id, bytes))) {
       trackAppAction("tower_kept", "file");
-      app.ui.toast(`Saved "${own.name}" in My Towers.`, "good");
+      app.ui.toast(`Saved your last tower, "${own.name}", in My Towers.`, "good");
       return "file";
     }
     const entry = await fileSpace.add(o.name, "tower", bytes);

@@ -100,7 +100,9 @@ test("opening a file keeps the tower being played, unsaved minutes and all, and 
   await openRow(page, "My Old Slot One");
   // The Auto-save's tower got its own file at boot, numbered since My Towers
   // holds a "Tower One" already (4.2's second slot); leaving it writes there.
-  await expect(page.locator(".toast", { hasText: 'Saved "Tower One (2)" in My Towers.' })).toBeVisible();
+  await expect(
+    page.locator(".toast", { hasText: 'Saved your last tower, "Tower One (2)", in My Towers.' }),
+  ).toBeVisible();
 
   await openRow(page, "Tower One (2)");
   expect(await towerState(page), "the kept file is the tower that was left, to the minute").toEqual(left);
@@ -121,7 +123,7 @@ test("starting a new tower keeps a player's opened tower in its own file, played
   const left = await towerState(page);
 
   await page.evaluate(() => window.game.saveLoad.newGame("modern"));
-  await expect(page.locator(".toast", { hasText: `Saved "${name}" in My Towers.` })).toBeVisible();
+  await expect(page.locator(".toast", { hasText: `Saved your last tower, "${name}", in My Towers.` })).toBeVisible();
 
   await openRow(page, name);
   expect(await towerState(page), "its own file now holds the minutes played since it was saved").toEqual(left);
@@ -147,7 +149,9 @@ test("opening a file from the title screen keeps the Auto-save's tower, the one 
   await seed(page);
   await boot(page);
   await openRow(page, "My Old Slot One");
-  await expect(page.locator(".toast", { hasText: 'Saved "Tower One (2)" in My Towers.' })).toBeVisible();
+  await expect(
+    page.locator(".toast", { hasText: 'Saved your last tower, "Tower One (2)", in My Towers.' }),
+  ).toBeVisible();
   await openRow(page, "Tower One (2)");
   expect(await towerState(page), "the kept file is the Auto-save's tower").toEqual(continued);
   await ctx2.close();
