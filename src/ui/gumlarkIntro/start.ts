@@ -10,11 +10,14 @@
  * motion the finished logo shows still for a moment.
  *
  * Browser automation (`navigator.webdriver`: the e2e suites, the screenshot
- * gallery, the visual baselines) never sees it. `?debug=intro` plays it in
- * full on any load without touching the latch, so it can be previewed.
+ * gallery, the visual baselines) never sees it, and neither does the desktop
+ * build, whose app has already opened on a studio intro of its own.
+ * `?debug=intro` plays it in full on any load without touching the latch, so
+ * it can be previewed.
  */
 import { BOOT_READY_CLASS } from "../../bootCover";
 import { DEBUG_FLAG, debugFlagOn } from "../../debugFlags";
+import { DESKTOP_BUILD } from "../../deployTarget";
 import { loadPrefs, reducedMotionActive } from "../../storage/Prefs";
 import { shellMuted } from "../../storage/shellMute";
 import { BUBBLE_LIFT, bubbleLiftSound } from "./bubbleLift";
@@ -34,6 +37,8 @@ export interface IntroGate {
   readonly automated: boolean;
   /** True when `?debug=intro` asks for a preview. */
   readonly forced: boolean;
+  /** True in the desktop build, whose app opens on its own studio intro. */
+  readonly desktop: boolean;
   /** The profile's storage; a getter that throws counts as blocked. */
   readonly storage: () => Pick<Storage, "getItem">;
 }
@@ -41,13 +46,14 @@ export interface IntroGate {
 /** Which intro this load plays: the whole one, its end, or none. */
 export type IntroLength = "full" | "short" | "none";
 
-/** Which intro plays. A forced preview plays the whole one; automation none;
+/** Which intro plays. A forced preview plays the whole one; automation and
+ *  the desktop build (owner, 2026-12-22) none;
  *  otherwise the whole one until the latch is set, then the short one. With
  *  storage blocked the latch can never be set, so it plays the short one
  *  rather than the whole one every time. */
 export function introLength(gate: IntroGate): IntroLength {
   if (gate.forced) return "full";
-  if (gate.automated) return "none";
+  if (gate.automated || gate.desktop) return "none";
   try {
     return gate.storage().getItem(INTRO_SEEN_KEY) === "1" ? "short" : "full";
   } catch {
@@ -74,6 +80,8 @@ export interface IntroPage {
   readonly doc: Document;
   readonly search: string;
   readonly automated: boolean;
+  /** True in the desktop build (DESKTOP_BUILD). */
+  readonly desktop: boolean;
   readonly storage: () => Storage;
   /** The game's mute: the shell's in the desktop build, else the player's. */
   readonly muted: boolean;
@@ -100,7 +108,7 @@ export async function startGumlarkIntro(page: IntroPage): Promise<void> {
   introGone = Promise.resolve();
   try {
     const forced = debugFlagOn(page.search, DEBUG_FLAG.intro);
-    const length = introLength({ automated: page.automated, forced, storage: page.storage });
+    const length = introLength({ automated: page.automated, desktop: page.desktop, forced, storage: page.storage });
     if (length === "none") return dropStudioCover(page.doc);
     introGone = new Promise<void>((r) => (gone = r));
     const played = playIntro(
@@ -179,6 +187,7 @@ export function gumlarkIntroOnPage(win: Window): Promise<void> {
     doc: win.document,
     search: win.location.search,
     automated: win.navigator.webdriver === true,
+    desktop: DESKTOP_BUILD,
     storage: () => win.localStorage,
     muted,
     reducedMotion,

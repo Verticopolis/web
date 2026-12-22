@@ -39,17 +39,18 @@ const blocked = () => {
 
 describe("introLength", () => {
   it("plays the whole intro until it has played here, then its end", () => {
-    expect(introLength({ automated: false, forced: false, storage: () => store(false) })).toBe("full");
-    expect(introLength({ automated: false, forced: false, storage: () => store(true) })).toBe("short");
+    expect(introLength({ desktop: false, automated: false, forced: false, storage: () => store(false) })).toBe("full");
+    expect(introLength({ desktop: false, automated: false, forced: false, storage: () => store(true) })).toBe("short");
   });
 
-  it("plays none under automation, and the whole one for a preview", () => {
-    expect(introLength({ automated: true, forced: false, storage: () => store(false) })).toBe("none");
-    expect(introLength({ automated: true, forced: true, storage: () => store(true) })).toBe("full");
+  it("plays none under automation or in the desktop build, and the whole one for a preview", () => {
+    expect(introLength({ desktop: false, automated: true, forced: false, storage: () => store(false) })).toBe("none");
+    expect(introLength({ desktop: false, automated: true, forced: true, storage: () => store(true) })).toBe("full");
+    expect(introLength({ desktop: true, automated: false, forced: false, storage: () => store(false) })).toBe("none");
   });
 
   it("plays the short one when storage is blocked, since the latch could never be set", () => {
-    expect(introLength({ automated: false, forced: false, storage: blocked })).toBe("short");
+    expect(introLength({ desktop: false, automated: false, forced: false, storage: blocked })).toBe("short");
   });
 
   it("starts the short one just after the pop", () => {
@@ -81,6 +82,7 @@ describe("startGumlarkIntro", () => {
       doc: document,
       search: "",
       automated: false,
+      desktop: false,
       storage: () => store(false),
       muted: false,
       reducedMotion: false,
