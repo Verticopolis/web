@@ -1,4 +1,6 @@
+import { mayCount } from "@verticopolis/components/consent/counting";
 import { playedBefore } from "./analyticsEnrichment";
+import { DESKTOP_BUILD } from "./deployTarget";
 import { telemetryHostAllowed } from "./telemetry";
 
 /**
@@ -53,7 +55,7 @@ export interface CounterFacts {
 }
 
 /** What a session sends, fixed at its first boot. The counter's fields are
- *  left out where the browser objects ({@link VisitDeps.objected}). */
+ *  left out where the visitor objects ({@link VisitDeps.objected}). */
 export interface SessionFacts extends Partial<CounterFacts> {
   returning: boolean;
 }
@@ -192,19 +194,16 @@ export interface VisitDeps {
   /** Whether events leave this page. Off (localhost, the e2e server), the
    *  device record is left alone so a local run never moves a real count. */
   sending: boolean;
-  /** Whether the browser objects to tracking (Global Privacy Control). Then
-   *  the device record is removed unread, never written, and the counter's
-   *  fields are not sent; the session still counts. */
+  /** Whether the visitor asked not to be counted: Don't count me, Global
+   *  Privacy Control or Do Not Track (`countRules.ts`, rule 5). Nothing is
+   *  sent then; the device record is removed unread and never written. */
   objected: boolean;
 }
 
-/** Whether the browser sends Global Privacy Control. */
-export function globalPrivacyControl(): boolean {
+/** Whether the visitor asked not to be counted, on the web. */
+function visitorObjects(): boolean {
   try {
-    return (
-      typeof navigator !== "undefined" &&
-      (navigator as { globalPrivacyControl?: unknown }).globalPrivacyControl === true
-    );
+    return !DESKTOP_BUILD && !mayCount();
   } catch {
     return false;
   }
@@ -215,7 +214,7 @@ function liveDeps(): VisitDeps {
     device: browserStore("localStorage"),
     session: browserStore("sessionStorage"),
     sending: telemetryHostAllowed(),
-    objected: globalPrivacyControl(),
+    objected: visitorObjects(),
   };
 }
 
@@ -227,9 +226,9 @@ function liveDeps(): VisitDeps {
  * that first boot reads and moves the device's record. Storage that throws or
  * is missing falls back to this boot's facts, and with no device record every
  * boot reads as a new day and week (private browsing counts high, not low).
- * A browser that sends Global Privacy Control keeps only `returning` for the
- * tab (counter facts kept from before it was turned on are dropped), and a
- * device record written before then is removed unread.
+ * A visitor who objects keeps only `returning` for the tab (counter facts
+ * kept from before are dropped), and a device record written before then is
+ * removed unread.
  */
 export function sessionFacts(
   onboarded: boolean,

@@ -1,106 +1,17 @@
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  CONSENT_COOKIE,
-  CONSENT_MAX_AGE_S,
-  consentCookieDomain,
-  readRecordingsAnswer,
-  liveSiteHost,
-  recordingsOffered,
-  saveRecordingsAnswer,
-  type CookiePage,
-} from "./analyticsConsent";
-
-/** A page whose cookie reads return `jar` and whose writes are logged. */
-function cookiePage(jar: string, hostname = "verticopolis.com"): CookiePage & { writes: string[] } {
-  const writes: string[] = [];
-  return {
-    hostname,
-    writes,
-    get cookie() {
-      return jar;
-    },
-    set cookie(value: string) {
-      writes.push(value);
-    },
-  };
-}
-
-describe("readRecordingsAnswer", () => {
-  it("reads yes and no from the vc-consent cookie among others", () => {
-    expect(readRecordingsAnswer(cookiePage(`a=1; ${CONSENT_COOKIE}=yes; b=2`))).toBe("yes");
-    expect(readRecordingsAnswer(cookiePage(`${CONSENT_COOKIE}=no`))).toBe("no");
-  });
-
-  it("reads anything else, no page or a throwing page as no answer", () => {
-    expect(readRecordingsAnswer(cookiePage(""))).toBeNull();
-    expect(readRecordingsAnswer(cookiePage(`${CONSENT_COOKIE}=maybe`))).toBeNull();
-    expect(readRecordingsAnswer(cookiePage(`x${CONSENT_COOKIE}=yes`))).toBeNull();
-    expect(readRecordingsAnswer(undefined)).toBeNull();
-    const blocked = {
-      hostname: "verticopolis.com",
-      get cookie(): string {
-        throw new Error("SecurityError");
-      },
-    } as CookiePage;
-    expect(readRecordingsAnswer(blocked)).toBeNull();
-  });
-});
-
-describe("consentCookieDomain", () => {
-  it("shares the answer across verticopolis.com and its subdomains", () => {
-    expect(consentCookieDomain("verticopolis.com")).toBe("verticopolis.com");
-    expect(consentCookieDomain("verticopolis.com.")).toBe("verticopolis.com");
-    expect(consentCookieDomain("help.verticopolis.com")).toBe("verticopolis.com");
-  });
-
-  it("keeps it on the host anywhere else", () => {
-    expect(consentCookieDomain("my-branch.vercel.app")).toBeNull();
-    expect(consentCookieDomain("localhost")).toBeNull();
-    expect(consentCookieDomain("notverticopolis.com")).toBeNull();
-  });
-});
-
-describe("saveRecordingsAnswer", () => {
-  it("writes a year-long cookie for every verticopolis.com site", () => {
-    const page = cookiePage("", "docs.verticopolis.com");
-    saveRecordingsAnswer("yes", page);
-    expect(page.writes).toEqual([
-      `${CONSENT_COOKIE}=yes; Max-Age=${CONSENT_MAX_AGE_S}; Path=/; SameSite=Lax; Domain=verticopolis.com; Secure`,
-    ]);
-  });
-
-  it("writes a host-only cookie on a preview", () => {
-    const page = cookiePage("", "my-branch.vercel.app");
-    saveRecordingsAnswer("no", page);
-    expect(page.writes).toEqual([`${CONSENT_COOKIE}=no; Max-Age=${CONSENT_MAX_AGE_S}; Path=/; SameSite=Lax`]);
-  });
-
-  it("does nothing without a page and swallows a page that refuses the write", () => {
-    expect(() => saveRecordingsAnswer("no", undefined)).not.toThrow();
-    const refusing = {
-      hostname: "verticopolis.com",
-      get cookie() {
-        return "";
-      },
-      set cookie(_value: string) {
-        throw new Error("SecurityError");
-      },
-    };
-    expect(() => saveRecordingsAnswer("no", refusing)).not.toThrow();
-  });
-});
+import { resetCountingForTest } from "./countRules";
+import { liveSiteHost, recordingsOffered } from "./analyticsConsent";
 
 describe("recordingsOffered", () => {
-  const ordinary = { desktop: false, sending: true, objected: false, automated: false, live: true };
+  const ordinary = { desktop: false, sending: true, automated: false, live: true };
 
-  it("offers on a sending web host with no Global Privacy Control", () => {
+  it("offers on the live site when the page sends", () => {
     expect(recordingsOffered(ordinary)).toBe(true);
   });
 
-  it("never offers in the desktop build, on a host that sends nothing, or under Global Privacy Control", () => {
+  it("never offers in the desktop build or on a page that sends nothing", () => {
     expect(recordingsOffered({ ...ordinary, desktop: true })).toBe(false);
     expect(recordingsOffered({ ...ordinary, sending: false })).toBe(false);
-    expect(recordingsOffered({ ...ordinary, objected: true })).toBe(false);
   });
 
   it("never offers in an automated browser or anywhere but the live site", () => {
@@ -133,6 +44,9 @@ describe("recordingsOffered on the live page", () => {
     window.location.href = "http://localhost:3000/";
     sessionStorage.clear();
     setWebdriver(false);
+    Object.defineProperty(navigator, "globalPrivacyControl", { value: undefined, configurable: true });
+    document.cookie = "vc-dont-count=; Max-Age=0; Path=/";
+    resetCountingForTest();
   });
 
   it("reads the page's host, browser and tab", () => {
@@ -141,6 +55,16 @@ describe("recordingsOffered on the live page", () => {
     window.location.href = "https://staging.verticopolis.com/";
     expect(recordingsOffered()).toBe(false);
     window.location.href = "https://verticopolis.com/?count=off";
+    expect(recordingsOffered()).toBe(false);
+  });
+
+  it("never offers under Global Privacy Control or after Don't count me", () => {
+    window.location.href = "https://verticopolis.com/";
+    Object.defineProperty(navigator, "globalPrivacyControl", { value: true, configurable: true });
+    expect(recordingsOffered()).toBe(false);
+    Object.defineProperty(navigator, "globalPrivacyControl", { value: undefined, configurable: true });
+    resetCountingForTest();
+    document.cookie = "vc-dont-count=yes; Path=/";
     expect(recordingsOffered()).toBe(false);
   });
 

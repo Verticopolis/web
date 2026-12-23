@@ -7,12 +7,12 @@ import {
   scrubPlayerText,
   type PlayerTextMatcher,
 } from "./analyticsPlayerText";
-import { consentCookieDomain } from "./analyticsConsent";
+import { consentCookieDomain } from "@verticopolis/components/consent/cookies";
 import { setRelayLink } from "./analyticsRelay";
 import { POSTHOG_API_HOST, POSTHOG_PUBLIC_KEY, POSTHOG_UI_HOST } from "./posthogSetup";
 
 /**
- * Play recordings for a player who said OK (`analyticsConsent.ts`): the
+ * Play recordings for a player who said OK (`game/replayFlow.ts`): the
  * windows, menus and clicks, never the tower's canvas or anything typed.
  * posthog-js loads on the first start, keeps one first-party cookie (its
  * visitor id), and records; turning recordings off stops them, deletes that

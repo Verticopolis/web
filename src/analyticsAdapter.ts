@@ -1,6 +1,7 @@
 import { inject as injectWebAnalytics } from "@vercel/analytics";
 import { injectSpeedInsights } from "@vercel/speed-insights";
 import { sendToRelay } from "./analyticsRelay";
+import { pageCounting } from "./countRules";
 
 /**
  * The analytics transport seam: ONE module owns the vendor SDK imports and the
@@ -61,10 +62,17 @@ export const relayAdapter: AnalyticsAdapter = {
     sendToRelay(event, props);
   },
   injectPageTelemetry() {
-    injectSpeedInsights();
-    injectWebAnalytics();
+    // Each Vercel report asks first: a visitor who chose Don't count me
+    // mid-page stops them at once (`countRules.ts`, `stopCountingHere`).
+    injectSpeedInsights({ beforeSend: dropUnlessCounting });
+    injectWebAnalytics({ beforeSend: dropUnlessCounting });
   },
 };
+
+/** Vercel's `beforeSend`: the report while this page counts, or null to drop it. */
+export function dropUnlessCounting<E>(event: E): E | null {
+  return pageCounting().send ? event : null;
+}
 
 /**
  * The active adapter. Defaults to {@link relayAdapter} (the post-cutover
