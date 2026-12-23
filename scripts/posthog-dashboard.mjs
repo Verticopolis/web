@@ -454,8 +454,14 @@ function searchKindOf(host) {
 const FIRST_REFERRER =
   "SELECT distinct_id, argMin(properties.$referring_domain, timestamp) AS ref FROM events WHERE event = '$pageview' AND properties.environment = 'production' AND properties.platform = 'web' AND {filters} GROUP BY distinct_id";
 
+/** True when `ref` is a whole AI assistant host. */
+const AI_HOST_MATCH = `match(ref, '^(${hogqlRegex(AI_ASSISTANT_HOSTS)})$')`;
+
+/** True when `ref` is a whole search engine host. Test AI_HOST_MATCH first: gemini.google.com is both. */
+const SEARCH_HOST_MATCH = `match(ref, '^(${hogqlRegex(SEARCH_ENGINE_HOSTS)})$')`;
+
 /** The kind of a search or AI visit, from its first referring host. */
-const SEARCH_KIND = `multiIf(match(ref, '^(${hogqlRegex(AI_ASSISTANT_HOSTS)})$'), 'AI assistant', 'Search engine')`;
+const SEARCH_KIND = `multiIf(${AI_HOST_MATCH}, 'AI assistant', 'Search engine')`;
 
 /** Keeps only visits whose first referring host is a search engine or an AI assistant. */
 const FROM_SEARCH = `match(ref, '^(${hogqlRegex(`${AI_ASSISTANT_HOSTS}|${SEARCH_ENGINE_HOSTS}`)})$')`;
@@ -1647,6 +1653,96 @@ function baseInsights(ids) {
         { display: "BoldNumber" },
       ),
     },
+    {
+      name: "Visits by source and how many reached real play (this game only)",
+      overview: true,
+      shortId: "4EMYezyC",
+      description:
+        "Browser visits (one per tab session) by the source of their first page view, and how many reached real play (an engine_status engaged row), production, web build, this game's rows, with setup_ test visits left out. The source is the link's utm_source when it has one, else the referring host sorted into a few named groups; Direct or unknown also holds apps and sites that hide the referrer. A lower bound: a visit that never boots sends no page view. The share is blank under 30 visits. Its 30-day window is fixed in the SQL and does not follow the dashboard date filter.",
+      query: hogql(
+        [
+          "WITH visits AS (",
+          "  SELECT distinct_id,",
+          "    argMin(nullIf(toString(properties.utm_source), ''), timestamp) AS tag,",
+          "    argMin(lower(toString(properties.$referring_domain)), timestamp) AS ref",
+          "  FROM events",
+          "  WHERE event = '$pageview'",
+          "    AND properties.environment = 'production'",
+          "    AND coalesce(toString(properties.is_test), '') != 'true'",
+          `    AND ${THIS_GAME_SQL}`,
+          "    AND properties.platform = 'web'",
+          "    AND timestamp >= now() - INTERVAL 30 DAY",
+          "  GROUP BY distinct_id",
+          "),",
+          "engaged AS (",
+          "  SELECT DISTINCT distinct_id FROM events",
+          "  WHERE event = 'engine_status' AND properties.trigger = 'engaged'",
+          "    AND properties.environment = 'production'",
+          "    AND timestamp >= now() - INTERVAL 30 DAY",
+          ")",
+          "SELECT",
+          "  multiIf(",
+          "    tag IS NOT NULL, concat('Tagged link: ', tag),",
+          "    ref IS NULL OR ref IN ('', '$direct', 'null'), 'Direct or unknown',",
+          `    ${AI_HOST_MATCH}, 'AI assistants',`,
+          `    ${SEARCH_HOST_MATCH}, 'Search',`,
+          "    match(ref, '(reddit\\\\.com|news\\\\.ycombinator\\\\.com|^t\\\\.co$|twitter\\\\.com|^x\\\\.com$|facebook\\\\.com|youtube\\\\.com|discord|bsky|mastodon|lemmy)'), 'Social and forums',",
+          "    match(ref, '(^|\\\\.)verticopolis\\\\.com$'), 'Our help and docs sites',",
+          "    match(ref, '(gumlark|blipit)'), 'Studio sites',",
+          "    match(ref, 'itch\\\\.io$'), 'itch.io',",
+          "    match(ref, '(^|\\\\.)(github\\\\.com|excaliburjs\\\\.com)$'), 'Developer sites',",
+          "    'Other sites') AS source,",
+          "  count() AS visits,",
+          "  countIf(distinct_id IN (SELECT distinct_id FROM engaged)) AS reached_real_play,",
+          "  if(visits >= 30, round(100 * reached_real_play / visits, 1), NULL) AS reached_pct",
+          "FROM visits",
+          "WHERE tag IS NULL OR NOT startsWith(tag, 'setup_')",
+          "GROUP BY source",
+          "ORDER BY visits DESC",
+          "LIMIT 100",
+        ].join("\n"),
+      ),
+    },
+    {
+      name: "Release health by version (this game only)",
+      overview: true,
+      shortId: "VuufD31I",
+      description:
+        "Per release: browser visits that booted, and how many reached real play (engaged), hit an error ($exception) or showed a crash screen, production, web build, this game's rows. A visit counts under the last version it ran. Shares are blank under 30 visits. Compare releases by version with the visit count beside each, never by date. Its 30-day window is fixed in the SQL and does not follow the dashboard date filter.",
+      query: hogql(
+        [
+          "WITH s AS (",
+          "  SELECT distinct_id,",
+          "    argMax(toString(properties.version), timestamp) AS version,",
+          "    countIf(event = 'boot') > 0 AS booted,",
+          "    countIf(event = 'engine_status' AND properties.trigger = 'engaged') > 0 AS engaged,",
+          "    countIf(event = '$exception') > 0 AS had_exception,",
+          "    countIf(event = 'crash') > 0 AS had_crash",
+          "  FROM events",
+          "  WHERE event IN ('boot', 'engine_status', '$exception', 'crash')",
+          "    AND properties.environment = 'production'",
+          "    AND coalesce(toString(properties.is_test), '') != 'true'",
+          `    AND ${THIS_GAME_SQL}`,
+          "    AND properties.distribution_channel = 'web'",
+          "    AND timestamp >= now() - INTERVAL 30 DAY",
+          "  GROUP BY distinct_id",
+          ")",
+          "SELECT version,",
+          "  countIf(booted) AS visits,",
+          "  countIf(booted AND engaged) AS reached_real_play,",
+          "  countIf(booted AND had_exception) AS with_error,",
+          "  countIf(booted AND had_crash) AS with_crash_screen,",
+          "  if(visits >= 30, round(100 * reached_real_play / visits, 1), NULL) AS real_play_pct,",
+          "  if(visits >= 30, round(100 * with_error / visits, 1), NULL) AS error_pct,",
+          "  if(visits >= 30, round(100 * with_crash_screen / visits, 1), NULL) AS crash_pct",
+          "FROM s",
+          "WHERE booted",
+          "GROUP BY version",
+          "ORDER BY sortableSemVer(version) DESC",
+          "LIMIT 100",
+        ].join("\n"),
+      ),
+    },
   ];
 }
 
@@ -1999,4 +2095,6 @@ export {
   searchKindOf,
   SEARCH_KIND,
   FROM_SEARCH,
+  AI_HOST_MATCH,
+  SEARCH_HOST_MATCH,
 };

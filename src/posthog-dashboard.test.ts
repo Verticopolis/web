@@ -11,6 +11,8 @@ import {
   THIS_GAME_SESSION_LENGTHS_VIEW,
   thisGameTwin,
   searchKindOf,
+  AI_HOST_MATCH,
+  SEARCH_HOST_MATCH,
   SEARCH_KIND,
   FROM_SEARCH,
 } from "../scripts/posthog-dashboard.mjs";
@@ -117,6 +119,7 @@ describe("posthog-dashboard planAdditions (add-only sync)", () => {
       "First-week return curve (devices)",
       "Session FPS by tower size and speed",
       "Engine cost per game hour by version, tower size and speed",
+      ...BORN_THIS_GAME,
       ...TWINS.map(([, twin]) => twin),
     ]);
   });
@@ -157,6 +160,12 @@ const TWINS: [string, string][] = [
   "Session FPS percentiles (median & 5th-percentile low)",
   "First-tower funnel (new game → first build → 2★)",
 ].map((name) => [name, `${name} (this game only)`]);
+
+/** Tiles written for this game alone from the start, so they carry the clause without a twin. */
+const BORN_THIS_GAME = [
+  "Visits by source and how many reached real play (this game only)",
+  "Release health by version (this game only)",
+];
 
 type Source = { kind: string; properties?: unknown; query?: string };
 const sourceOf = (spec: { query: unknown }): Source => (spec.query as { source: Source }).source;
@@ -222,9 +231,17 @@ describe("posthog-dashboard this-game-only twins", () => {
     ).toThrow(/session_lengths exactly once/);
   });
 
+  it("puts the clause on each tile written for this game alone", () => {
+    for (const name of BORN_THIS_GAME) {
+      const spec = byName.get(name)!;
+      expect(spec.shortId, name).toMatch(/^\w{8}$/);
+      expect(sourceOf(spec).query, name).toContain(THIS_GAME_SQL);
+    }
+  });
+
   it("puts the filter on no tile but the twins", () => {
     for (const spec of specs) {
-      if (twinNames.has(spec.name)) continue;
+      if (twinNames.has(spec.name) || BORN_THIS_GAME.includes(spec.name)) continue;
       const json = JSON.stringify(spec.query);
       expect(json, spec.name).not.toContain('"key":"game"');
       expect(json, spec.name).not.toContain("properties.game");
@@ -304,6 +321,18 @@ describe("posthog-dashboard search tiles", () => {
       "help.verticopolis.com": null,
       $direct: null,
     });
+  });
+
+  it("sorts the visits tile's AI assistants before Search with the same anchored patterns", () => {
+    const tile = buildInsights({ newGame: 1 }).find((s) => s.name.startsWith("Visits by source"))!;
+    const query = (tile.query as { source: { query: string } }).source.query;
+    expect(SEARCH_KIND).toBe(`multiIf(${AI_HOST_MATCH}, 'AI assistant', 'Search engine')`);
+    expect(SEARCH_HOST_MATCH).toContain(String.raw`^((www\\.)?google\\.[a-z.]+|`);
+    const ai = query.indexOf(`${AI_HOST_MATCH}, 'AI assistants',`);
+    const search = query.indexOf(`${SEARCH_HOST_MATCH}, 'Search',`);
+    expect(ai).toBeGreaterThan(-1);
+    expect(search).toBeGreaterThan(ai);
+    expect(query.match(/'Search'/g)).toHaveLength(1);
   });
 
   it("puts the same anchored patterns in both tiles' HogQL, with each backslash doubled for the string literal", () => {
