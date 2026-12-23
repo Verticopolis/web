@@ -1,6 +1,5 @@
 import { html, render, type TemplateResult } from "lit-html";
-import { helpUrl } from "../helpAddress";
-import { fromGameHref } from "./fromGame";
+import { privacyHref } from "../privacyAddress";
 
 /**
  * The recordings question (owner's pick, 2026-12-22): a small window at the
@@ -15,8 +14,8 @@ export type PromptAnswer = "yes" | "no" | "close";
 /** The window's element id. */
 export const RECORDINGS_PROMPT_ID = "recordings-prompt";
 
-/** The privacy page, marked as opened from this question. */
-export const RECORDINGS_PRIVACY_HREF = fromGameHref(helpUrl("/help/privacy/"), "recordings_prompt");
+/** The privacy policy (src/privacyAddress.ts), as this question links it. */
+export const RECORDINGS_PRIVACY_HREF = privacyHref("recordings_prompt");
 
 /** Both answers share one width, and on a touch screen one 44px height, so OK
  *  is as easy to tap as No thanks. */

@@ -1,9 +1,9 @@
 import { html, type TemplateResult } from "lit-html";
 
 /**
- * The About line, the one Help piece the game still draws itself. The guide,
- * the release notes and the privacy page are the Help site at /help, which the
- * game opens in a new tab.
+ * The About line, the one Help piece the game still draws itself. The guide
+ * and the release notes are the Help site at /help, which the game opens in a
+ * new tab.
  */
 
 /** The About section body (attribution, the interpolated app version and a

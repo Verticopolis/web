@@ -50,6 +50,17 @@
       "continue": true
     },
     {
+      "src": "^/privacy(?:/(?:index\\.html)?)?$",
+      "has": [{ "type": "host", "value": "help.verticopolis.com" }],
+      "status": 308,
+      "headers": { "Location": "https://gumlark.com/privacy" }
+    },
+    {
+      "src": "^/help/privacy(?:/(?:index\\.html)?)?$",
+      "status": 308,
+      "headers": { "Location": "https://gumlark.com/privacy" }
+    },
+    {
       "src": "^/gallery/?$",
       "has": [{ "type": "host", "value": "verticopolis.com" }],
       "status": 308,

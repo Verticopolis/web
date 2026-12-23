@@ -26,12 +26,13 @@ import { hostHelpBar } from "./helpBarHost";
 import { topBarView } from "./topBar";
 import { deskManual } from "./desk/deskHelpWindow";
 import { DESKTOP_BUILD } from "../deployTarget";
+import { STUDIO_PRIVACY_ADDRESS } from "../privacyAddress";
 
 /**
  * The in-game Help: About this game (the game panel's "About…") and the
  * Classic vs Modern comparison the Tower panel's mode badge opens. The guide
  * (the Help button) is the Help site, opened in a new tab; the release notes
- * and the privacy page live there too. About this game also carries Report a
+ * live there too. About this game also carries the privacy link and Report a
  * problem, GitHub's bug form prefilled by the game. Every one of them
  * pauses the tower through one {@link HelpPause} per UI, and every close route
  * (the buttons, Esc, the backdrop, the title-bar ✕, another dialog taking the
@@ -421,18 +422,18 @@ function wireReportLink(ui: UI, box: HTMLElement): void {
   });
 }
 
-/** The privacy link opens the Help site's page in a new tab and holds the
- *  pause until the player is back ({@link leaveForTab}). Offline with the
- *  manual not saved on this device, the link stays put and says where the
- *  page is instead. */
+/** The privacy link opens the privacy policy in a new tab and holds the
+ *  pause until the player is back ({@link leaveForTab}). Offline, the link
+ *  stays put and says where the policy is instead; the desktop build's own
+ *  page is on disk, so it always opens there. */
 function wirePrivacyLink(ui: UI, box: HTMLElement): void {
   const link = box.querySelector<HTMLAnchorElement>('a[data-act="privacy"]');
   const status = box.querySelector<HTMLElement>(".help-links-status");
   link?.addEventListener("click", (e) => {
-    if (manualOutOfReach()) {
+    if (!DESKTOP_BUILD && !navigator.onLine) {
       e.preventDefault();
       if (status)
-        status.textContent = `The privacy page needs an internet connection. It is at ${HELP_ADDRESS}/privacy.`;
+        status.textContent = `The privacy policy needs an internet connection. It is at ${STUDIO_PRIVACY_ADDRESS}.`;
       return;
     }
     leaveForTab(ui, e);

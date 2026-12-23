@@ -1,27 +1,25 @@
 import { html, nothing } from "lit-html";
 import type { ModalView } from "@verticopolis/components/windows/uiModal";
 import type { DiagnosticsReport } from "../../engineHost/engineDiagnostics";
-import { fromGameHref } from "../fromGame";
 import { diagnosticsBlock } from "./diagnostics";
 import { helpAboutBody } from "./helpContent";
-import { helpUrl } from "../../helpAddress";
+import { privacyHref } from "../../privacyAddress";
 
 /**
  * About this game, the window the game panel's About… opens: the version, the
  * engine diagnostics with Copy, Report a problem (GitHub's bug form with this
- * window's facts filled in, src/ui/bugReport.ts), a link to the privacy page,
+ * window's facts filled in, src/ui/bugReport.ts), a link to the privacy policy,
  * and Replay Getting Started. The controller (src/ui/uiHelp.ts) pauses the tower while it is
  * open and wires the actions by `data-act`; this template stays
  * presentational.
  *
  * Everything else a player might look for here lives on the Help site, which
  * the game panel's Help button opens in a new tab: the release notes, Report a
- * problem and the privacy page sit in its sidebar under More.
+ * problem and the privacy policy sit in its sidebar under More.
  */
 
-/** The Help site's privacy page, marked `?from=game` so its "Back to game"
- *  closes that tab instead of loading a second game (src/ui/fromGame.ts). */
-export const PRIVACY_HREF = fromGameHref(helpUrl("/help/privacy/"), "about");
+/** The privacy policy (src/privacyAddress.ts). */
+export const PRIVACY_HREF = privacyHref("about");
 
 /** The actions About this game binds inline. */
 export interface AboutActions {

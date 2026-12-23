@@ -5,6 +5,7 @@ import {
   HELP_BASE,
   OLD_ANCHORS,
   SPONSOR_URL,
+  PRIVACY_POLICY_URL,
   siteHref,
   cardAlt,
   cardFile,
@@ -24,6 +25,7 @@ import {
 } from "../../help-site/site.mjs";
 import { catalogFor } from "./catalogFixture";
 import { SPONSOR_URL as GAME_SPONSOR_URL } from "../ui/splashTemplate";
+import { STUDIO_PRIVACY_URL } from "../privacyAddress";
 import { HELP_PAGES_DIR } from "../build/helpMarkdown";
 import {
   CARD_MANIFEST,
@@ -78,7 +80,10 @@ describe("the side menu", () => {
   });
 
   it("lists every page but the front page", () => {
-    const slugs = new Set(flatten(sidebar).flatMap((entry) => ("slug" in entry ? [entry.slug] : [])));
+    // The web build links the studio's privacy policy; the desktop build lists
+    // the manual's own Privacy page, which it carries on disk.
+    const entries = [...flatten(sidebar), ...flatten(sidebarFor(true))];
+    const slugs = new Set(entries.flatMap((entry) => ("slug" in entry ? [entry.slug] : [])));
     // Every page in every folder, a folder's own index page by the folder's
     // name (Starlight's slug for rooms/index.mdx is "rooms").
     const pages = readdirSync(pagesDir, { recursive: true, encoding: "utf8" })
@@ -109,7 +114,12 @@ describe("the side menu", () => {
     expect(byLabel("Report a problem")).toMatchObject({
       link: expect.stringContaining("github.com/gumlark/verticopolis-web/issues"),
     });
-    expect(entries.some((e) => "slug" in e && e.slug === "privacy")).toBe(true);
+    expect(byLabel("Privacy")).toEqual({
+      label: "Privacy",
+      link: "https://gumlark.com/privacy",
+      attrs: { target: "_blank", rel: "noopener noreferrer" },
+    });
+    expect(PRIVACY_POLICY_URL).toBe(STUDIO_PRIVACY_URL);
   });
 
   it("links the same Sponsor page as the game's splash, in a new tab", () => {
@@ -150,6 +160,12 @@ describe("the side menu", () => {
     const desktop = flatten(sidebarFor(true));
     expect(desktop.some(isSponsor)).toBe(false);
     expect(desktop).toHaveLength(flatten(sidebar).length - 1);
+  });
+
+  it("keeps the desktop build's Privacy on the manual's own page, which that build carries on disk", () => {
+    const desktop = flatten(sidebarFor(true));
+    expect(desktop.some((e) => "slug" in e && e.slug === "privacy")).toBe(true);
+    expect(desktop.some((e) => "link" in e && e.link === PRIVACY_POLICY_URL)).toBe(false);
   });
 });
 

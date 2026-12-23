@@ -38,7 +38,7 @@ test("Help > About opens About this game with its privacy link and no What's new
   const about = page.getByRole("dialog", { name: /About this game/ });
   await expect(about).toBeVisible();
   await expect(about.locator(".help-diagnostics")).toBeVisible();
-  await expect(about.locator('a[data-act="privacy"]')).toHaveAttribute("href", "/help/privacy/?from=game&via=about");
+  await expect(about.locator('a[data-act="privacy"]')).toHaveAttribute("href", "https://gumlark.com/privacy");
   await expect(about.locator('a[data-act="report"]')).toHaveAttribute(
     "href",
     /^https:\/\/github\.com\/gumlark\/verticopolis-web\/issues\/new\?template=bug_report\.yml&/,

@@ -8,10 +8,13 @@ has no row in the Events table, when an `engine_status` field or code is
 missing from its entry or listed there without the game sending it, and when
 the limits below drift from the code.
 
-The player-facing summary of this posture is the Help site's Privacy page
-(`help-site/src/content/docs/privacy.md`, which About this game links to,
-drafted in
-`_bmad-output/specs/spec-analytics-posthog-migration/transparency-note.md`).
+The player-facing summary of this posture is the studio's privacy policy,
+<https://gumlark.com/privacy> (`docs/privacy.html` in gumlark/gumlark.com),
+which About this game, the recordings question and the manual's sidebar link
+to. The manual's old Privacy page redirects there (`vercel.json`); the page
+stays in the desktop build, which links it instead and where other consumers
+put their own notice. It was first drafted in
+`_bmad-output/specs/spec-analytics-posthog-migration/transparency-note.md`.
 Anything here that would make that copy untrue changes the copy in the same
 change. Every claim on that page is an identity claim, on purpose: the
 session-scoped id and the on-device returning bucket are kept, and what the
@@ -470,10 +473,10 @@ link never carries them. The codes: `game_menu` (Help > Player's Manual, or
 the desk's Start menu), `title` (How to Play), `mode_badge` (the Tower
 panel's mode badge), `compare` (a link in the Classic vs Modern table),
 `welcome` (the version 4 welcome, through 4.22.0; the welcome is gone from the release after it, so a tab or installed app still on 4.22.0 or older that opens the manual from it reports `game`), `update_prompt` (All release notes),
-`about` (the privacy link), `inspector` and `stats` (a problem line's Help
+`about` (the privacy link, desktop build only since 2026-12-23), `inspector` and `stats` (a problem line's Help
 link on the room card or in Tower Statistics, #2036), `help_key` (F1 with
 no room card up), and `recordings_prompt` (the recordings question's Privacy
-link); `game` for a page the game opened without naming where (an older build,
+link, desktop build only since 2026-12-23); `game` for a page the game opened without naming where (an older build,
 still cached in a tab or an installed app); `direct` for every visit the game did not open (a
 shared or saved link, a search, the gallery or the "page not found" page). A
 reload of a tab the game opened reports its source again from that tab's

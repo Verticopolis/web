@@ -187,7 +187,7 @@ describe("About… (About this game)", () => {
     }
   });
 
-  it("says the privacy page needs a connection when offline, and keeps About open with the tower paused", () => {
+  it("says the privacy policy needs a connection when offline, and keeps About open with the tower paused", () => {
     const { speed } = openAbout(3);
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     const a = inDialog<HTMLAnchorElement>('a[data-act="privacy"]');
@@ -200,7 +200,7 @@ describe("About… (About this game)", () => {
     expect(followed, "the link must not open a tab that cannot load").toBe(false);
     expect(dialog().open).toBe(true);
     expect(inDialog(".help-links-status").textContent).toBe(
-      "The privacy page needs an internet connection. It is at help.verticopolis.com/privacy.",
+      "The privacy policy needs an internet connection. It is at gumlark.com/privacy.",
     );
     expect(speed.now()).toBe(0);
     inDialog<HTMLButtonElement>('[data-act="close"]').click();
@@ -395,9 +395,9 @@ describe("About… (About this game)", () => {
     );
   });
 
-  it("marks the privacy link as opened by the game", () => {
+  it("links the privacy link to the studio's policy", () => {
     openAbout();
-    expect(inDialog('a[data-act="privacy"]').getAttribute("href")).toBe("/help/privacy/?from=game&via=about");
+    expect(inDialog('a[data-act="privacy"]').getAttribute("href")).toBe("https://gumlark.com/privacy");
   });
 
   it("ends the pause when another dialog takes the screen", () => {
@@ -431,9 +431,9 @@ describe("About… in the installed app", () => {
     vi.restoreAllMocks();
   });
 
-  it("opens the same About this game, privacy link included (the browser opens the Help site)", () => {
+  it("opens the same About this game, privacy link included (the browser opens the policy)", () => {
     openAbout(2);
     expect(inDialog("h2").textContent).toContain("About this game");
-    expect(inDialog('a[data-act="privacy"]').getAttribute("href")).toBe("/help/privacy/?from=game&via=about");
+    expect(inDialog('a[data-act="privacy"]').getAttribute("href")).toBe("https://gumlark.com/privacy");
   });
 });
