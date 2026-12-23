@@ -351,6 +351,17 @@ describe("openModal — the window grammar", () => {
     expect(onResolve).toHaveBeenCalledTimes(1);
   });
 
+  it("emergency modal: opens on Decline, the way out, so an Enter or Space at once pays nothing", () => {
+    const { ui } = makeUI();
+    const onResolve = vi.fn();
+    ui.showEventChoice("A fire has broken out!", "$50,000", onResolve);
+    const row = [...dialog().querySelectorAll<HTMLButtonElement>(".modal-actions .btn")];
+    expect(row.map((b) => b.dataset.act)).toEqual(["decline", "accept"]);
+    expect(document.activeElement).toBe(row[0]);
+    (document.activeElement as HTMLButtonElement).click(); // what Enter or Space on the focused button does
+    expect(onResolve).toHaveBeenCalledExactlyOnceWith("decline");
+  });
+
   it("emergency modal: accept button resolves accept and closes the modal", () => {
     const { ui } = makeUI();
     const onResolve = vi.fn();

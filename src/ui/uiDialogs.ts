@@ -273,12 +273,14 @@ export function showEventChoice(
   };
   // Actions bind inline in the template; the controller keeps the fire-once
   // logic and the dismissal paths. No wireActions pass, no [data-act="close"].
-  ui.openModal(
+  const box = ui.openModal(
     eventChoiceTemplate(message, costLabel, {
       onAccept: () => finish("accept"),
       onDecline: () => finish("decline"),
     }),
   );
+  // Paying can't be undone, so the keyboard starts on Decline.
+  box.querySelector<HTMLElement>('[data-act="decline"]')?.focus();
   dialog.onclick = (e) => {
     if (e.target === dialog) finish("decline");
   }; // backdrop
