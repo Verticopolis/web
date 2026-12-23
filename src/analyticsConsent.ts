@@ -84,8 +84,9 @@ export interface RecordingsPlace {
   readonly objected: boolean;
   /** An automated browser: a test runner, a crawler or an agent's browser. */
   readonly automated: boolean;
-  /** A preview deployment (`*.vercel.app`), which only the team visits. */
-  readonly preview: boolean;
+  /** The live site (verticopolis.com). Staging and previews, which only the
+   *  team visits, are not offered recordings for now. */
+  readonly live: boolean;
 }
 
 const AUTOMATED_AGENT = /bot|crawl|spider|headless|lighthouse/i;
@@ -97,19 +98,25 @@ export function automatedBrowser(nav: Pick<Navigator, "webdriver" | "userAgent">
   return nav.webdriver === true || AUTOMATED_AGENT.test(nav.userAgent ?? "");
 }
 
+/** Whether a host is the live site, with or without `www.`. */
+export function liveSiteHost(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/\.$/, "");
+  return host === "verticopolis.com" || host === "www.verticopolis.com";
+}
+
 function livePlace(): RecordingsPlace {
   return {
     desktop: DESKTOP_BUILD,
     sending: telemetryHostAllowed(),
     objected: globalPrivacyControl(),
     automated: automatedBrowser(globalThis.navigator),
-    preview: (globalThis.location?.hostname ?? "").endsWith(".vercel.app"),
+    live: liveSiteHost(globalThis.location?.hostname ?? ""),
   };
 }
 
 /** Whether this page may ask about recordings and record: never in the
  *  desktop build, on a host that sends nothing, under Global Privacy
- *  Control, in an automated browser, or on a preview deployment. */
+ *  Control, in an automated browser, or anywhere but the live site. */
 export function recordingsOffered(place: RecordingsPlace = livePlace()): boolean {
-  return !place.desktop && place.sending && !place.objected && !place.automated && !place.preview;
+  return !place.desktop && place.sending && !place.objected && !place.automated && place.live;
 }

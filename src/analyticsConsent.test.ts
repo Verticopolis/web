@@ -5,6 +5,7 @@ import {
   consentCookieDomain,
   readRecordingsAnswer,
   automatedBrowser,
+  liveSiteHost,
   recordingsOffered,
   saveRecordingsAnswer,
   type CookiePage,
@@ -91,7 +92,7 @@ describe("saveRecordingsAnswer", () => {
 });
 
 describe("recordingsOffered", () => {
-  const ordinary = { desktop: false, sending: true, objected: false, automated: false, preview: false };
+  const ordinary = { desktop: false, sending: true, objected: false, automated: false, live: true };
 
   it("offers on a sending web host with no Global Privacy Control", () => {
     expect(recordingsOffered(ordinary)).toBe(true);
@@ -103,9 +104,26 @@ describe("recordingsOffered", () => {
     expect(recordingsOffered({ ...ordinary, objected: true })).toBe(false);
   });
 
-  it("never offers in an automated browser or on a preview deployment", () => {
+  it("never offers in an automated browser or anywhere but the live site", () => {
     expect(recordingsOffered({ ...ordinary, automated: true })).toBe(false);
-    expect(recordingsOffered({ ...ordinary, preview: true })).toBe(false);
+    expect(recordingsOffered({ ...ordinary, live: false })).toBe(false);
+  });
+});
+
+describe("liveSiteHost", () => {
+  it("is the live site only", () => {
+    for (const host of ["verticopolis.com", "www.verticopolis.com", "Verticopolis.com", "verticopolis.com."]) {
+      expect(liveSiteHost(host)).toBe(true);
+    }
+    for (const host of [
+      "staging.verticopolis.com",
+      "verticopolis-git-x-maniator.vercel.app",
+      "localhost",
+      "notverticopolis.com",
+      "",
+    ]) {
+      expect(liveSiteHost(host)).toBe(false);
+    }
   });
 });
 

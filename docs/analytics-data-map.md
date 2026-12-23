@@ -492,11 +492,11 @@ first-party cookie and records the page's DOM: the tower's canvas is blocked,
 inputs are masked, and player text is scrubbed from text and from every attribute but the ones that only shape the page (`src/analyticsReplay.ts`). Named rooms are a player-text source (`src/game/playerTextSources.ts`), and the mask's name list rebuilds as soon as the game notes a new name, otherwise at most once a second.
 Nothing else is captured by posthog-js (no autocapture, page views, errors,
 console or feature flags). The question is never shown, and nothing records, in the desktop build,
-on a host that sends nothing, on a preview deployment (`*.vercel.app`), in an
+anywhere but the live site (staging and previews included, for now), in an
 automated browser (`navigator.webdriver`, or a user agent naming a bot, crawler,
 spider, headless browser or Lighthouse), or when the browser sends Global Privacy
-Control (`recordingsOffered` in `src/analyticsConsent.ts`). Staging and the live
-site offer it to ordinary visits. The answer is kept in the
+Control (`recordingsOffered` in `src/analyticsConsent.ts`). Only the live site
+offers it, to ordinary visits. The answer is kept in the
 `vc-consent` cookie (`yes` or `no`, a year, `Domain=verticopolis.com` on that
 site and its subdomains so one answer covers them all, host-only on previews)
 and never sent to PostHog. The posthog-js cookie is cross-subdomain too. While a recording runs, every
