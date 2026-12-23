@@ -298,6 +298,29 @@ describe("returning: whether the device played before this session", () => {
   });
 });
 
+describe("bootCommonProps: visitor facts", () => {
+  const base = {
+    platform: "web" as const,
+    distributionChannel: "web" as const,
+    onboarded: true,
+    tenureDay: 3,
+    savedAt: undefined,
+    standalone: false,
+    scheme: "standard",
+    now: 0,
+  };
+
+  it("carries the language, browser, system and device it is given", () => {
+    const visitor = { language: "en", browser: "firefox", system: "linux", device: "computer" } as const;
+    expect(bootCommonProps({ ...base, visitor })).toMatchObject(visitor);
+  });
+
+  it("carries none of them without", () => {
+    const props = bootCommonProps(base);
+    for (const key of ["language", "browser", "system", "device"]) expect(key in props).toBe(false);
+  });
+});
+
 describe("displayModeBucket", () => {
   it("maps the standalone boolean to its coarse bucket", () => {
     expect(displayModeBucket(true)).toBe("standalone");

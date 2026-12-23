@@ -2,6 +2,7 @@ import { APP_VERSION } from "./appVersion";
 import type { EventProps } from "./analyticsAdapter";
 import { DESKTOP_BUILD } from "./deployTarget";
 import type { SessionFacts } from "./analyticsVisits";
+import type { VisitorProps } from "./analyticsVisitor";
 
 /**
  * On-device, cookieless enrichment for the gameplay analytics events (S4). Every
@@ -169,6 +170,8 @@ export function bootCommonProps(input: {
   now: number;
   /** This tab session's facts from its first boot. */
   session?: SessionFacts;
+  /** The main language, browser, system and kind of device (`analyticsVisitor.ts`). */
+  visitor?: VisitorProps;
 }): EventProps {
   // A real save time is a positive epoch-ms stamp. A non-positive savedAt is a
   // forged or corrupt value (parseSavedAt admits the whole Date range, including
@@ -196,6 +199,7 @@ export function bootCommonProps(input: {
     // `high_contrast`), so any event splits by look. Updated in place when the
     // Appearance dialog changes it (`game/appearanceWiring.ts`).
     scheme: input.scheme,
+    ...input.visitor,
     ...(input.session?.first_week !== undefined && {
       first_week: input.session.first_week,
       new_day: input.session.new_day,
