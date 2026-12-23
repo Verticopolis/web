@@ -46,6 +46,12 @@ describe("the Appearance dialog", () => {
     expect(ui.openModal).toHaveBeenCalledWith(expect.anything(), { displaceable: true });
   });
 
+  it("puts Cancel first and OK last, in the page's order", () => {
+    const { ui, box } = uiDouble();
+    openAppearanceDialog(ui as unknown as UI, "standard", vi.fn());
+    expect([...box()!.querySelectorAll(".modal-footer .btn")].map((b) => b.textContent)).toEqual(["Cancel", "OK"]);
+  });
+
   it("hands OK the picked scheme and closes", () => {
     const { ui, box } = uiDouble();
     const save = vi.fn();

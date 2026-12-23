@@ -88,6 +88,10 @@ review skill. The BMAD agent rules live in `_bmad-output/project-context.md`.
   emphatic-restatement pattern and AI marketing vocabulary (leverage, seamless,
   robust, comprehensive, elevate, streamline, and the like). Keep copy plain,
   human, and grammatically correct.
+- **Windows behave one way.** The way out goes first and the go-ahead last,
+  in the page's order, in every window; words, closing, touch, keyboard and
+  phone width follow [docs/ui/ux-standard.md](./docs/ui/ux-standard.md). The
+  Windows 95 look stays.
 - **Named flags, not bit math.** A set of named on/off facts (an `onboarding()`
   answer, a status word, a mask a reader tests with `&`) gets one named constant
   per flag (`ONBOARDING_FLAG.lobby`, `ONBOARDING_LOBBY`), on the writing side

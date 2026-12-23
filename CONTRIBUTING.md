@@ -818,6 +818,12 @@ alone.
   emphatic-restatement pattern and AI marketing vocabulary (leverage, seamless,
   robust, comprehensive, elevate, streamline, and the like). Keep copy plain,
   human, and grammatically correct.
+- **Windows behave one way.** Every window, box and bar follows
+  [docs/ui/ux-standard.md](./docs/ui/ux-standard.md): the way out first and
+  the go-ahead last, in the page's order (never reordered by CSS), buttons
+  that say what they do, the ✕ and Escape changing nothing, 44 px touch
+  buttons, starting focus set on purpose, and 320 px phone width. The
+  Windows 95 look stays.
 - **Game logic lives in the Rust engine.** Rules, caps, prices, tuning and
   every gameplay calculation belong in the engine (gumlark/verticopolis-engine); the
   web game reads them

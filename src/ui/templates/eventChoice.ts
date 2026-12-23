@@ -4,7 +4,8 @@ import { iconTemplate, messageWithIcons } from "@verticopolis/components/windows
 
 /**
  * The emergency event-choice dialog (a fire, a bomb threat, etc.): a message, the
- * cost to accept, and Accept / Decline. Authored to match `eventChoiceHtml`
+ * cost to accept, and Decline / Pay. Decline is the default and takes the focus,
+ * so a stray Enter or Space pays nothing (paying can't be undone). Authored to match `eventChoiceHtml`
  * structurally (proven by transitional guards, retired with the string builders), including
  * the whitespace between the two action buttons. The actions are bound inline via
  * `@click`; the controller (`showEventChoice`) owns the resolve-exactly-once
@@ -21,9 +22,9 @@ import { iconTemplate, messageWithIcons } from "@verticopolis/components/windows
 
 /** The two actions the emergency dialog dispatches, bound inline in the template. */
 export interface EventChoiceActions {
-  /** The primary action (pay the cost): resolves the choice as "accept". */
+  /** Pay the cost: resolves the choice as "accept". */
   onAccept: () => void;
-  /** The secondary action (decline): resolves the choice as "decline". */
+  /** The default (decline): resolves the choice as "decline". */
   onDecline: () => void;
 }
 
@@ -33,8 +34,8 @@ export function eventChoiceTemplate(message: string, costLabel: string, actions:
     body: html`
       <p>${messageWithIcons(message)}</p>
       <div class="modal-actions modal-footer">
-        <button class="btn primary" data-act="accept" @click=${actions.onAccept}>Pay ${costLabel}</button>
-        <button class="btn" data-act="decline" @click=${actions.onDecline}>Decline</button>
+        <button class="btn primary" data-act="decline" autofocus @click=${actions.onDecline}>Decline</button>
+        <button class="btn" data-act="accept" @click=${actions.onAccept}>Pay ${costLabel}</button>
       </div>
     `,
   };

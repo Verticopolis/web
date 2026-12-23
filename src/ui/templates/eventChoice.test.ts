@@ -21,15 +21,22 @@ describe("eventChoiceTemplate structure", () => {
     expect(frag.querySelectorAll(".modal-actions button")).toHaveLength(2);
   });
 
-  it("Accept is the primary and reads 'Pay <cost>'; Decline is secondary", () => {
+  it("puts Decline first and Pay last, in the page's order, and starts on Decline", () => {
+    const frag = renderToFragment(eventChoiceTemplate("A fire has broken out!", "$50,000", noop));
+    const row = [...frag.querySelectorAll(".modal-actions button")];
+    expect(row.map((b) => b.textContent)).toEqual(["Decline", "Pay $50,000"]);
+    expect(row.map((b) => b.hasAttribute("autofocus"))).toEqual([true, false]);
+  });
+
+  it("Decline is the default; Accept reads 'Pay <cost>'", () => {
     const frag = renderToFragment(eventChoiceTemplate("Bomb threat!", "$100,000", noop));
     const accept = frag.querySelector('[data-act="accept"]')!;
     const decline = frag.querySelector('[data-act="decline"]')!;
     expect(accept.textContent).toBe("Pay $100,000");
     // Pin the FULL class set (not just contains) so a stray extra class is caught.
-    expect([...accept.classList].sort()).toEqual(["btn", "primary"]);
+    expect([...accept.classList]).toEqual(["btn"]);
     expect(decline.textContent).toBe("Decline");
-    expect([...decline.classList]).toEqual(["btn"]);
+    expect([...decline.classList].sort()).toEqual(["btn", "primary"]);
     // NOTE: this reads the bare template. In a live mount, ModalShell draws the
     // title-bar close INTO the h2, so the mounted h2.textContent differs.
   });

@@ -68,6 +68,12 @@ describe("the Screen Saver dialog", () => {
     expect(ui.openModal).toHaveBeenCalledWith(expect.anything(), { displaceable: true });
   });
 
+  it("puts Cancel first and OK last, in the page's order", () => {
+    const { ui, box } = uiDouble();
+    openScreenSaverDialog(ui as unknown as UI, start, portsDouble());
+    expect([...box()!.querySelectorAll(".modal-footer .btn")].map((b) => b.textContent)).toEqual(["Cancel", "OK"]);
+  });
+
   it("keeps the choices on OK", () => {
     const { ui, box } = uiDouble();
     const ports = portsDouble();

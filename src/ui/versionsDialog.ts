@@ -139,8 +139,8 @@ function versionsTemplate(
     </div>
     ${state.line ? html`<p class=${`fd-line fd-line-${state.line.kind}`} role="alert">${state.line.text}</p>` : nothing}
     <div class="pv-buttons">
-      <button type="button" class="btn primary" ?disabled=${!h.picked() || state.busy} @click=${() => h.open(h.picked())}>Open</button>
       <button type="button" class="btn" @click=${h.cancel}>Cancel</button>
+      <button type="button" class="btn primary" ?disabled=${!h.picked() || state.busy} @click=${() => h.open(h.picked())}>Open</button>
     </div>
   </div>`;
 }

@@ -48,6 +48,20 @@ const draw = (v: FileDialogView) => {
 };
 
 describe("the Open and Save As windows' text", () => {
+  it("stacks Cancel above the go-ahead, in the page's order", () => {
+    const row = (mode: FileDialogView["mode"]) =>
+      [...draw(view({ mode })).querySelectorAll(".fd-fields .btn")].map((b) => b.textContent);
+    expect(row("open")).toEqual(["Cancel", "Open"]);
+    expect(row("saveAs")).toEqual(["Cancel", "Save"]);
+  });
+
+  it("asks with the way out first and the go-ahead last", () => {
+    const asked = (ask: NonNullable<FileDialogView["ask"]>) =>
+      [...draw(view({ ask })).querySelectorAll(".fd-ask .btn")].map((b) => b.textContent);
+    expect(asked({ kind: "delete", name: "Sky" })).toEqual(["No", "Yes"]);
+    expect(asked({ kind: "replace", name: "Sky", alt: "Sky (2)" })).toEqual(["Cancel", "Keep Both", "Replace"]);
+  });
+
   it("gives sizes in KB under a megabyte and MB above", () => {
     expect([fileSizeText(300), fileSizeText(2048), fileSizeText(50 * 1024), fileSizeText(3 * 1024 * 1024)]).toEqual([
       "0.3 KB",
