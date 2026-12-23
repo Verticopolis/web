@@ -3,6 +3,7 @@ import { sendException } from "./analyticsRelay";
 import { getCommonProps } from "./analytics";
 import { createEventThrottle } from "./analyticsThrottle";
 import { isBrowserExtensionError } from "./analyticsErrorOrigin";
+import { stackFrames, utf8Bytes, type ExceptionFrame } from "./analyticsStackFrames";
 import {
   MAX_PLAYER_TEXT,
   knownPlayerText,
@@ -55,10 +56,9 @@ import {
  * cap payload SIZE; the scrubber covers what the text says. The scrub runs only
  * for a report that passed the cap and dedup, so an error repeating every frame
  * costs nothing more than before.
- * Structured stack FRAMES are deliberately not parsed in this first version: with
- * no source maps uploaded they would point at minified positions, so the bounded
- * raw stack string carries the same debugging value at far less code. Frame
- * parsing plus source maps is the natural follow-up.
+ * Stack frames are parsed from the scrubbed stack (`analyticsStackFrames.ts`)
+ * so PostHog can map them through the build's source maps; the bounded raw
+ * stack string still goes along.
  */
 
 /** Longest exception type kept (characters). `error.name` is normally a short
@@ -71,6 +71,24 @@ const MAX_MESSAGE_LEN = 500;
 /** Longest raw stack string kept (characters). Fits well inside the relay's 8 KB
  *  body cap alongside the rest of the payload. */
 const MAX_STACK_LEN = 2_000;
+/** Bytes a report's properties may fill: the relay's 8 KB body cap
+ *  (`analyticsIngest.ts`) less room for the event name, session id, time and a
+ *  recording's link the relay body adds around them. */
+export const REPORT_BODY_BUDGET = 7_500;
+
+/** `text` cut so its JSON string takes at most `maxBytes` UTF-8 bytes. */
+function fitBytes(text: string, maxBytes: number): string {
+  const size = (t: string) => utf8Bytes(JSON.stringify(t)) - 2;
+  if (size(text) <= maxBytes) return text;
+  let lo = 0;
+  let hi = text.length;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (size(text.slice(0, mid)) <= maxBytes) lo = mid;
+    else hi = mid - 1;
+  }
+  return text.slice(0, lo);
+}
 /** Hard cap on `$exception` events one PAGE LIFE sends. Not one session: the
  *  throttle is module memory and a reload re-opens it, while the session id lives
  *  in `sessionStorage` and survives, so one `distinct_id` can carry more than this
@@ -88,6 +106,15 @@ const throttle = createEventThrottle(MAX_ERRORS_PER_PAGE_LIFE);
  *  recurse into the `error` handler and spiral. */
 let reporting = false;
 let installed = false;
+
+/** This page's origin, which marks a stack frame as the game's own code. */
+function pageOrigin(): string {
+  try {
+    return typeof location !== "undefined" ? location.origin : "";
+  } catch {
+    return "";
+  }
+}
 
 /** Clamp a value to a maximum length, appending an ellipsis marker when cut. */
 function clamp(text: string, max: number): string {
@@ -248,14 +275,14 @@ function report(
 
     const properties: Record<string, unknown> = {
       ...getCommonProps(), // version / platform / distribution_channel / returning / tenure / recency / display
-      // Canonical PostHog Error Tracking shape. Frames are left empty in this
-      // first version (no source maps); the raw stack below carries the trace.
+      // Canonical PostHog Error Tracking shape. The frames come from the
+      // scrubbed stack, so PostHog can map them back through the source maps.
       $exception_list: [
         {
           type: sentType,
           value: sentMessage,
           mechanism: { handled, synthetic },
-          stacktrace: { type: "raw", frames: [] },
+          stacktrace: { type: "raw", frames: [] as ExceptionFrame[] },
         },
       ],
       // Also a top-level copy so a dashboard trend can break errors down by type
@@ -271,6 +298,14 @@ function report(
     if (extra?.source) properties.source = sentField(extra.source, MAX_MESSAGE_LEN, known);
     if (Number.isFinite(extra?.lineno)) properties.lineno = extra?.lineno;
     if (Number.isFinite(extra?.colno)) properties.colno = extra?.colno;
+    // The relay refuses a body over its cap, so a report with wide text is
+    // fitted: the frames take what the rest leaves, then the raw stack is cut
+    // to what is left after them.
+    const [entry] = properties.$exception_list as { stacktrace: { frames: ExceptionFrame[] } }[];
+    properties.$exception_stack_trace_raw = "";
+    const room = () => REPORT_BODY_BUDGET - utf8Bytes(JSON.stringify(properties));
+    entry.stacktrace.frames = stackFrames(sentStack, pageOrigin(), room());
+    properties.$exception_stack_trace_raw = fitBytes(sentStack, Math.max(0, room()));
 
     sendException(properties);
   } catch {

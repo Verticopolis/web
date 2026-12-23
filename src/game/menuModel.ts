@@ -56,6 +56,9 @@ export interface GameMenuOptions {
    *  and the link to the baseball game: both are left out wherever Sponsor
    *  is. */
   readonly otherGameOffered: boolean;
+  /** Whether Options > Share Play Recordings shows (not in the desktop
+   *  build, on a host that sends nothing, or under Global Privacy Control). */
+  readonly recordingsOffered: boolean;
   /** The pick handler for item `id`: menuBarHost.ts runs the actions the
    *  game registered for it. */
   readonly pick: (id: string) => (event: MouseEvent) => void;
@@ -78,7 +81,12 @@ export function gameMenuModel({ pick, ...links }: GameMenuOptions): MenuBarModel
   return { ...model, menus: model.menus.map((menu) => ({ ...menu, items: withPicks(menu.items, pick) })) };
 }
 
-function gameMenus({ sponsorUrl, onSponsor, otherGameOffered }: Omit<GameMenuOptions, "pick">): MenuBarModel {
+function gameMenus({
+  sponsorUrl,
+  onSponsor,
+  otherGameOffered,
+  recordingsOffered,
+}: Omit<GameMenuOptions, "pick">): MenuBarModel {
   return {
     id: "menubar",
     label: "Game menu",
@@ -170,6 +178,14 @@ function gameMenus({ sponsorUrl, onSponsor, otherGameOffered }: Omit<GameMenuOpt
         items: [
           { id: "btn-settings", label: "Settings…" },
           { id: "mb-sound", label: "Sound", checked: true },
+          // Play recordings on or off (owner, 2026-12-22), wherever they are
+          // offered (src/analyticsConsent.ts).
+          {
+            id: "mb-recordings",
+            label: "Share Play Recordings",
+            checked: false,
+            ...(recordingsOffered ? {} : { hidden: true }),
+          },
           { id: "mb-screensaver", label: "Screen Saver…" },
           { id: "mb-appearance", label: "Appearance…" },
           // On the desk, Screen Saver and Appearance live in the Control

@@ -589,6 +589,9 @@ export default defineConfig(({ command }) => ({
           "**/icon-1024x1024.png",
           "**/sw-navigation-fallback.js",
           "**/debugHud-*.js",
+          // The play recordings client loads only after a player's OK and
+          // needs a connection to send anything (src/replayVendor.ts).
+          "**/replayVendor-*.js",
           "**/help-bridge.html",
           "**/helpBridge-*.js",
         ],

@@ -1743,6 +1743,31 @@ function baseInsights(ids) {
         ].join("\n"),
       ),
     },
+    {
+      name: "Visits from gumlark.com and BlipIt links, and towers started",
+      overview: true,
+      shortId: "fz5hirDe",
+      description:
+        "Unique visits (per-tab id) that had a page view carrying utm_source gumlark or blipit, or coming from gumlark.com, each counted once under the source of its first such page view, and how many of them started a tower after arriving. A lower bound: a link that sends no referrer and no tag is not counted. Production web only. Follows the dashboard date filter, 30 days by default.",
+      query: {
+        kind: "DataVisualizationNode",
+        source: {
+          kind: "HogQLQuery",
+          query:
+            "SELECT a.first_source AS source, count() AS arrived, countIf(s.first_start >= a.arrived_at) AS started_a_tower FROM (SELECT distinct_id, argMin(tag, timestamp) AS first_source, min(timestamp) AS arrived_at FROM (SELECT distinct_id, timestamp, multiIf(lower(properties.utm_source) IN ('gumlark', 'blipit'), lower(properties.utm_source), properties.$referring_domain IN ('gumlark.com', 'www.gumlark.com'), 'gumlark', '') AS tag FROM events WHERE event = '$pageview' AND properties.environment = 'production' AND properties.platform = 'web' AND {filters}) WHERE tag != '' GROUP BY distinct_id) AS a LEFT JOIN (SELECT distinct_id, min(timestamp) AS first_start FROM events WHERE event IN ('new_game_started', 'game_started') AND properties.environment = 'production' AND {filters} GROUP BY distinct_id) AS s ON s.distinct_id = a.distinct_id GROUP BY source ORDER BY source LIMIT 100",
+          filters: { dateRange: { date_from: "-30d" } },
+        },
+        display: "ActionsBar",
+        chartSettings: {
+          xAxis: { column: "source" },
+          yAxis: [
+            { column: "arrived", settings: { display: { label: "Arrived" } } },
+            { column: "started_a_tower", settings: { display: { label: "Started a tower" } } },
+          ],
+          showValuesOnSeries: true,
+        },
+      },
+    },
   ];
 }
 

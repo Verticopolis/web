@@ -55,7 +55,7 @@ import { wireTitlePicks } from "./titlePicks";
 import { wireTrafficJump } from "./trafficHud";
 import { refuseAppPlacementWhilePaused } from "./pausedBuild";
 import { placeSkyBridge, skyBridgeStep } from "./skyBridgeGestures";
-import { wirePlayerTextSources } from "./playerTextSources";
+import { roomNamesOf, wirePlayerTextSources } from "./playerTextSources";
 import { createPersonCard } from "./personCardWiring";
 import { captureOutgoing, dropOutgoing, keepOutgoing, type SwapKind } from "./keepOutgoing";
 import { bootTowerDocument, crashCopyLoaded, crashCopyWritten } from "./towerDocument";
@@ -87,7 +87,7 @@ export function bootReason(flags: {
  *  the same reason: `app.ui` is assigned just after this returns. Every module
  *  re-asks the app per call, so a tower swap is picked up automatically. */
 export function wireControllers(app: GameApp): void {
-  wirePlayerTextSources(app); // names an error report must not quote (#607)
+  wirePlayerTextSources(app, roomNamesOf(app)); // names a report or recording must not show (#607)
   app.build = new BuildActions({
     enginePort: () => app.enginePort,
     portCodes: () => app.portCodes,

@@ -30,6 +30,16 @@ describe("sendToRelay", () => {
     vi.restoreAllMocks();
   });
 
+  it("sends an error report as $exception with its properties", async () => {
+    const { sendException } = await load();
+    const beacon = vi.fn((_path: string, _body?: BodyInit) => true);
+    vi.stubGlobal("navigator", { sendBeacon: beacon });
+    sendException({ $exception_level: "error" });
+    const body = bodyOf(beacon.mock.calls[0][1]);
+    expect(body.event).toBe("$exception");
+    expect(body.properties).toEqual({ $exception_level: "error" });
+  });
+
   it("beacons the typed event to /api/ingest with a session id", async () => {
     const { sendToRelay } = await load();
     const beacon = vi.fn((_path: string, _body?: BodyInit) => true);
@@ -203,5 +213,38 @@ describe("sendToRelay", () => {
       },
     });
     expect(() => sendToRelay("boot", {})).not.toThrow();
+  });
+});
+
+describe("setRelayLink", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("adds the recording's properties to each event while a link is set, and stops when cleared", async () => {
+    const { sendToRelay, setRelayLink } = await load();
+    const beacon = vi.fn((_path: string, _body?: BodyInit) => true);
+    vi.stubGlobal("navigator", { sendBeacon: beacon });
+    setRelayLink(() => ({ $session_id: "rec-7" }));
+    sendToRelay("star_reached", { star: 2 });
+    expect(bodyOf(beacon.mock.calls[0][1]).properties).toEqual({ star: 2, $session_id: "rec-7" });
+    setRelayLink(null);
+    sendToRelay("star_reached", { star: 3 });
+    expect(bodyOf(beacon.mock.calls[1][1]).properties).toEqual({ star: 3 });
+  });
+
+  it("sends the event unlinked when the link has nothing or throws", async () => {
+    const { sendToRelay, setRelayLink } = await load();
+    const beacon = vi.fn((_path: string, _body?: BodyInit) => true);
+    vi.stubGlobal("navigator", { sendBeacon: beacon });
+    setRelayLink(() => null);
+    sendToRelay("boot", {});
+    setRelayLink(() => {
+      throw new Error("client gone");
+    });
+    sendToRelay("boot", {});
+    expect(beacon).toHaveBeenCalledTimes(2);
+    expect(bodyOf(beacon.mock.calls[0][1]).properties).toEqual({});
+    expect(bodyOf(beacon.mock.calls[1][1]).properties).toEqual({});
   });
 });

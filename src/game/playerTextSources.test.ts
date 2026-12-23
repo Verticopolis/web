@@ -1,6 +1,9 @@
+import type { SimView } from "@verticopolis/engine/port/view";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { knownPlayerText, resetPlayerTextForTest } from "../analyticsPlayerText";
-import { wirePlayerTextSources } from "./playerTextSources";
+import { namedRooms, roomNamesOf, wirePlayerTextSources } from "./playerTextSources";
+
+const noRooms = (): null => null;
 
 const m = vi.hoisted(() => ({
   files: vi.fn(() => [] as { name: string }[]),
@@ -10,6 +13,7 @@ const m = vi.hoisted(() => ({
 vi.mock("../storage/fileSpace", () => ({ fileSpace: { list: m.files } }));
 vi.mock("../storage/linkedFolder", () => ({ linkedFolder: { list: m.linked } }));
 vi.mock("../storage/recentTowers", () => ({ recentTowers: m.recent }));
+vi.mock("./portAccess", () => ({ catalogOf: () => ({ facilities: [{ name: "Office" }, { name: "Condo" }] }) }));
 
 describe("the game's player text sources (#607)", () => {
   beforeEach(() => {
@@ -27,7 +31,7 @@ describe("the game's player text sources (#607)", () => {
       { place: "towers", id: "f1", name: "Old Mill" },
       { place: "folder", id: "Harbor Point.TDT", name: "Harbor" },
     ]);
-    wirePlayerTextSources(app);
+    wirePlayerTextSources(app, noRooms);
 
     expect(knownPlayerText().sort()).toEqual(
       [
@@ -54,13 +58,13 @@ describe("the game's player text sources (#607)", () => {
       },
       ui: { el: { towerName: { value: "Harmony Tower" } } },
     };
-    wirePlayerTextSources(app);
+    wirePlayerTextSources(app, noRooms);
     expect(knownPlayerText()).toEqual(["Harmony Tower"]);
   });
 
   it("reads the open tower at report time, so a renamed or swapped tower is current", () => {
     const app = { enginePort: { towerName: vi.fn(() => "First") } };
-    wirePlayerTextSources(app);
+    wirePlayerTextSources(app, noRooms);
     expect(app.enginePort.towerName).not.toHaveBeenCalled();
     app.enginePort.towerName.mockReturnValue("Second");
     expect(knownPlayerText()).toEqual(["Second"]);
@@ -69,10 +73,37 @@ describe("the game's player text sources (#607)", () => {
   it("replaces its sources when wired again, never doubling them", () => {
     const first = { enginePort: { towerName: vi.fn(() => "First") } };
     const second = { enginePort: { towerName: vi.fn(() => "Second") } };
-    wirePlayerTextSources(first);
-    wirePlayerTextSources(second);
+    wirePlayerTextSources(first, noRooms);
+    wirePlayerTextSources(second, noRooms);
     expect(knownPlayerText()).toEqual(["Second"]);
     expect(first.enginePort.towerName).not.toHaveBeenCalled();
     expect(m.files).toHaveBeenCalledOnce();
+  });
+
+  it("names every room the player labeled, and no room that carries its kind's name", () => {
+    const rooms = vi.fn(() => ({
+      labels: ["Office", "Joe's Diner", "Condo", "Sky Suites"],
+      kindNames: ["Office", "Condo", "Fast Food"],
+    }));
+    wirePlayerTextSources({ enginePort: { towerName: vi.fn(() => undefined) } }, rooms);
+    expect(knownPlayerText().sort()).toEqual(["Joe's Diner", "Sky Suites"]);
+    expect(rooms).toHaveBeenCalledTimes(1);
+  });
+
+  it("lists no room before a tower is up", () => {
+    wirePlayerTextSources({ enginePort: { towerName: vi.fn(() => undefined) } }, () => null);
+    expect(knownPlayerText()).toEqual([]);
+  });
+
+  it("roomNamesOf reads the open tower's room labels and the catalog's kind names", () => {
+    const app: { enginePort: object; reader: SimView | null } = { enginePort: {}, reader: null };
+    const rooms = roomNamesOf(app);
+    expect(rooms()).toBeNull();
+    app.reader = { rooms: [{ label: "Office" }, { label: "Glass Spire Suites" }] } as unknown as SimView;
+    expect(rooms()).toEqual({ labels: ["Office", "Glass Spire Suites"], kindNames: ["Office", "Condo"] });
+  });
+
+  it("namedRooms skips the catalog's own names", () => {
+    expect([...namedRooms(["Office", "Corner Office"], ["Office"])]).toEqual(["Corner Office"]);
   });
 });

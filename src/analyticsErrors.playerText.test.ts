@@ -69,6 +69,17 @@ describe("$exception scrubs player text (#607)", () => {
     );
   });
 
+  it("takes the stack frames from the scrubbed stack, so a name in a frame is replaced", () => {
+    addPlayerTextSource(() => ["Harmony Tower"]);
+    const err = new Error("boom");
+    err.stack = "Error: boom\n    at Harmony Tower (https://verticopolis.com/assets/main.js:1:2)";
+    fireError({ error: err });
+    const frames = (sent().$exception_list as { stacktrace: { frames: { function: string }[] } }[])[0].stacktrace
+      .frames;
+    expect(frames.map((f) => f.function)).toEqual([P]);
+    expect(sentText()).not.toContain("Harmony Tower");
+  });
+
   it("replaces remembered text in a rejection that is not an Error", () => {
     rememberPlayerText("Old Spire");
     fireRejection("could not open Old Spire");

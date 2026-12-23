@@ -81,6 +81,7 @@
     "excalibur": "^1.0.0",
     "fflate": "^0.8.3",
     "lit-html": "^3.3.3",
+    "posthog-js": "1.467.6",
     "tone": "^15.1.22"
   },
   "overrides": {

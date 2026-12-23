@@ -54,6 +54,7 @@ import { runEngineRepair } from "./engineRepairControl";
 import { DEBUG_FLAG, debugFlagOn, storedDebugFlags } from "./debugFlags";
 import { PREVIEW_DEPLOY } from "./deployTarget";
 import type { FrameStatsLike } from "./debugHud";
+import { startRecordingsFlow } from "./game/replayFlow";
 
 /**
  * Boot entry split out of `main.ts` (the `GameApp` composition root). Keeps the
@@ -414,6 +415,9 @@ export function bootGame(create: (tower: BootTower) => BootApp): Promise<void> {
       startGameplaySession();
       const app = create(tower);
       created = true;
+      // Play recordings for a player who said OK, or the question for one
+      // who has not answered (src/game/replayFlow.ts).
+      startRecordingsFlow();
       startEngagementWatch(tower.port, () => app.reader?.header.minutes ?? 0);
       // Saves are written through the engine too (same bytes, #935).
       if (wasmModule?.encodeVctower) {

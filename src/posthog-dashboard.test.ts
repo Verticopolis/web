@@ -120,6 +120,7 @@ describe("posthog-dashboard planAdditions (add-only sync)", () => {
       "Session FPS by tower size and speed",
       "Engine cost per game hour by version, tower size and speed",
       ...BORN_THIS_GAME,
+      "Visits from gumlark.com and BlipIt links, and towers started",
       ...TWINS.map(([, twin]) => twin),
     ]);
   });

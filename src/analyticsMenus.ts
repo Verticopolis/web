@@ -54,6 +54,7 @@ export const MENU_ITEM_CODES = {
   "mb-fullscreen": "full_screen",
   "btn-settings": "settings",
   "mb-sound": "sound",
+  "mb-recordings": "recordings",
   "mb-screensaver": "screen_saver",
   "mb-appearance": "appearance",
   "mb-control-panel": "control_panel",
