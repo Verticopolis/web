@@ -52,6 +52,8 @@ export function openPrivacyWindow(via: PrivacyVia, doc: Document = document): vo
         stopCountingHere();
         forgetVisitRecord();
       },
+      // No reload: this page stays uncounted, and the next visit counts.
+      onCountAgain: () => {},
       onClose: forgetAddress,
     },
     doc,

@@ -578,6 +578,8 @@ game's address. `app_action` `privacy_open` counts it opening, with `detail`
 `menu`, `recordings_prompt` or `address`; it is sent before the window can stop
 counting, and only while the page counts. An answer given there is a
 `recordings_switch` (`on` or `off`). Don't count me sends nothing, by design.
+Count me again removes the cookie but leaves the page as it is, still
+uncounted; counting starts again on the next visit.
 The desktop build offers none of these ways in; About this game's privacy
 link stays there.
 

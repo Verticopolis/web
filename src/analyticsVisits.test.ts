@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DONT_COUNT_COOKIE } from "@verticopolis/components/consent/cookies";
 import {
   EARLIER_WEEK,
   SESSION_FACTS_KEY,
@@ -163,6 +164,22 @@ describe("forgetVisitRecord", () => {
 
   it("does nothing without storage", () => {
     expect(() => forgetVisitRecord(undefined)).not.toThrow();
+  });
+});
+
+describe("sessionFacts with the live browser", () => {
+  it("removes the visit record unread for a visitor who chose Don't count me", () => {
+    localStorage.setItem(VISITS_KEY, "{}");
+    sessionStorage.clear();
+    document.cookie = `${DONT_COUNT_COOKIE}=yes; Path=/`;
+    try {
+      sessionFacts(true, undefined, Date.UTC(2026, 11, 23));
+      expect(localStorage.getItem(VISITS_KEY)).toBeNull();
+    } finally {
+      document.cookie = `${DONT_COUNT_COOKIE}=; Max-Age=0; Path=/`;
+      localStorage.clear();
+      sessionStorage.clear();
+    }
   });
 });
 

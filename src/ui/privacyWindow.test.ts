@@ -57,6 +57,19 @@ describe("openPrivacyWindow", () => {
     expect(parts.follow).toHaveBeenCalledExactlyOnceWith("yes");
   });
 
+  it("Count me again leaves the game running instead of reloading it", () => {
+    const reload = vi.fn();
+    vi.stubGlobal("location", { ...location, reload });
+    try {
+      openPrivacyWindow("menu");
+      lastOpts().onCountAgain();
+      expect(reload).not.toHaveBeenCalled();
+      expect(parts.order).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("Don't count me stops recordings first, then counting, then removes the visit record", () => {
     openPrivacyWindow("recordings_prompt");
     lastOpts().onStop();
