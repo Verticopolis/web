@@ -1156,13 +1156,13 @@ describe("toast — kind class and stack cap", () => {
 });
 
 describe("About this game: the privacy link", () => {
-  const PRIVACY = "/help/privacy/?from=game&via=about";
+  const PRIVACY = "https://gumlark.com/privacy";
 
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it("links the Help site's privacy page in a new tab with rel=noopener, marked as opened by the game", () => {
+  it("links the studio's privacy policy in a new tab with rel=noopener", () => {
     const { ui } = makeUI();
     ui.showAbout();
     const link = dialog().querySelector<HTMLAnchorElement>('a[data-act="privacy"]');

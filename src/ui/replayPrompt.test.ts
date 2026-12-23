@@ -20,7 +20,7 @@ describe("showRecordingsPrompt", () => {
     expect(box.textContent).not.toContain("\u2014");
     const link = box.querySelector("a")!;
     expect(link.getAttribute("href")).toBe(RECORDINGS_PRIVACY_HREF);
-    expect(RECORDINGS_PRIVACY_HREF).toContain("/help/privacy/");
+    expect(RECORDINGS_PRIVACY_HREF).toBe("https://gumlark.com/privacy");
     expect(box.querySelector('[data-act="yes"]')!.textContent).toBe("OK");
     expect(box.querySelector('[data-act="no"]')!.textContent).toBe("No thanks");
     // The studio's button order: No thanks first, OK last, in the page's own order.

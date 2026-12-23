@@ -58,6 +58,10 @@ export const GITHUB_ISSUES = "https://github.com/gumlark/verticopolis-web/issues
  *  (SPONSOR_URL in src/ui/splashTemplate.ts; a test holds the two equal). */
 export const SPONSOR_URL = "https://github.com/sponsors/maniator";
 
+/** The studio's privacy policy, which covers the game and this manual
+ *  (STUDIO_PRIVACY_URL in src/privacyAddress.ts; a test holds the two equal). */
+export const PRIVACY_POLICY_URL = "https://gumlark.com/privacy";
+
 /** The head tags every page of the game's own build shares (SHARED_HEAD_TAGS
  *  in vite.config.ts) that Starlight does not already write: the share card's
  *  size, the title bar color and the home screen icon. Starlight writes the
@@ -144,7 +148,7 @@ export const sidebar = [
       { label: "Engine docs", link: ENGINE_DOCS, attrs: { target: "_blank", rel: "noopener noreferrer" } },
       { label: "Report a problem", link: GITHUB_ISSUES, attrs: { target: "_blank", rel: "noopener noreferrer" } },
       { label: "Sponsor Verticopolis", link: SPONSOR_URL, attrs: { target: "_blank", rel: "noopener noreferrer" } },
-      { slug: "privacy" },
+      { label: "Privacy", link: PRIVACY_POLICY_URL, attrs: { target: "_blank", rel: "noopener noreferrer" } },
     ],
   },
 ];
@@ -152,7 +156,9 @@ export const sidebar = [
 /**
  * The sidebar for one build: {@link sidebar} as it is, or for the desktop
  * build (VC_DESKTOP=1, src/build/desktopBuild.ts) without the Sponsor entry,
- * since that build shows no Sponsor link anywhere.
+ * since that build shows no Sponsor link anywhere, and with Privacy on the
+ * manual's own page, which that build carries on disk and other consumers fill
+ * with their own notice.
  * @param {boolean} desktop
  * @returns {SidebarEntry[]}
  */
@@ -164,6 +170,10 @@ export function sidebarFor(desktop) {
     const kept = [];
     for (const entry of entries) {
       if ("link" in entry && entry.link === SPONSOR_URL) continue;
+      if ("link" in entry && entry.link === PRIVACY_POLICY_URL) {
+        kept.push({ slug: "privacy" });
+        continue;
+      }
       kept.push("items" in entry ? { ...entry, items: without(entry.items) } : entry);
     }
     return kept;

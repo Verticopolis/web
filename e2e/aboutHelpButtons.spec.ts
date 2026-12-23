@@ -38,7 +38,7 @@ test("Help > About opens About this game with its privacy link and no What's new
   const about = page.getByRole("dialog", { name: /About this game/ });
   await expect(about).toBeVisible();
   await expect(about.locator(".help-diagnostics")).toBeVisible();
-  await expect(about.locator('a[data-act="privacy"]')).toHaveAttribute("href", "/help/privacy/?from=game&via=about");
+  await expect(about.locator('a[data-act="privacy"]')).toHaveAttribute("href", "https://gumlark.com/privacy");
   await expect(about.locator('a[data-act="report"]')).toHaveAttribute(
     "href",
     /^https:\/\/github\.com\/gumlark\/verticopolis-web\/issues\/new\?template=bug_report\.yml&/,
@@ -87,7 +87,7 @@ test("offline, Help and About's privacy link say where the page is and open no t
     const about = page.getByRole("dialog", { name: /About this game/ });
     await about.locator('a[data-act="privacy"]').click();
     await expect(about.locator(".help-links-status")).toHaveText(
-      "The privacy page needs an internet connection. It is at help.verticopolis.com/privacy.",
+      "The privacy policy needs an internet connection. It is at gumlark.com/privacy.",
     );
     await expect(about).toBeVisible();
     expect(popups).toEqual([]);
