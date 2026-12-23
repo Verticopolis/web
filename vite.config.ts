@@ -736,7 +736,7 @@ export default defineConfig(({ command }) => ({
         test: {
           name: "unit",
           include: ["src/**/*.test.ts"],
-          setupFiles: ["src/tests/viewWorldSetup.ts"],
+          setupFiles: ["src/tests/viewWorldSetup.ts", "src/tests/personBrowserSetup.ts"],
           // Setting `exclude` on a project REPLACES Vitest's built-in defaults
           // (node_modules, dist, etc.), so spread them back in before adding our
           // own. The `include` is scoped to `src/**` today so nothing vendored is
@@ -751,7 +751,11 @@ export default defineConfig(({ command }) => ({
         test: {
           name: "integration",
           include: ["src/**/*.integration.test.ts"],
-          setupFiles: ["src/tests/viewWorldSetup.ts", "src/tests/ci/testStartLogSetup.ts"],
+          setupFiles: [
+            "src/tests/viewWorldSetup.ts",
+            "src/tests/personBrowserSetup.ts",
+            "src/tests/ci/testStartLogSetup.ts",
+          ],
         },
       },
     ],

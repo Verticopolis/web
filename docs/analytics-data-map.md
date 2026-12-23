@@ -56,11 +56,31 @@ under this posture, is in
   in the week of 2026-11-29). Read the `returning` field instead.
 - **No IP.** The relay uses the client IP only as its rate-limit key, never logs
   or forwards it, and sets `$geoip_disable: true`.
-- **Production is separate.** The relay stamps `environment` from the
-  deployment (`production`, `preview`, or `development` under `vercel dev`;
-  `unknown` when it has none); every governed number filters on `production`.
+- **Production is separate.** Every event, error and recording carries
+  `environment`, read from the page's address (`src/pageEnvironment.ts`):
+  `production` on verticopolis.com, www.verticopolis.com and
+  help.verticopolis.com, `staging` on staging.verticopolis.com, `preview` on
+  any other build. The relay reads it from the request's `Origin` the same way,
+  over whatever the client sent; only a request with no origin (the `curl`
+  smoke test) falls back to the deployment's `VERCEL_ENV`, or `unknown`. Rows
+  sent before this rule shipped (late December 2026) were stamped from the
+  deployment, which read staging as `preview`. Every governed number filters on
+  `production`.
 - **Host gated.** Nothing is sent from localhost, the e2e preview server or any
   host outside `telemetryHostAllowed` (`src/telemetry.ts`).
+- **Who is counted** (`src/countRules.ts`, decided before the first send).
+  "Nothing" means no events, errors, recordings, Vercel Analytics or Speed
+  Insights. An automated browser (`navigator.webdriver`, or a user agent naming
+  a bot, crawler, spider, headless browser or Lighthouse) sends nothing. A
+  preview build sends nothing; the live site and staging count an ordinary
+  visit. `?count=off` on any page sends nothing from that tab until it closes
+  (kept in `sessionStorage` as `vc-count`), and `?count=on` counts it again.
+  `?count=test` counts the tab even in an automated browser or on a preview,
+  with its true `environment` and `is_test: true`; add
+  `&utm_source=setup_<word>`. It turns on nothing that Global Privacy Control
+  or the player's own answers turn off, and recordings stay on the live site
+  for a person's browser only. Charts of real players leave out `staging`,
+  `preview` and `is_test` rows.
 - **Bounded.** The relay caps bodies at 8 KiB and each IP at 100 posts a minute.
   Repeating client events are capped: `crash` and `$exception` per page life,
   `engine_status` per page life as its section below sets out, and
@@ -80,7 +100,8 @@ under this posture, is in
 | Field | Values | Set by | Why |
 | --- | --- | --- | --- |
 | `distinct_id` | random per-tab session id | relay | Counts sessions (never people) |
-| `environment` | `production`, `preview`, `development`, `unknown` | relay | Keeps preview and local traffic out of production numbers |
+| `environment` | `production`, `staging`, `preview`; `unknown` or the deployment's `VERCEL_ENV` with no origin | page address, checked by the relay | Keeps staging, preview and local traffic out of production numbers |
+| `is_test` | `true`, or absent | client, kept by the relay only when exactly `true` | Marks a `?count=test` counting check |
 | `$process_person_profile` | `false` | relay | No person profile |
 | `$geoip_disable` | `true` | relay | No location from the relay's own IP |
 | `version` | the build's `package.json` version | client | Ties every event to the build that sent it |

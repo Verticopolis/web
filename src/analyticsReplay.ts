@@ -1,3 +1,4 @@
+import { countProperties } from "./countRules";
 import type { PostHogConfig } from "posthog-js";
 import {
   knownPlayerText,
@@ -176,7 +177,7 @@ export async function startRecordings(load: ReplayLoader = loadVendor): Promise<
     const c = await load();
     c.init(POSTHOG_PUBLIC_KEY, replayConfig());
     // The relay never asks PostHog to place an IP; neither do recordings.
-    c.register({ $geoip_disable: true });
+    c.register({ $geoip_disable: true, ...countProperties() });
     client = c;
     state = "on";
     link(c);

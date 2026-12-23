@@ -328,6 +328,39 @@ describe("handleIngest", () => {
     });
   });
 
+  it("stamps the environment from the page's origin, whatever the deployment or the client says", async () => {
+    for (const [origin, vercelEnv, expected] of [
+      ["https://staging.verticopolis.com", "preview", "staging"],
+      ["https://verticopolis.com", "production", "production"],
+      ["https://help.verticopolis.com", "production", "production"],
+      ["https://feature-branch.vercel.app", "preview", "preview"],
+      ["https://branch.preview.verticopolis.com", "production", "preview"],
+    ] as const) {
+      const deps = makeDeps({ environment: vercelEnv });
+      // happy-dom's Request drops an Origin header, so the request is a minimal stand-in.
+      const req = {
+        method: "POST",
+        headers: { get: (n: string) => (n === "origin" ? origin : null) },
+        body: spyBody(JSON.stringify({ event: "boot", properties: { environment: "production" } })).body,
+      } as unknown as Request;
+      await handleIngest(req, deps);
+      expect(forwardedBody(deps.fetchImpl).properties).toMatchObject({ environment: expected });
+    }
+  });
+
+  it("keeps is_test only when it is exactly true", async () => {
+    for (const [sent, kept] of [
+      [true, true],
+      ["true", undefined],
+      [1, undefined],
+      [false, undefined],
+    ] as const) {
+      const deps = makeDeps();
+      await handleIngest(postRequest({ event: "boot", properties: { is_test: sent } }), deps);
+      expect((forwardedBody(deps.fetchImpl).properties as Record<string, unknown>).is_test).toBe(kept);
+    }
+  });
+
   it("does not echo the key and sets no cookie", async () => {
     const deps = makeDeps();
     const res = await handleIngest(postRequest({ event: "boot" }), deps);

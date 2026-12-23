@@ -123,7 +123,7 @@ describe("startRecordings", () => {
     await startRecordings(load);
     expect(load).toHaveBeenCalledTimes(1);
     expect(c.init).toHaveBeenCalledWith(POSTHOG_PUBLIC_KEY, expect.objectContaining({ persistence: "cookie" }));
-    expect(c.register).toHaveBeenCalledWith({ $geoip_disable: true });
+    expect(c.register).toHaveBeenCalledWith({ $geoip_disable: true, environment: "preview" });
     expect(recordingsRunning()).toBe(true);
     await startRecordings(load);
     expect(load).toHaveBeenCalledTimes(1);

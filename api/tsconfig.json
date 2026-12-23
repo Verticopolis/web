@@ -8,5 +8,5 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["**/*.ts", "../src/analyticsIngest.ts", "../src/analyticsRateLimit.ts"]
+  "include": ["**/*.ts", "../src/analyticsIngest.ts", "../src/analyticsRateLimit.ts", "../src/pageEnvironment.ts"]
 }

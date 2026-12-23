@@ -78,13 +78,13 @@ describe("bootGame telemetry gate", () => {
     expect(injectWebAnalytics).toHaveBeenCalledTimes(1);
   });
 
-  it("injects telemetry on a Vercel preview host too", () => {
+  it("skips telemetry on a Vercel preview host, which counts nothing", () => {
     stubWebGL();
     window.location.href = "https://feature-branch.vercel.app/";
     bootGame(vi.fn(() => ({ onUpdateAvailable: vi.fn() })));
 
-    expect(injectSpeedInsights).toHaveBeenCalledTimes(1);
-    expect(injectWebAnalytics).toHaveBeenCalledTimes(1);
+    expect(injectSpeedInsights).not.toHaveBeenCalled();
+    expect(injectWebAnalytics).not.toHaveBeenCalled();
   });
 
   it("skips telemetry on any other host", () => {

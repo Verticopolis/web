@@ -1,5 +1,6 @@
 import { analyticsAdapter } from "./analyticsAdapter";
 import { DESKTOP_BUILD } from "./deployTarget";
+import { pageCounting } from "./countRules";
 
 /**
  * Shared page-view + Core Web Vitals inject for every deployed page: the game
@@ -41,6 +42,9 @@ import { DESKTOP_BUILD } from "./deployTarget";
  * from the client and is refused (403) by the relay. That is rare and accepted,
  * since production traffic comes from the custom domain.
  *
+ * On a served host it also applies the counting rules in `countRules.ts`: an
+ * automated browser, a preview build and a `?count=off` tab send nothing.
+ *
  * This is a functional gate (only where the endpoints are served), not a security
  * boundary: a non-Vercel look-alike such as `verticopolis.com.evil.example` falls
  * outside it (it does not end with `.verticopolis.com`). The same holds on the
@@ -50,7 +54,12 @@ import { DESKTOP_BUILD } from "./deployTarget";
  */
 export function telemetryHostAllowed(): boolean {
   if (typeof window === "undefined") return false;
-  // The desktop build posts to `/api/ingest` on whatever host serves it.
+  return servedHost() && pageCounting().send;
+}
+
+/** Whether the relay and the Vercel endpoints are served here. The desktop
+ *  build posts to `/api/ingest` on whatever host serves it. */
+function servedHost(): boolean {
   if (DESKTOP_BUILD) return true;
   // Strip a trailing dot so the canonical absolute FQDN (`verticopolis.com.`) is
   // matched like the usual form. Mirror this in `originAllowed`.

@@ -1,3 +1,4 @@
+import { countProperties } from "./countRules";
 import type { EventProps } from "./analyticsAdapter";
 
 /**
@@ -150,7 +151,7 @@ function postToRelay(event: string, properties: Record<string, unknown>): void {
     const linked = readLink();
     const payload: RelayBody = {
       event,
-      properties: linked ? { ...properties, ...linked } : properties,
+      properties: { ...properties, ...linked, ...countProperties() },
       session: sessionId(),
       ts: new Date().toISOString(),
     };
