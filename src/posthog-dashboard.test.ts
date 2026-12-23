@@ -166,6 +166,7 @@ const TWINS: [string, string][] = [
 const BORN_THIS_GAME = [
   "Visits by source and how many reached real play (this game only)",
   "Release health by version (this game only)",
+  "Getting Started checklist: where first-time players stop (this game only)",
 ];
 
 type Source = { kind: string; properties?: unknown; query?: string };
