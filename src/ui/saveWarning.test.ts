@@ -4,7 +4,7 @@ import { html } from "lit-html";
 import { drawElement } from "./testing/litTestUtils";
 
 /** The save-failure notice on the toast rail: one notice, reworded rather than
- *  stacked, with an Export button that calls back and a Dismiss that removes it. */
+ *  stacked, with an Export button that calls back and a Later that removes it. */
 describe("save-failure notice", () => {
   let rail: HTMLElement;
   beforeEach(() => {
@@ -20,7 +20,7 @@ describe("save-failure notice", () => {
     expect(box.getAttribute("role")).toBe("alert");
     expect(box.querySelector(".save-warning-title")?.textContent).toBe("Your tower isn't being saved");
     expect(box.querySelector(".save-warning-text")?.textContent).toBe("Storage is blocked.");
-    expect([...box.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Dismiss", "Save As…"]);
+    expect([...box.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Later", "Save As…"]);
   });
 
   it("rewords the notice already up instead of adding a second", () => {
@@ -36,7 +36,7 @@ describe("save-failure notice", () => {
     expect(rail.querySelector(".save-warning-text")?.textContent).toBe("<b>bold</b>");
   });
 
-  it("calls the export back and stays up, and Dismiss takes it down", () => {
+  it("calls the export back and stays up, and Later takes it down", () => {
     const onExport = vi.fn();
     showSaveWarning(rail, "text", onExport);
     rail.querySelector<HTMLButtonElement>('[data-act="export"]')?.click();
