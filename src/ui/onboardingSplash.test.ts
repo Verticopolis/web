@@ -242,11 +242,11 @@ describe("splash install button (SPEC-pwa-install CAP-5)", () => {
     expect(document.getElementById("splash")).not.toBeNull(); // stacks over, never dismisses
   });
 
-  it("renders after the mute so the utility cluster sits at the tail of the Tab order", () => {
+  it("renders just before the mute, so the utility cluster sits at the tail of the Tab order", () => {
     const el = mountSplash({ hasSave: true, installOffered: true, onInstall: vi.fn() });
     const items = Array.from(el.querySelectorAll<HTMLElement>("button:not([disabled])"));
-    expect(items[items.length - 1].getAttribute("data-splash")).toBe("install");
-    expect(items[items.length - 2].getAttribute("data-splash")).toBe("mute");
+    expect(items[items.length - 1].getAttribute("data-splash")).toBe("mute");
+    expect(items[items.length - 2].getAttribute("data-splash")).toBe("install");
   });
 });
 
