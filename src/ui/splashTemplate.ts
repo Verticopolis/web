@@ -95,6 +95,9 @@ export interface SplashHandlers {
   /** Open the window about our other game from the news line. The line shows
    *  only with it, and only where the Sponsor link does. */
   onOtherGame?: () => void;
+  /** Open the Privacy window from the link under the small print. The link
+   *  shows only with it, and the desktop build passes none. */
+  onPrivacy?: () => void;
   /** Close the game and go back to the desktop shell's own screen. The
    *  button shows only with it, and only when the shell offers Exit
    *  (`shellExit.ts`), so the web game never shows it. */
@@ -199,6 +202,7 @@ export function splashView(
     credit: sponsorOffered()
       ? { label: STUDIO_CREDIT, href: STUDIO_URL, title: "Gumlark makes Verticopolis.", onOpen: noteCreditClick }
       : undefined,
+    onPrivacy: h.onPrivacy,
     version: versionLine(APP_VERSION),
     versionLink: {
       href: releaseNotesLinkHref(APP_VERSION === "dev" ? undefined : APP_VERSION, "title"),

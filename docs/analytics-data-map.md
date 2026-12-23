@@ -573,9 +573,10 @@ from the first build that sends them.
 The studio's Privacy window (`src/ui/privacyWindow.ts`, drawn by the
 components package) says what is recorded and counted, holds the recording
 answer, and offers Don't count me and Count me again. It opens from Help >
-Privacy…, the recording question's Privacy link, and `#privacy` on the
-game's address. `app_action` `privacy_open` counts it opening, with `detail`
-`menu`, `recordings_prompt` or `address`; it is sent before the window can stop
+Privacy…, the Privacy link at the end of the title screen's small print, the
+recording question's Privacy link, and `#privacy` on the game's address.
+`app_action` `privacy_open` counts it opening, with `detail` `menu`, `title`,
+`recordings_prompt` or `address`; it is sent before the window can stop
 counting, and only while the page counts. An answer given there is a
 `recordings_switch` (`on` or `off`). Don't count me sends nothing, by design.
 Count me again removes the cookie but leaves the page as it is, still

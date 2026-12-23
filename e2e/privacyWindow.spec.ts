@@ -3,8 +3,9 @@ import { expectEngineHosted } from "./helpers";
 
 /**
  * The studio's Privacy window in a real browser: Help > Privacy… and `#privacy`
- * on the address open it, and Don't count me sets the studio's cookie and says
- * the game counts nothing. The unit tests drive each piece with spies (src/ui/privacyWindow.test.ts).
+ * on the address open it, Don't count me sets the studio's cookie and says
+ * the game counts nothing, and the title screen's small print carries its
+ * link. The unit tests drive each piece with spies (src/ui/privacyWindow.test.ts).
  */
 
 test.afterEach(async ({ page }) => expectEngineHosted(page));
@@ -17,6 +18,18 @@ async function boot(page: Page, path = "/"): Promise<void> {
 }
 
 const privacyWindow = (page: Page) => page.locator("#privacy-window");
+
+test("the title screen's small print links to the Privacy window", async ({ page }) => {
+  await boot(page);
+  const link = page.locator('#splash .splash-attrib [data-act="privacy"]');
+  await expect(link).toHaveText("Privacy");
+  await link.click();
+  await expect(privacyWindow(page)).toBeVisible();
+  await expect(privacyWindow(page)).toContainText("we count visits, clicks and errors");
+  await privacyWindow(page).locator('[data-act="close"]').click();
+  await expect(privacyWindow(page)).toHaveCount(0);
+  await expect(page.locator("#splash")).toBeVisible(); // it stacked over the title screen
+});
 
 test("Help > Privacy… opens the window, Don't count me sets the studio's cookie, and Count me again keeps the game", async ({
   page,

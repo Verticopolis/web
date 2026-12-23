@@ -59,7 +59,7 @@ import { roomNamesOf, wirePlayerTextSources } from "./playerTextSources";
 import { createPersonCard } from "./personCardWiring";
 import { captureOutgoing, dropOutgoing, keepOutgoing, type SwapKind } from "./keepOutgoing";
 import { bootTowerDocument, crashCopyLoaded, crashCopyWritten } from "./towerDocument";
-import { wirePrivacyAddress } from "../ui/privacyWindow";
+import { openPrivacyWindow, privacyWindowOffered, wirePrivacyAddress } from "../ui/privacyWindow";
 import { visitorProps } from "../analyticsVisitor";
 export { APP_VERSION };
 
@@ -321,6 +321,7 @@ export function runBootFlow(app: GameApp, savedAtBoot?: number): void {
     mq: app.mobileMq,
     showHelp: () => app.ui.showHelp("title"),
     showOtherGame: () => app.ui.showOtherGame("title"),
+    showPrivacy: privacyWindowOffered() ? () => openPrivacyWindow("title") : undefined,
     pauseForSplash: (paused) => app.setSpeed(paused ? 0 : 1),
     chime: () => app.audio.sfx("notify"),
     // A tower arrived over the title screen (SPEC-splash-load-tower CAP-6): a loaded slot, a .vctower,

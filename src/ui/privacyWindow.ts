@@ -17,7 +17,7 @@ import { bottomClearance } from "./replayPrompt";
  */
 
 /** Where the window was opened from, sent as `privacy_open`'s `detail`. */
-export type PrivacyVia = "menu" | "recordings_prompt" | "address";
+export type PrivacyVia = "menu" | "title" | "recordings_prompt" | "address";
 
 /** Whether this build offers the Privacy window. */
 export function privacyWindowOffered(desktop: boolean = DESKTOP_BUILD): boolean {

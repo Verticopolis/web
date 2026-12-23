@@ -135,6 +135,8 @@ export interface OnboardingOpts {
   showHelp: () => void;
   /** Open the window about our other game (the title screen's news line). */
   showOtherGame?: () => void;
+  /** Open the Privacy window (the title screen's small print). */
+  showPrivacy?: () => void;
   /** Pause/resume the engine while the splash is up. */
   pauseForSplash: (paused: boolean) => void;
   /** A small chime on step advance (optional flourish). */
@@ -231,6 +233,7 @@ export class OnboardingController {
       // The native prompt or how-to stacks over the mounted, paused title screen (like Help).
       onInstall: o.onInstall,
       onOtherGame: this.opts.showOtherGame, // the other game's window stacks over the splash, like Help
+      onPrivacy: this.opts.showPrivacy, // so does the Privacy window
       onExit: () => void leaveForShell(),
     };
     // Offerability is read ONCE at mount, with a handler (CAP-5: no reveal race).
