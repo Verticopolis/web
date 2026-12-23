@@ -20,8 +20,8 @@
  * - Forward the event to PostHog's capture API with the project key read
  *   server-side (never from the request, never echoed back), the anonymous
  *   posture pinned server-side (`$process_person_profile: false`), and the
- *   deployment `environment` stamped from `VERCEL_ENV` so preview and production
- *   never blend.
+ *   `environment` stamped from the page's address (`eventEnvironment`) so
+ *   production, staging and previews never blend.
  * - Respond 204 immediately and let the forward settle in the background
  *   (`waitUntil`), so the client never waits on PostHog latency. Nothing on the
  *   forward path can throw past the 204.
@@ -51,6 +51,7 @@
  */
 
 import { defaultRateLimiter, RateLimiter } from "./analyticsRateLimit.js";
+import { pageEnvironment } from "./pageEnvironment.js";
 
 // The limiter lives in its own module (see `analyticsRateLimit.ts`); it is
 // re-exported here so importers and tests keep this file as the single entry
@@ -264,6 +265,24 @@ function closedDimensions(props: Record<string, unknown>): Record<string, string
 }
 
 /**
+ * The site an event came from (`production`, `staging` or `preview`), read
+ * from the page's address in its `Origin` header, the same way the page reads
+ * it (`pageEnvironment.ts`). One deployment serves staging and previews alike,
+ * so the deployment's `VERCEL_ENV` is used only when a request has no origin
+ * (a non-browser client such as the `curl` smoke test).
+ */
+export function eventEnvironment(origin: string | null, vercelEnv: string | undefined): string {
+  if (origin) {
+    try {
+      return pageEnvironment(new URL(origin).hostname);
+    } catch {
+      /* an unreadable origin was refused upstream; fall back below */
+    }
+  }
+  return vercelEnv ?? "unknown";
+}
+
+/**
  * Build the PostHog capture body from the client payload. Every server-authored
  * field (`distinct_id`, `$process_person_profile`, `$geoip_disable`,
  * `environment`) is written AFTER the client property spread, so a crafted client
@@ -285,13 +304,16 @@ function closedDimensions(props: Record<string, unknown>): Record<string, string
 export function buildCaptureBody(body: IngestBody & { event: string }, environment: string | undefined): CaptureBody {
   const session = typeof body.session === "string" && body.session.length > 0 ? body.session : "anon";
   const hasValidTs = typeof body.ts === "string" && Number.isFinite(Date.parse(body.ts));
-  const props = isPlainObject(body.properties) ? body.properties : {};
+  const { is_test: isTest, ...props } = isPlainObject(body.properties) ? body.properties : {};
   return {
     event: body.event,
     ...(hasValidTs ? { timestamp: body.ts as string } : {}),
     properties: {
       ...props,
       ...closedDimensions(props),
+      // A counting check (`?count=test`) is marked with exactly `true`; any
+      // other value is dropped, so the "is not" filters stay clean.
+      ...(isTest === true ? { is_test: true } : {}),
       distinct_id: session,
       $process_person_profile: false,
       $geoip_disable: true,
@@ -354,7 +376,8 @@ export async function handleIngest(request: Request, deps: IngestDeps): Promise<
     return new Response(null, { status: 400 });
   }
 
-  const captureBody = buildCaptureBody({ ...body, event }, deps.environment);
+  const environment = eventEnvironment(request.headers.get("origin"), deps.environment);
+  const captureBody = buildCaptureBody({ ...body, event }, environment);
   // Non-blocking: return 204 now, let the forward settle in the background. The
   // key is added only here, server-side. The whole forward is wrapped so nothing
   // on it (a synchronous `fetch` throw on a malformed host, a `waitUntil` hiccup)

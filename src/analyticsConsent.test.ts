@@ -1,10 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   CONSENT_COOKIE,
   CONSENT_MAX_AGE_S,
   consentCookieDomain,
   readRecordingsAnswer,
-  automatedBrowser,
   liveSiteHost,
   recordingsOffered,
   saveRecordingsAnswer,
@@ -127,28 +126,27 @@ describe("liveSiteHost", () => {
   });
 });
 
-describe("automatedBrowser", () => {
-  const chrome =
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
+describe("recordingsOffered on the live page", () => {
+  const setWebdriver = (value: boolean) => Object.defineProperty(navigator, "webdriver", { value, configurable: true });
 
-  it("reads an ordinary browser as a person", () => {
-    expect(automatedBrowser({ webdriver: false, userAgent: chrome })).toBe(false);
-    expect(automatedBrowser(undefined)).toBe(false);
+  afterEach(() => {
+    window.location.href = "http://localhost:3000/";
+    sessionStorage.clear();
+    setWebdriver(false);
   });
 
-  it("reads navigator.webdriver as automated", () => {
-    expect(automatedBrowser({ webdriver: true, userAgent: chrome })).toBe(true);
+  it("reads the page's host, browser and tab", () => {
+    window.location.href = "https://verticopolis.com/";
+    expect(recordingsOffered()).toBe(true);
+    window.location.href = "https://staging.verticopolis.com/";
+    expect(recordingsOffered()).toBe(false);
+    window.location.href = "https://verticopolis.com/?count=off";
+    expect(recordingsOffered()).toBe(false);
   });
 
-  it("reads a bot, crawler, spider, headless or Lighthouse user agent as automated", () => {
-    for (const agent of [
-      "Googlebot/2.1",
-      "SomeCrawler/1.0",
-      "Baiduspider",
-      "HeadlessChrome/141.0.0.0",
-      "Chrome-Lighthouse",
-    ]) {
-      expect(automatedBrowser({ webdriver: false, userAgent: agent })).toBe(true);
-    }
+  it("never offers in an automated browser, even on a ?count=test tab", () => {
+    setWebdriver(true);
+    window.location.href = "https://verticopolis.com/?count=test";
+    expect(recordingsOffered()).toBe(false);
   });
 });

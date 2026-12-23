@@ -255,6 +255,15 @@ review skill. The BMAD agent rules live in `_bmad-output/project-context.md`.
   ignore the dashboard's date filter; the persistence failures tile has no
   version filter, so a readout reads it from the first build that sends its
   codes), and a readout that quotes it quotes that window.
+- **Open the live site and staging with `?count=off`** (Gumlark Studios rule,
+  2026-12-22). In every new tab an agent opens on verticopolis.com,
+  help.verticopolis.com or staging.verticopolis.com, add `?count=off` to the
+  first address, so nothing it does is counted; the tab keeps it until it
+  closes, and help links the game opens carry it. A tab opened any other way
+  needs its own `?count=off`. To check the counting itself, use `?count=test&utm_source=setup_`
+  plus a word, in as few visits as it takes. See
+  [`docs/analytics-data-map.md`](./docs/analytics-data-map.md), "Who is
+  counted".
 - **A published snapshot says so, at the top.** Anything dated and not
   refreshing carries its window above the figures rather than in a footer, with
   a pointer to wherever the live number lives: the dashboard when it carries

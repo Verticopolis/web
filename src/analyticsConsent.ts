@@ -1,4 +1,5 @@
 import { DESKTOP_BUILD } from "./deployTarget";
+import { automatedBrowser } from "./countRules";
 import { globalPrivacyControl } from "./analyticsVisits";
 import { telemetryHostAllowed } from "./telemetry";
 
@@ -87,15 +88,6 @@ export interface RecordingsPlace {
   /** The live site (verticopolis.com). Staging and previews, which only the
    *  team visits, are not offered recordings for now. */
   readonly live: boolean;
-}
-
-const AUTOMATED_AGENT = /bot|crawl|spider|headless|lighthouse/i;
-
-/** Whether the browser says it is automated, by `navigator.webdriver` or its
- *  user agent. */
-export function automatedBrowser(nav: Pick<Navigator, "webdriver" | "userAgent"> | undefined): boolean {
-  if (!nav) return false;
-  return nav.webdriver === true || AUTOMATED_AGENT.test(nav.userAgent ?? "");
 }
 
 /** Whether a host is the live site, with or without `www.`. */

@@ -37,7 +37,7 @@ describe("sendToRelay", () => {
     sendException({ $exception_level: "error" });
     const body = bodyOf(beacon.mock.calls[0][1]);
     expect(body.event).toBe("$exception");
-    expect(body.properties).toEqual({ $exception_level: "error" });
+    expect(body.properties).toEqual({ $exception_level: "error", environment: "preview" });
   });
 
   it("beacons the typed event to /api/ingest with a session id", async () => {
@@ -50,10 +50,23 @@ describe("sendToRelay", () => {
     expect(path).toBe("/api/ingest");
     const body = bodyOf(raw);
     expect(body.event).toBe("star_reached");
-    expect(body.properties).toEqual({ star: 3 });
+    expect(body.properties).toEqual({ star: 3, environment: "preview" });
     expect(typeof body.session).toBe("string");
     expect(body.session.length).toBeGreaterThan(0);
     expect(Number.isFinite(Date.parse(body.ts))).toBe(true); // an ISO timestamp
+  });
+
+  it("stamps the page's environment and a counting check's is_test over the caller's own", async () => {
+    const { sendToRelay } = await load();
+    const beacon = vi.fn((_path: string, _body?: BodyInit) => true);
+    vi.stubGlobal("navigator", { sendBeacon: beacon, webdriver: false, userAgent: "" });
+    window.location.href = "https://staging.verticopolis.com/?count=test&utm_source=setup_check";
+    try {
+      sendToRelay("star_reached", { star: 3, environment: "production" });
+    } finally {
+      window.location.href = "http://localhost:3000/";
+    }
+    expect(bodyOf(beacon.mock.calls[0][1]).properties).toEqual({ star: 3, environment: "staging", is_test: true });
   });
 
   it("shares one session id across events, cached in sessionStorage (never cookie or localStorage)", async () => {
@@ -227,10 +240,14 @@ describe("setRelayLink", () => {
     vi.stubGlobal("navigator", { sendBeacon: beacon });
     setRelayLink(() => ({ $session_id: "rec-7" }));
     sendToRelay("star_reached", { star: 2 });
-    expect(bodyOf(beacon.mock.calls[0][1]).properties).toEqual({ star: 2, $session_id: "rec-7" });
+    expect(bodyOf(beacon.mock.calls[0][1]).properties).toEqual({
+      star: 2,
+      $session_id: "rec-7",
+      environment: "preview",
+    });
     setRelayLink(null);
     sendToRelay("star_reached", { star: 3 });
-    expect(bodyOf(beacon.mock.calls[1][1]).properties).toEqual({ star: 3 });
+    expect(bodyOf(beacon.mock.calls[1][1]).properties).toEqual({ star: 3, environment: "preview" });
   });
 
   it("sends the event unlinked when the link has nothing or throws", async () => {
@@ -244,7 +261,7 @@ describe("setRelayLink", () => {
     });
     sendToRelay("boot", {});
     expect(beacon).toHaveBeenCalledTimes(2);
-    expect(bodyOf(beacon.mock.calls[0][1]).properties).toEqual({});
-    expect(bodyOf(beacon.mock.calls[1][1]).properties).toEqual({});
+    expect(bodyOf(beacon.mock.calls[0][1]).properties).toEqual({ environment: "preview" });
+    expect(bodyOf(beacon.mock.calls[1][1]).properties).toEqual({ environment: "preview" });
   });
 });

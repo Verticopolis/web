@@ -43,6 +43,19 @@ describe("fromGameHref and openedFromGame", () => {
   it("names the appearance scheme the game wears, and nothing for Standard", () => {
     expect(fromGameHref("/help#a", "about", "skyline")).toBe("/help?from=game&via=about&scheme=skyline#a");
     expect(fromGameHref("/help", "about", null)).toBe("/help?from=game&via=about");
+  });
+
+  it("passes the tab's ?count= choice on to the manual", () => {
+    expect(fromGameHref("/help#a", "about", null, "off")).toBe("/help?from=game&via=about&count=off#a");
+    window.location.href = "https://verticopolis.com/?count=test";
+    try {
+      expect(fromGameHref("https://help.verticopolis.com/", "game_menu", null)).toBe(
+        "https://help.verticopolis.com/?from=game&via=game_menu&count=test",
+      );
+    } finally {
+      window.location.href = "http://localhost:3000/";
+      sessionStorage.clear();
+    }
     document.documentElement.setAttribute("data-scheme", "high_contrast");
     try {
       expect(fromGameHref("/help", "title")).toBe("/help?from=game&via=title&scheme=high_contrast");

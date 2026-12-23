@@ -31,16 +31,26 @@ describe("injectPageTelemetry host gate", () => {
     expect(injectWebAnalytics).toHaveBeenCalledTimes(1);
   });
 
-  it("injects on a Vercel preview host too", () => {
-    window.location.href = "https://feature-branch.vercel.app/";
+  it("injects on the staging site", () => {
+    window.location.href = "https://staging.verticopolis.com/";
     injectPageTelemetry();
     expect(injectSpeedInsights).toHaveBeenCalledTimes(1);
     expect(injectWebAnalytics).toHaveBeenCalledTimes(1);
   });
 
-  it("injects on a custom-suffix preview subdomain (*.preview.verticopolis.com)", () => {
-    window.location.href = "https://branch.preview.verticopolis.com/";
+  it("injects nothing on a preview build (a Vercel URL or a *.preview.verticopolis.com host)", () => {
+    for (const href of ["https://feature-branch.vercel.app/", "https://branch.preview.verticopolis.com/"]) {
+      window.location.href = href;
+      injectPageTelemetry();
+    }
+    expect(injectSpeedInsights).not.toHaveBeenCalled();
+    expect(injectWebAnalytics).not.toHaveBeenCalled();
+  });
+
+  it("injects on a preview build opened with ?count=test", () => {
+    window.location.href = "https://branch.preview.verticopolis.com/?count=test";
     injectPageTelemetry();
+    sessionStorage.clear();
     expect(injectSpeedInsights).toHaveBeenCalledTimes(1);
     expect(injectWebAnalytics).toHaveBeenCalledTimes(1);
   });
@@ -91,21 +101,45 @@ describe("injectPageTelemetry host gate", () => {
   });
 });
 
-describe("telemetryHostAllowed is decided by the host alone", () => {
+describe("telemetryHostAllowed reads the host and the counting rules", () => {
   afterEach(() => {
     window.location.href = "http://localhost:3000/";
+    sessionStorage.clear();
   });
 
-  it("opens on our own hosts and stays closed elsewhere, with no build-mode input", () => {
+  it("opens on the live site, its help site and staging, and stays closed elsewhere, with no build-mode input", () => {
+    for (const href of [
+      "https://verticopolis.com/",
+      "https://help.verticopolis.com/",
+      "https://staging.verticopolis.com/",
+    ]) {
+      window.location.href = href;
+      expect(telemetryHostAllowed()).toBe(true);
+    }
+    for (const href of [
+      "https://preview.verticopolis.com/",
+      "https://verticopolis-git-branch.vercel.app/",
+      "http://localhost:3000/",
+      "https://verticopolis.com.evil.example/",
+    ]) {
+      window.location.href = href;
+      expect(telemetryHostAllowed()).toBe(false);
+    }
+  });
+
+  it("closes for the rest of the tab after ?count=off, and opens again after ?count=on", () => {
+    window.location.href = "https://verticopolis.com/?count=off";
+    expect(telemetryHostAllowed()).toBe(false);
+    window.location.href = "https://verticopolis.com/";
+    expect(telemetryHostAllowed()).toBe(false);
+    window.location.href = "https://verticopolis.com/?count=on";
+    expect(telemetryHostAllowed()).toBe(true);
     window.location.href = "https://verticopolis.com/";
     expect(telemetryHostAllowed()).toBe(true);
-    window.location.href = "https://preview.verticopolis.com/";
-    expect(telemetryHostAllowed()).toBe(true);
-    window.location.href = "https://verticopolis-git-branch.vercel.app/";
-    expect(telemetryHostAllowed()).toBe(true);
-    window.location.href = "http://localhost:3000/";
-    expect(telemetryHostAllowed()).toBe(false);
-    window.location.href = "https://verticopolis.com.evil.example/";
+  });
+
+  it("stays closed with ?count=test on a host the relay does not serve", () => {
+    window.location.href = "http://localhost:3000/?count=test";
     expect(telemetryHostAllowed()).toBe(false);
   });
 });
