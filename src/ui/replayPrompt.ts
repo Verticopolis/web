@@ -25,7 +25,7 @@ function actionSize(): string {
   return touch ? "min-width:7em;min-height:44px" : "min-width:7em";
 }
 
-/** The window's words and buttons. */
+/** The window's words and buttons: the way out on the left, OK last on the right. */
 export function recordingsPromptTemplate(answer: (a: PromptAnswer) => void): TemplateResult {
   const size = actionSize();
   return html`<div class="win-title">
@@ -51,8 +51,8 @@ export function recordingsPromptTemplate(answer: (a: PromptAnswer) => void): Tem
         <a style="margin-right:auto" href=${RECORDINGS_PRIVACY_HREF} target="_blank" rel="noopener noreferrer"
           >Privacy<span class="visually-hidden"> (opens in a new tab)</span></a
         >
-        <button type="button" class="btn" style=${size} data-act="yes" @click=${() => answer("yes")}>OK</button>
         <button type="button" class="btn" style=${size} data-act="no" @click=${() => answer("no")}>No thanks</button>
+        <button type="button" class="btn" style=${size} data-act="yes" @click=${() => answer("yes")}>OK</button>
       </div>
     </div>`;
 }

@@ -23,6 +23,9 @@ describe("showRecordingsPrompt", () => {
     expect(RECORDINGS_PRIVACY_HREF).toContain("/help/privacy/");
     expect(box.querySelector('[data-act="yes"]')!.textContent).toBe("OK");
     expect(box.querySelector('[data-act="no"]')!.textContent).toBe("No thanks");
+    // The studio's button order: No thanks first, OK last, in the page's own order.
+    expect([...box.querySelectorAll("[data-act]")].map((b) => b.getAttribute("data-act"))).toEqual(["no", "yes"]);
+    expect(box.querySelector("[autofocus]")).toBeNull();
     // The dialogs' action row, which grows its buttons to a touch target on phones.
     expect(box.querySelector('[data-act="yes"]')!.parentElement!.classList.contains("modal-actions")).toBe(true);
     for (const act of ["yes", "no"]) {
