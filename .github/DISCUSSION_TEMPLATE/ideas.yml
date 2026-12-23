@@ -2,7 +2,17 @@ body:
   - type: markdown
     attributes:
       value: |
-        Got an idea for the game? Share it here and talk it through. Classic stays true to the 1994 game, so most new ideas belong in Modern. Once an idea is clear and has a home, it becomes an issue.
+        Got an idea for one of the games? Share it here and talk it through. In Verticopolis, Classic stays true to the 1994 game, so most new ideas belong in Modern. Once an idea is clear and has a home, it becomes an issue.
+  - type: dropdown
+    id: game
+    attributes:
+      label: Which game?
+      options:
+        - BlipIt Baseball Legends
+        - Verticopolis
+        - Both
+    validations:
+      required: true
   - type: textarea
     id: idea
     attributes:
@@ -13,7 +23,7 @@ body:
   - type: dropdown
     id: mode
     attributes:
-      label: Mode
+      label: Mode (Verticopolis only)
       options:
         - Modern
         - Classic (something the 1994 game had that we're missing)

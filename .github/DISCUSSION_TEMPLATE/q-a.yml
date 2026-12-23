@@ -2,7 +2,17 @@ body:
   - type: markdown
     attributes:
       value: |
-        Ask anything about playing or building Verticopolis. The [manual](https://help.verticopolis.com/) answers a lot, so it's worth a quick look first. If the game is clearly doing something wrong, a [bug report](https://github.com/gumlark/verticopolis-web/issues/new/choose) gets it fixed faster.
+        Ask anything about the games. The [BlipIt help](https://blipit.net/help/) and the [Verticopolis manual](https://help.verticopolis.com/) answer a lot, so they're worth a quick look first. If a game is clearly doing something wrong, a bug report gets it fixed faster: [BlipIt](https://github.com/gumlark/blipit-legends/issues/new/choose) or [Verticopolis](https://github.com/gumlark/verticopolis-web/issues/new/choose).
+  - type: dropdown
+    id: game
+    attributes:
+      label: Which game?
+      options:
+        - BlipIt Baseball Legends
+        - Verticopolis
+        - Something else
+    validations:
+      required: true
   - type: textarea
     id: question
     attributes:
@@ -13,7 +23,7 @@ body:
   - type: dropdown
     id: mode
     attributes:
-      label: Mode
+      label: Mode (Verticopolis only)
       options:
         - Classic
         - Modern
@@ -21,5 +31,5 @@ body:
   - type: input
     id: version
     attributes:
-      label: Version
-      description: The version line from the title screen or Help > About Verticopolis…, if your question is about the game.
+      label: Version (Verticopolis only)
+      description: The version line from the title screen or Help > About Verticopolis…, if your question is about playing it.
