@@ -122,6 +122,38 @@ test("a new Classic tower at one star keeps the normal single column", async ({ 
   expect(state.width).toBe(176);
 });
 
+test.describe("a 1280x800 high-density desktop", () => {
+  // The gallery's desktop: at 2x a Classic tower's list fits one column of
+  // compact rows with a few pixels to spare, so a top bar even 2px taller
+  // (the 11px labels in components 3.14.0) tipped it into two columns.
+  test.use({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
+
+  test("shows every tool of a four-star Classic tower in one compact column", async ({ page }) => {
+    await page.goto("/");
+    await page.waitForFunction(
+      () => Boolean((window as unknown as { game?: { sim?: unknown } }).game?.sim),
+      undefined,
+      {
+        timeout: 30_000,
+      },
+    );
+    await page.evaluate(() => {
+      document.getElementById("splash")?.remove();
+      const g = window.game;
+      g.sim = g.sim.constructor.newGame(4400, "classic");
+      g.sim.money = 500_000_000;
+      g.sim.star = 4;
+      g.lastStar = 4;
+    });
+    await expect(page.locator('#palette .pal-item[data-kind="metro"]:not(.locked)')).toBeAttached();
+    const state = await paletteState(page);
+    expect(state.classes).toEqual(["pal-fit-compact"]);
+    expect(state.overflows).toBe(false);
+    expect(state.allInside).toBe(true);
+    expect(state.width).toBe(176);
+  });
+});
+
 for (const vp of [
   { name: "a phone", width: 390, height: 844 },
   { name: "a sideways phone", width: 844, height: 390 },
