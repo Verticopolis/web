@@ -25,6 +25,11 @@ prompt already tells players it is an engine update and shows the new version.
 Entries below 1.51.1 were curated from the commit history after the fact, so they
 are documentation only: no build that a client fetches carries them.
 
+## 4.23.0
+
+- The game now asks once whether it may record how you play, to help us see where players get stuck. Recordings happen only if you pick OK, leave out the tower and anything you type, and are deleted after 30 days. Change your answer any time under Options > Share Play Recordings.
+- The game no longer opens with the fireworks welcome window the first time you play.
+
 ## 4.22.0
 
 - The game now opens with the Gumlark studio intro while it loads, in place of the loading screen. It plays in full the first time, and after that only its last moment. Click, tap or press any key to skip to its end.
