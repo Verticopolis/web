@@ -11,6 +11,8 @@ import {
   THIS_GAME_SESSION_LENGTHS_VIEW,
   thisGameTwin,
   searchKindOf,
+  AI_HOST_MATCH,
+  SEARCH_HOST_MATCH,
   SEARCH_KIND,
   FROM_SEARCH,
 } from "../scripts/posthog-dashboard.mjs";
@@ -319,6 +321,18 @@ describe("posthog-dashboard search tiles", () => {
       "help.verticopolis.com": null,
       $direct: null,
     });
+  });
+
+  it("sorts the visits tile's AI assistants before Search with the same anchored patterns", () => {
+    const tile = buildInsights({ newGame: 1 }).find((s) => s.name.startsWith("Visits by source"))!;
+    const query = (tile.query as { source: { query: string } }).source.query;
+    expect(SEARCH_KIND).toBe(`multiIf(${AI_HOST_MATCH}, 'AI assistant', 'Search engine')`);
+    expect(SEARCH_HOST_MATCH).toContain(String.raw`^((www\\.)?google\\.[a-z.]+|`);
+    const ai = query.indexOf(`${AI_HOST_MATCH}, 'AI assistants',`);
+    const search = query.indexOf(`${SEARCH_HOST_MATCH}, 'Search',`);
+    expect(ai).toBeGreaterThan(-1);
+    expect(search).toBeGreaterThan(ai);
+    expect(query.match(/'Search'/g)).toHaveLength(1);
   });
 
   it("puts the same anchored patterns in both tiles' HogQL, with each backslash doubled for the string literal", () => {

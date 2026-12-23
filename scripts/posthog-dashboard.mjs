@@ -454,8 +454,14 @@ function searchKindOf(host) {
 const FIRST_REFERRER =
   "SELECT distinct_id, argMin(properties.$referring_domain, timestamp) AS ref FROM events WHERE event = '$pageview' AND properties.environment = 'production' AND properties.platform = 'web' AND {filters} GROUP BY distinct_id";
 
+/** True when `ref` is a whole AI assistant host. */
+const AI_HOST_MATCH = `match(ref, '^(${hogqlRegex(AI_ASSISTANT_HOSTS)})$')`;
+
+/** True when `ref` is a whole search engine host. Test AI_HOST_MATCH first: gemini.google.com is both. */
+const SEARCH_HOST_MATCH = `match(ref, '^(${hogqlRegex(SEARCH_ENGINE_HOSTS)})$')`;
+
 /** The kind of a search or AI visit, from its first referring host. */
-const SEARCH_KIND = `multiIf(match(ref, '^(${hogqlRegex(AI_ASSISTANT_HOSTS)})$'), 'AI assistant', 'Search engine')`;
+const SEARCH_KIND = `multiIf(${AI_HOST_MATCH}, 'AI assistant', 'Search engine')`;
 
 /** Keeps only visits whose first referring host is a search engine or an AI assistant. */
 const FROM_SEARCH = `match(ref, '^(${hogqlRegex(`${AI_ASSISTANT_HOSTS}|${SEARCH_ENGINE_HOSTS}`)})$')`;
@@ -1664,7 +1670,7 @@ function baseInsights(ids) {
           "    AND properties.environment = 'production'",
           "    AND coalesce(toString(properties.is_test), '') != 'true'",
           `    AND ${THIS_GAME_SQL}`,
-          "    AND properties.distribution_channel = 'web'",
+          "    AND properties.platform = 'web'",
           "    AND timestamp >= now() - INTERVAL 30 DAY",
           "  GROUP BY distinct_id",
           "),",
@@ -1678,8 +1684,8 @@ function baseInsights(ids) {
           "  multiIf(",
           "    tag IS NOT NULL, concat('Tagged link: ', tag),",
           "    ref IS NULL OR ref IN ('', '$direct', 'null'), 'Direct or unknown',",
-          "    match(ref, '(^|\\\\.)(google|bing|duckduckgo|yahoo|ecosia|brave|startpage|yandex|baidu|qwant|kagi)\\\\.'), 'Search',",
-          "    match(ref, '(chatgpt\\\\.com|openai\\\\.com|perplexity\\\\.ai|claude\\\\.ai|gemini\\\\.google|copilot\\\\.microsoft)'), 'AI assistants',",
+          `    ${AI_HOST_MATCH}, 'AI assistants',`,
+          `    ${SEARCH_HOST_MATCH}, 'Search',`,
           "    match(ref, '(reddit\\\\.com|news\\\\.ycombinator\\\\.com|^t\\\\.co$|twitter\\\\.com|^x\\\\.com$|facebook\\\\.com|youtube\\\\.com|discord|bsky|mastodon|lemmy)'), 'Social and forums',",
           "    match(ref, '(^|\\\\.)verticopolis\\\\.com$'), 'Our help and docs sites',",
           "    match(ref, '(gumlark|blipit)'), 'Studio sites',",
@@ -2089,4 +2095,6 @@ export {
   searchKindOf,
   SEARCH_KIND,
   FROM_SEARCH,
+  AI_HOST_MATCH,
+  SEARCH_HOST_MATCH,
 };
