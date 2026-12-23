@@ -15,10 +15,12 @@ beforeEach(() => {
       <button data-splash="new">New Tower</button>
       <button data-splash="help">How to Play</button>
       <button data-splash="mute">Mute</button>
+      <button data-splash="update">Update</button>
       <button data-splash="install">Install</button>
       <a data-splash="sponsor" href="#">Sponsor</a>
       <button data-splash="news">Our other game</button>
       <a data-splash="credit" href="#">A Gumlark game</a>
+      <p class="splash-version"><a data-splash="version" href="#">v1.0.0</a></p>
     </div>
     <button id="elsewhere" data-splash="new">Not the title screen</button>`);
   delete document.body.dataset.titlePicks;
@@ -35,6 +37,8 @@ describe("title screen button picks", () => {
     expect(titlePickOf(at("help"))).toBe("help");
     expect(titlePickOf(at("mute"))).toBe("mute");
     expect(titlePickOf(at("install"))).toBe("install");
+    expect(titlePickOf(at("update"))).toBe("update");
+    expect(titlePickOf(at("version"))).toBe("release_notes");
     expect(titlePickOf(at("sponsor"))).toBe("sponsor");
     expect(titlePickOf(at("news"))).toBe("other_game");
     expect(titlePickOf(at("credit"))).toBe("credit");

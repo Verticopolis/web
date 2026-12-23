@@ -26,12 +26,15 @@ function makeApp(over: Partial<Record<string, unknown>> = {}) {
   const captured: { last?: PromptCbs } = {};
   const showUpdateChip = vi.fn();
   const isModalOpen = vi.fn(() => false);
-  const showUpdatePrompt = vi.fn((now: PromptCbs["now"], later: PromptCbs["later"], info: unknown) => {
-    captured.last = { now, later, info };
-  });
+  const showUpdatePrompt = vi.fn(
+    (now: PromptCbs["now"], later: PromptCbs["later"], info: unknown, _onTitle?: boolean) => {
+      captured.last = { now, later, info };
+    },
+  );
   const toast = vi.fn();
   const saveBeforeUpdate = vi.fn();
   const save = vi.fn();
+  const redrawSplash = vi.fn();
   const app = {
     pendingUpdate: null as unknown,
     pendingUpdateInfo: null as unknown,
@@ -41,6 +44,7 @@ function makeApp(over: Partial<Record<string, unknown>> = {}) {
     transportStart: null as unknown,
     ui: { showUpdateChip, isModalOpen, showUpdatePrompt, toast },
     saveLoad: { saveBeforeUpdate, save },
+    onboarding: { redrawSplash },
     ...over,
   };
   return {
@@ -53,6 +57,7 @@ function makeApp(over: Partial<Record<string, unknown>> = {}) {
     saveBeforeUpdate,
     save,
     isModalOpen,
+    redrawSplash,
   };
 }
 
@@ -86,6 +91,15 @@ describe("onUpdateAvailable", () => {
     expect(raw.updatePromptShown).toBe(false);
     expect(showUpdateChip).toHaveBeenCalledTimes(1);
     expect(typeof showUpdateChip.mock.calls[0][0]).toBe("function");
+  });
+
+  it("redraws the title screen so its Update button shows", () => {
+    const { app, redrawSplash } = makeApp();
+    onUpdateAvailable(
+      app,
+      vi.fn(async () => {}),
+    );
+    expect(redrawSplash).toHaveBeenCalledTimes(1);
   });
 
   it("defaults missing info to null", () => {
@@ -273,5 +287,60 @@ describe("showUpdatePrompt", () => {
       showUpdatePrompt(app);
       expect(() => captured.last!.later()).not.toThrow();
     });
+  });
+});
+
+/** Put a `#splash` element in the page, as the title screen does. */
+function showTitleScreen(): HTMLElement {
+  const splash = drawElement<HTMLDivElement>(html`<div></div>`);
+  splash.id = "splash";
+  document.body.appendChild(splash);
+  return splash;
+}
+
+describe("showUpdatePrompt from the title screen", () => {
+  it("opens at the player's press though it never pops up there by itself", () => {
+    showTitleScreen();
+    const { app, uiShowPrompt } = clearApp();
+    maybeSurfaceUpdatePrompt(app);
+    expect(uiShowPrompt).not.toHaveBeenCalled();
+    showUpdatePrompt(app);
+    expect(uiShowPrompt).toHaveBeenCalledTimes(1);
+    expect(uiShowPrompt.mock.calls[0][3]).toBe(true);
+  });
+
+  it("tells the window it is in a tower when the title screen is gone", () => {
+    const { app, uiShowPrompt } = clearApp();
+    showUpdatePrompt(app);
+    expect(uiShowPrompt.mock.calls[0][3]).toBe(false);
+  });
+
+  it("still waits for another dialog to close", () => {
+    showTitleScreen();
+    const { app, uiShowPrompt } = clearApp();
+    (app as unknown as Record<string, unknown>).shownChoice = true;
+    showUpdatePrompt(app);
+    expect(uiShowPrompt).not.toHaveBeenCalled();
+  });
+
+  it("Update now leaves the resume flag unset, so the reload comes back to the title screen", async () => {
+    showTitleScreen();
+    const activate = vi.fn(async () => {});
+    const { app, captured, saveBeforeUpdate } = makeApp({ pendingUpdate: activate });
+    showUpdatePrompt(app);
+    await captured.last!.now();
+    expect(saveBeforeUpdate).toHaveBeenCalledTimes(1);
+    expect(sessionStorage.getItem(RESUME_AFTER_UPDATE_KEY)).toBeNull();
+    expect(activate).toHaveBeenCalledTimes(1);
+  });
+
+  it("Later writes no save and leaves the prompt marked shown", () => {
+    showTitleScreen();
+    const { app, raw, captured, save } = makeApp({ pendingUpdate: vi.fn(async () => {}) });
+    showUpdatePrompt(app);
+    captured.last!.later();
+    expect(save).not.toHaveBeenCalled();
+    expect(raw.shownUpdate).toBe(false);
+    expect(raw.updatePromptShown).toBe(true);
   });
 });

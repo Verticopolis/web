@@ -35,21 +35,29 @@ export function onUpdateAvailable(app: GameApp, activate: () => Promise<void>, i
   app.pendingUpdateInfo = info ?? null;
   app.updatePromptShown = false;
   app.ui.showUpdateChip(() => showUpdatePrompt(app));
+  // The title screen's own Update button shows from its next draw.
+  app.onboarding.redrawSplash();
 }
 
-/** True when it's safe to pop the update modal: nothing else owns the screen
- *  or a pending player decision. Opening a second modal would wipe the shared
+/** True when the update modal may open at the player's press (the toolbar
+ *  chip or the title screen's Update button): nothing else owns the screen or
+ *  a pending player decision. Opening a second modal would wipe the shared
  *  `<dialog>` and can strand a frozen sim, so this guard is load-bearing. */
-export function updateCoastClear(app: GameApp): boolean {
+function promptMayOpen(app: GameApp): boolean {
   return (
     app.pendingUpdate !== null &&
     // `hasBlockingModal` is `shownUpdate || shownChoice`; the update flow writes
     // `shownUpdate` but reads the pair through the module like every other guard.
     !hasBlockingModal(app) &&
     !app.transportStart &&
-    !isDialogOpen() &&
-    !isSplashUp()
+    !isDialogOpen()
   );
+}
+
+/** True when it's safe to pop the update modal by itself. Never over the
+ *  title screen: there the Update button comes first and opens it. */
+export function updateCoastClear(app: GameApp): boolean {
+  return promptMayOpen(app) && !isSplashUp();
 }
 
 /** Auto-surface the update prompt at most once per pending build, only when
@@ -60,12 +68,17 @@ export function maybeSurfaceUpdatePrompt(app: GameApp): void {
   showUpdatePrompt(app);
 }
 
-/** Open the "update available" modal. Shared by the auto-surface poll and the
- *  toolbar chip. No-ops unless the coast is clear (so a chip tap during an
- *  emergency, a drag, or another dialog is simply ignored). */
+/** Open the "update available" modal. Shared by the auto-surface poll, the
+ *  toolbar chip and the title screen's Update button. No-ops unless the coast
+ *  is clear (so a chip tap during an emergency, a drag, or another dialog is
+ *  simply ignored). */
 export function showUpdatePrompt(app: GameApp): void {
-  if (!updateCoastClear(app)) return;
+  if (!promptMayOpen(app)) return;
   const activate = app.pendingUpdate!;
+  // On the title screen no tower is open: Update now saves nothing (the
+  // save's own guard) and comes back to the title screen, and Later writes
+  // nothing either, since a first-timer's tower behind it is a throwaway.
+  const onTitle = isSplashUp();
   app.updatePromptShown = true;
   app.shownUpdate = true; // freeze the sim while the prompt is up
   // The notes were picked when the build was detected. Another tab may have
@@ -116,11 +129,14 @@ export function showUpdatePrompt(app: GameApp): void {
       );
       // Mark this reload as an update so the fresh build drops the player back
       // into their tower (paused) with an "Updated …" greeting instead of the
-      // title screen, honoring the modal's "keep playing" promise.
-      try {
-        sessionStorage.setItem(RESUME_AFTER_UPDATE_KEY, String(Date.now()));
-      } catch {
-        /* private mode, the player just gets the normal "Welcome back" instead */
+      // title screen, honoring the modal's "keep playing" promise. From the
+      // title screen there is no flag, so the player comes back to it.
+      if (!onTitle) {
+        try {
+          sessionStorage.setItem(RESUME_AFTER_UPDATE_KEY, String(Date.now()));
+        } catch {
+          /* private mode, the player just gets the normal "Welcome back" instead */
+        }
       }
       try {
         await activate();
@@ -145,6 +161,7 @@ export function showUpdatePrompt(app: GameApp): void {
       // newer build arrived mid-modal and re-armed it. The chip stays as the way
       // back in; a genuinely newer build re-arms auto-pop via onUpdateAvailable.
       app.updatePromptShown = true;
+      if (onTitle) return;
       try {
         app.saveLoad.save(true);
       } catch {
@@ -152,5 +169,6 @@ export function showUpdatePrompt(app: GameApp): void {
       }
     },
     info,
+    onTitle,
   );
 }

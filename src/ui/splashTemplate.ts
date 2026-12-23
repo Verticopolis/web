@@ -10,6 +10,8 @@ import { trackAppAction } from "../analytics";
 import { DESKTOP_BUILD } from "../deployTarget";
 import { OTHER_GAME_NAME } from "./otherGameLink";
 import { shellExitOffered } from "./desk/shellExit";
+import { releaseNotesLinkHref } from "./releaseNotesLink";
+import { RELEASE_NOTES_TITLE } from "./templates/helpContent";
 
 /**
  * The game's side of the "Metropolis Dusk" title screen, which the components
@@ -100,6 +102,50 @@ export interface SplashHandlers {
    *  button shows only with it, and only when the shell offers Exit
    *  (`shellExit.ts`), so the web game never shows it. */
   onExit?: () => void;
+  /** Open the update message. The Update button shows only with it, so the
+   *  caller passes it only while a newer version waits. */
+  onUpdate?: () => void;
+  /** A press on the version number, a link to the release notes. */
+  onReleaseNotes?: (e: MouseEvent) => void;
+}
+
+/** What a caller passes for the title screen's Update button and version link. */
+export interface SplashUpdateOptions {
+  /** Whether a newer version waits, read at every draw: the Update button. */
+  updateWaiting?: () => boolean;
+  onUpdate?: () => void;
+  onReleaseNotes?: (e: MouseEvent) => void;
+}
+
+/** What `OnboardingController.showSplash` takes. */
+export interface SplashOptions extends SplashUpdateOptions {
+  hasSave: boolean;
+  onContinue: () => void;
+  /** Open the load-only tower picker (SPEC-splash-load-tower). No dismiss
+   *  callback, unlike onNewTower: a tower ARRIVING (`GameApp.adoptSim` calls
+   *  `dismissSplash`) tears the title screen down, so Back, Esc, an OS-picker
+   *  cancel or a failed load never cost the player the title screen. */
+  onLoadTower: () => void;
+  onNewTower: (dismiss: () => void) => void;
+  /** Current persisted mute state, read at mount (SPEC-splash-mute CAP-2). */
+  muted?: () => boolean;
+  /** Toggle the ONE master mute (the same state the topbar toggle drives);
+   *  returns the new muted state so the splash button can mirror it. */
+  onToggleMute?: () => boolean;
+  /** Whether to render the splash install button, read once at mount
+   *  (SPEC-pwa-install CAP-5): true for a not-standalone browser session. */
+  installOffered?: () => boolean;
+  /** Tap the splash install button: routes through the shared activation
+   *  (native prompt, or an honest how-to). Absent when not offered. */
+  onInstall?: () => void;
+  /** Whether to show the 2.0 "Ground floor" badge (a player whose tower
+   *  predates 2.0). Read once at mount. */
+  founder?: () => boolean;
+}
+
+/** The handlers with the update options added, `onUpdate` only while a newer version waits. */
+export function withUpdate(h: SplashHandlers, o: SplashUpdateOptions): SplashHandlers {
+  return { ...h, onUpdate: o.updateWaiting?.() ? o.onUpdate : undefined, onReleaseNotes: o.onReleaseNotes };
 }
 
 /** The small print along the bottom of the title screen. */
@@ -118,7 +164,9 @@ const ATTRIBUTION =
  * (SPEC-pwa-install CAP-5), and Sponsor everywhere but the Android app. The
  * news line about our other game shows where Sponsor does, when bound, and
  * so does the credit line under the small print ("A Gumlark game"). Exit
- * comes last, and only where a desktop shell offers it, when bound.
+ * comes last, and only where a desktop shell offers it, when bound. Update
+ * shows beside Install while a newer version waits (`onUpdate` bound), and
+ * the version number links to the release notes.
  */
 export function splashView(
   hasSave: boolean,
@@ -137,8 +185,7 @@ export function splashView(
     { id: "help", label: "How to Play", icon: "help", look: "ghost", onPress: h.onHelp },
   );
   if (h.onExit && shellExitOffered()) actions.push({ id: "exit", label: "Exit", look: "ghost", onPress: h.onExit });
-  const onInstall = h.onInstall;
-  const onOtherGame = h.onOtherGame;
+  const { onInstall, onOtherGame, onUpdate } = h;
   return {
     premise,
     actions,
@@ -156,8 +203,21 @@ export function splashView(
       ? { label: STUDIO_CREDIT, href: STUDIO_URL, title: "Gumlark makes Verticopolis.", onOpen: noteCreditClick }
       : undefined,
     version: versionLine(APP_VERSION),
+    versionLink: {
+      href: releaseNotesLinkHref(APP_VERSION === "dev" ? undefined : APP_VERSION, "title"),
+      title: RELEASE_NOTES_TITLE,
+      onOpen: h.onReleaseNotes,
+    },
     badge: founder ? "★ Ground floor" : undefined,
     mute: { muted, label: "Mute sound", onToggle: h.onToggleMute },
+    update: onUpdate
+      ? {
+          label: "Update",
+          name: "Update Verticopolis",
+          title: "A newer version of Verticopolis is ready. See what's new and update.",
+          onPress: onUpdate,
+        }
+      : undefined,
     install:
       installOffered && onInstall
         ? {

@@ -32,14 +32,14 @@ export const HELP_SOURCE_PARAM = "via";
  * site's landing events report as their `detail` (#2037; a fixed code, never a
  * URL or a referrer, owner 2026-11-12): `game_menu` the Help menu's Player's
  * Manual (and the desk's Start menu, which presses the same item),
- * `title` the title screen's How to Play, `mode_badge` the Tower panel's mode
+ * `title` the title screen's How to Play and its version link, `mode_badge` the Tower panel's mode
  * badge (the Classic and Modern page, in a browser tab), `compare` a link in
  * the Classic vs Modern table (the founding screen, the in-game comparison,
  * This Tower's Rules), `update_prompt` the update prompt's All release notes, `about` About this
- * game's privacy link, `inspector` and `stats` for the room card's and Tower
- * Statistics' links to a problem's help page (#2036), `help_key` for F1
- * pressed with no room card up (the guide's front page), and
- * `recordings_prompt` the recordings question's Privacy link.
+ * game's privacy link and its version link, `inspector` and `stats` for the
+ * room card's and Tower Statistics' links to a problem's help page (#2036),
+ * `help_key` for F1 pressed with no room card up (the guide's front page),
+ * and `recordings_prompt` the recordings question's Privacy link.
  */
 export const GAME_HELP_SOURCES = [
   "game_menu",

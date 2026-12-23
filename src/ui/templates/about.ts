@@ -2,7 +2,9 @@ import { html, nothing } from "lit-html";
 import type { ModalView } from "@verticopolis/components/windows/uiModal";
 import type { DiagnosticsReport } from "../../engineHost/engineDiagnostics";
 import { diagnosticsBlock } from "./diagnostics";
-import { helpAboutBody } from "./helpContent";
+import { fromGameHref } from "../fromGame";
+import { helpAboutBody, releaseNotesPath } from "./helpContent";
+import { helpUrl } from "../../helpAddress";
 import { privacyHref } from "../../privacyAddress";
 
 /**
@@ -41,7 +43,7 @@ export function aboutTemplate(
   return {
     title: "About this game",
     body: html`
-    ${helpAboutBody(version, engine)}
+    ${helpAboutBody(version, engine, undefined, fromGameHref(helpUrl(releaseNotesPath(version)), "about"))}
     ${diagnostics ? diagnosticsBlock(diagnostics) : nothing}
     ${
       reportHref

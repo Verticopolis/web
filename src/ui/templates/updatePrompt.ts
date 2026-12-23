@@ -4,6 +4,7 @@ import type { UpdateInfo } from "../../pwa";
 import { SHORT_NOTES } from "../../pwaUpdateInfo";
 import { fromGameHref } from "../fromGame";
 import { helpUrl } from "../../helpAddress";
+import { releaseNotesPath } from "./helpContent";
 
 /**
  * The "a new build is ready" prompt: the components' update box
@@ -31,16 +32,28 @@ export interface UpdatePromptOptions {
   /** Show the "All release notes" link under the notes. The controller turns it
    *  off in the installed app, where a new tab leaves the app for the browser. */
   releaseNotesLink?: boolean;
+  /** The prompt opened from the title screen, where no tower is open: its
+   *  words say Update now comes back to the title screen instead of saving. */
+  onTitle?: boolean;
 }
+
+/** The prompt's words over a tower: Update now saves it first. */
+export const UPDATE_TEXT_IN_TOWER = [
+  "A newer version of Verticopolis is ready. Update now saves your tower and reloads onto it. You won't lose any progress.",
+  "Or keep playing: it'll apply next time you reopen.",
+] as const;
+
+/** The prompt's words on the title screen, true with no tower open. */
+export const UPDATE_TEXT_ON_TITLE = [
+  "A newer version of Verticopolis is ready. Update now reloads onto it and brings you back to this screen. Your saved towers stay as they are.",
+  "Or choose Later: it'll apply next time you reopen.",
+] as const;
 
 /** The release notes page, at the incoming version's section when there is
  *  one. `from=game` tells the page a running game opened it, so its "Back to
  *  game" closes the tab instead of loading a second game (src/ui/fromGame.ts). */
 export function releaseNotesHref(version: string | undefined): string {
-  return fromGameHref(
-    helpUrl(version ? `/help/changelog#${encodeURIComponent(version)}` : "/help/changelog"),
-    "update_prompt",
-  );
+  return fromGameHref(helpUrl(releaseNotesPath(version)), "update_prompt");
 }
 
 export function updatePromptTemplate(
@@ -57,10 +70,7 @@ export function updatePromptTemplate(
     {
       title: "Update available",
       ...(info?.kind ? { kind: KIND_LABEL[info.kind] } : {}),
-      text: [
-        "A newer version of Verticopolis is ready. Update now saves your tower and reloads onto it. You won't lose any progress.",
-        "Or keep playing: it'll apply next time you reopen.",
-      ],
+      text: [...(options.onTitle ? UPDATE_TEXT_ON_TITLE : UPDATE_TEXT_IN_TOWER)],
       ...(info?.version ? { version: info.version } : {}),
       notes: info?.notes ?? [],
       ...(info?.releases ? { releases: info.releases } : {}),

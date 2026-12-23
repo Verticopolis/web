@@ -295,6 +295,7 @@ export function showUpdatePrompt(
   onUpdateNow: () => void | Promise<void>,
   onLater: () => void | Promise<void>,
   info?: UpdateInfo | null,
+  onTitle = false,
 ): void {
   const dialog = ui.el.modal as HTMLDialogElement;
   let done = false;
@@ -324,7 +325,11 @@ export function showUpdatePrompt(
   // The release notes link opens a new tab, which in the installed app means
   // leaving it for the system browser, so it shows in a browser tab only.
   ui.openModal(
-    updatePromptTemplate(info, { onLater: later, onUpdate: update }, { releaseNotesLink: !isInstalledStandalone() }),
+    updatePromptTemplate(
+      info,
+      { onLater: later, onUpdate: update },
+      { releaseNotesLink: !isInstalledStandalone(), onTitle },
+    ),
   );
   dialog.onclick = (e) => {
     if (e.target === dialog) later();

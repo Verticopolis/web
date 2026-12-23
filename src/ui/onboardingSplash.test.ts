@@ -250,6 +250,62 @@ describe("splash install button (SPEC-pwa-install CAP-5)", () => {
   });
 });
 
+describe("splash Update button", () => {
+  function mountWithUpdate(waiting: { now: boolean }, onUpdate = vi.fn()) {
+    const { ctl } = makeController();
+    ctl.showSplash({
+      hasSave: false,
+      onContinue: vi.fn(),
+      onLoadTower: vi.fn(),
+      onNewTower: vi.fn(),
+      installOffered: () => true,
+      onInstall: vi.fn(),
+      updateWaiting: () => waiting.now,
+      onUpdate,
+    });
+    return { ctl, el: document.getElementById("splash")!, onUpdate };
+  }
+
+  it("shows only while a newer version waits, and a redraw brings it in", () => {
+    const waiting = { now: false };
+    const { ctl, el } = mountWithUpdate(waiting);
+    expect(el.querySelector('[data-splash="update"]')).toBeNull();
+    waiting.now = true;
+    ctl.redrawSplash();
+    const btn = el.querySelector<HTMLButtonElement>('[data-splash="update"]')!;
+    expect([btn.textContent, btn.getAttribute("aria-label")]).toEqual(["Update", "Update Verticopolis"]);
+  });
+
+  it("sits before Install in the top row", () => {
+    const { el } = mountWithUpdate({ now: true });
+    const codes = Array.from(el.querySelectorAll<HTMLElement>(".splash-tools button")).map((b) => b.dataset.splash);
+    expect(codes).toEqual(["update", "install"]);
+  });
+
+  it("opens the update message and keeps the title screen up", () => {
+    const { el, onUpdate } = mountWithUpdate({ now: true });
+    el.querySelector<HTMLButtonElement>('[data-splash="update"]')!.click();
+    expect(onUpdate).toHaveBeenCalledTimes(1);
+    expect(document.getElementById("splash")).not.toBeNull();
+  });
+});
+
+describe("splash version link", () => {
+  it("links the version number to the release notes, as the title screen's link", () => {
+    const onReleaseNotes = vi.fn((e: MouseEvent) => e.preventDefault());
+    const { ctl } = makeController();
+    ctl.showSplash({ hasSave: false, onContinue: vi.fn(), onLoadTower: vi.fn(), onNewTower: vi.fn(), onReleaseNotes });
+    const link = document.querySelector<HTMLAnchorElement>("#splash .splash-version a")!;
+    const href = link.getAttribute("href")!;
+    expect(href).toContain("/help/changelog");
+    expect(href).toContain("via=title");
+    expect(link.target).toBe("_blank");
+    link.click();
+    expect(onReleaseNotes).toHaveBeenCalledTimes(1);
+    expect(document.getElementById("splash")).not.toBeNull();
+  });
+});
+
 describe("splash Ground floor badge (2.0 upgrade recognition)", () => {
   it("shows the badge for a Founder", () => {
     const el = mountSplash({ founder: true });

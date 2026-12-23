@@ -193,7 +193,7 @@ export const MANUAL_NOT_SAVED = `The manual needs the internet the first time. O
  *  manual's worker has not saved it here (src/manual/manualOffline.ts). A
  *  saved manual opens offline in its tab like any other time. The desktop
  *  build carries the manual on disk, so it is always in reach there. */
-function manualOutOfReach(): boolean {
+export function manualOutOfReach(): boolean {
   if (DESKTOP_BUILD) return false;
   return !navigator.onLine && !manualSavedFor(document.cookie, manualHost(HELP_ORIGIN, location.host));
 }
@@ -219,7 +219,13 @@ export function showHelp(ui: UI, source: GameHelpSource): void {
  * refuses the new tab (a pop-up blocker), so the player is never left with
  * nothing. Returns whether the tab opened.
  */
-function openPageInTab(ui: UI, href: string, source: GameHelpSource, blocked: () => void, e?: MouseEvent): boolean {
+export function openPageInTab(
+  ui: UI,
+  href: string,
+  source: GameHelpSource,
+  blocked: () => void,
+  e?: MouseEvent,
+): boolean {
   const background = !!e && (e.ctrlKey || e.metaKey);
   // On the desk the page opens in the Player's Manual window, and the pause
   // holds until that window closes (src/ui/desk/deskHelpWindow.ts).

@@ -29,6 +29,7 @@ import { ModalShell, type ModalView } from "@verticopolis/components/windows/uiM
 import { isEngineStopped } from "../game/interactionState";
 import { onMenuItem, setMenuState } from "../game/menuBarHost";
 import { pauseForDownload } from "./filePause";
+import { wireAboutVersionLink } from "./releaseNotesLink";
 
 export type Tool =
   { type: "build"; kind: FacilityKind } | { type: "bulldoze" } | { type: "inspect" } | { type: "skyBridge" };
@@ -450,6 +451,7 @@ export class UI {
   }
   showAbout(): void {
     help.showAbout(this);
+    wireAboutVersionLink(this);
   }
   /** The window about our other game, from the Help menu or the title
    *  screen's news line. */
@@ -475,8 +477,9 @@ export class UI {
     onUpdateNow: () => void | Promise<void>,
     onLater: () => void | Promise<void>,
     info?: UpdateInfo | null,
+    onTitle = false,
   ): void {
-    dialogs.showUpdatePrompt(this, onUpdateNow, onLater, info);
+    dialogs.showUpdatePrompt(this, onUpdateNow, onLater, info, onTitle);
   }
 
   showUpdateChip(onClick: () => void): void {

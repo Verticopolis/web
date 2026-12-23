@@ -315,7 +315,9 @@ window ([docs/architecture/help-window.md](docs/architecture/help-window.md)).
 The worker runs in `prompt` mode: a new build waits instead of taking over the
 tab, and the game asks the player whether to update now (it saves, then
 reloads onto the new assets) or later (the new version applies on the next
-cold start). The icons in `src/public/` come from an in-code SVG, like every
+cold start). In a tower the question opens by itself at a calm moment
+(`src/game/updateFlow.ts`); on the title screen it waits behind an Update
+button there, and updating from it reloads back to the title screen. The icons in `src/public/` come from an in-code SVG, like every
 other sprite; `npm run icons` regenerates them.
 
 `npm run build:desktop` makes the desktop build, for a packaged desktop app
