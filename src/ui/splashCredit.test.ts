@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { html, render } from "lit-html";
 import { trackAppAction } from "../analytics";
-import { STUDIO_CREDIT, STUDIO_URL, TWA_SESSION_KEY, splashTemplate, type SplashHandlers } from "./splashTemplate";
+import { STUDIO_CREDIT, TWA_SESSION_KEY, splashTemplate, type SplashHandlers } from "./splashTemplate";
+import { STUDIO_URL } from "./otherGameLink";
 import { drawElement } from "./testing/litTestUtils";
 
 vi.mock("../analytics", () => ({ trackAppAction: vi.fn() }));

@@ -21,3 +21,11 @@ export const BASEBALL_GAME_NAME = "BlipIt Baseball Legends";
  *  opens in a new tab and shows wherever the Sponsor link does. Its one tag
  *  says the visit came from this game, and nothing else travels with it. */
 export const BASEBALL_GAME_URL = "https://blipit.net/?utm_source=verticopolis";
+
+/** The studio's name, as Help > Gumlark says it. */
+export const STUDIO_NAME = "Gumlark";
+
+/** The studio that makes the game, which the title screen's credit line and
+ *  Help > Gumlark link to in a new tab (owner, 2026-12-22 and 12-23). Its one
+ *  tag says the visit came from this game, and nothing else travels with it. */
+export const STUDIO_URL = "https://gumlark.com/?utm_source=verticopolis";

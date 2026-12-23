@@ -21,7 +21,7 @@ import type {
   MenuItemModel,
   MenuSeparatorModel,
 } from "@verticopolis/components/windows/menuBar";
-import { BASEBALL_GAME_NAME, BASEBALL_GAME_URL, OTHER_GAME_NAME } from "../ui/otherGameLink";
+import { BASEBALL_GAME_NAME, BASEBALL_GAME_URL, OTHER_GAME_NAME, STUDIO_NAME, STUDIO_URL } from "../ui/otherGameLink";
 
 const sep = (id?: string, className?: string, hidden?: boolean): MenuSeparatorModel => ({
   kind: "separator",
@@ -52,9 +52,9 @@ export interface GameMenuOptions {
   /** GitHub Sponsors, or null where Sponsor is left out (the Android app). */
   readonly sponsorUrl: string | null;
   readonly onSponsor: () => void;
-  /** Whether the items for our other games show, the window about Blueprints
-   *  and the link to the baseball game: both are left out wherever Sponsor
-   *  is. */
+  /** Whether the items for our other games and the studio show (the window
+   *  about Blueprints and the links to the baseball game and gumlark.com):
+   *  all are left out wherever Sponsor is. */
   readonly otherGameOffered: boolean;
   /** Whether Options > Share Play Recordings shows (not in the desktop
    *  build, on a host that sends nothing, or for a visitor who asked not to
@@ -236,6 +236,15 @@ function gameMenus({
             id: "mb-baseball-game",
             label: BASEBALL_GAME_NAME,
             ...(otherGameOffered ? { href: BASEBALL_GAME_URL } : { hidden: true }),
+            target: "_blank",
+            rel: "noopener noreferrer",
+          },
+          // The studio that makes the game, a plain link that opens
+          // gumlark.com in a new tab, wherever Sponsor shows (owner, 2026-12-23).
+          {
+            id: "mb-gumlark",
+            label: STUDIO_NAME,
+            ...(otherGameOffered ? { href: STUDIO_URL } : { hidden: true }),
             target: "_blank",
             rel: "noopener noreferrer",
           },

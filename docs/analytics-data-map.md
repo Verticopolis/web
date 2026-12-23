@@ -587,11 +587,11 @@ link stays there.
 
 ## Links to our studio and our baseball game
 
-Two links leave the game for our own sites, and each opens in a new tab: the
-title screen's credit line, "A Gumlark game", to the studio's site
-(`https://gumlark.com/?utm_source=verticopolis`, owner, 2026-12-22), and the
-Help menu's BlipIt Baseball Legends item to that game
-(`https://blipit.net/?utm_source=verticopolis`, owner, 2026-12-22). The one
+Three links leave the game for our own sites, and each opens in a new tab: the
+title screen's credit line, "A Gumlark game", and the Help menu's Gumlark item
+to the studio's site (`https://gumlark.com/?utm_source=verticopolis`, owner,
+2026-12-22 and 12-23), and the Help menu's BlipIt Baseball Legends item to that
+game (`https://blipit.net/?utm_source=verticopolis`, owner, 2026-12-22). The one
 tag, `utm_source=verticopolis`, is the same for every player and lets those
 sites count visits that came from this game; nothing else travels in the
 address, and both links keep `rel="noopener noreferrer"`, so the browser sends
@@ -599,9 +599,10 @@ no referrer either. The store, trailer and Sponsor links carry no tag.
 
 `app_action` `maker_click` counts a tap on the credit line. `detail` is
 `title`. A tap on the baseball game's item counts as `menu_pick` with `menu`
-`help` and `item` `baseball_game` (see "The menu bar"). Neither carries the
-destination. Both show wherever the Sponsor link does, so the Android app and
-the desktop build show neither. Neither is latched, so read taps, or sessions
+`help` and `item` `baseball_game`, and one on the Gumlark item as `item`
+`gumlark` (see "The menu bar"). None carries the destination. All three show
+wherever the Sponsor link does, so the Android app and the desktop build show
+none. None is latched, so read taps, or sessions
 that tapped, and say which. On the credit line a click or keyboard Enter
 counts; a middle-click or a link opened from the right-click menu does not.
 
@@ -637,7 +638,7 @@ never the name).
 | `via` (open) | `click`, `keys`, `alt` | A click on a title, the keyboard on a focused title, or Alt with the underlined letter |
 | `via` (pick) | `pointer`, `keys` | A mouse, pen or finger, or the keyboard |
 | `screen` | `title`, `tower` | Over the title screen, or over a tower |
-| `item` | `new_tower`, `quick_save`, `close`, `import`, `export`, `install_app`, `undo`, `redo`, `tower_info`, `map`, `statistics`, `rename`, `fire_rescue`, `exterminator`, `rules`, `tools`, `bulletin`, `status_bar`, `full_screen`, `settings`, `sound`, `recordings`, `screen_saver`, `appearance`, `control_panel`, `manual`, `compare`, `replay`, `sponsor`, `other_game`, `baseball_game`, `privacy`, `about`, `window_tools`, `window_info`, `window_map`, `window_bulletin`, `window_tower_info`, `recent_1` to `recent_5`, `recent_none`, `other` | The item, by a code that does not change with its label (`MENU_ITEM_CODES`) |
+| `item` | `new_tower`, `quick_save`, `close`, `import`, `export`, `install_app`, `undo`, `redo`, `tower_info`, `map`, `statistics`, `rename`, `fire_rescue`, `exterminator`, `rules`, `tools`, `bulletin`, `status_bar`, `full_screen`, `settings`, `sound`, `recordings`, `screen_saver`, `appearance`, `control_panel`, `manual`, `compare`, `replay`, `sponsor`, `other_game`, `baseball_game`, `gumlark`, `privacy`, `about`, `window_tools`, `window_info`, `window_map`, `window_bulletin`, `window_tower_info`, `recent_1` to `recent_5`, `recent_none`, `other` | The item, by a code that does not change with its label (`MENU_ITEM_CODES`) |
 | `browsed` | a count | Menus the trip showed, the last one included |
 | `after` | an `item` code or `none` | The page life's previous real pick, so a breakdown shows what follows what without a paths query. A grayed click never becomes the next pick's `after` |
 | `grayed` | `true`, `false` | The item was grayed out, so nothing happened |

@@ -3,7 +3,7 @@ import { drawFragment, drawElement, mountPage } from "../ui/testing/litTestUtils
 import { patchTopBar } from "../ui/topBar";
 import { html } from "lit-html";
 import type { GameApp } from "../main";
-import { BASEBALL_GAME_NAME, BASEBALL_GAME_URL, OTHER_GAME_NAME } from "../ui/otherGameLink";
+import { BASEBALL_GAME_NAME, BASEBALL_GAME_URL, OTHER_GAME_NAME, STUDIO_URL } from "../ui/otherGameLink";
 
 const map = vi.hoisted(() => ({ open: false, set: vi.fn() }));
 const files = vi.hoisted(() => ({ showOpenDialog: vi.fn(), showSaveAsDialog: vi.fn() }));
@@ -348,6 +348,23 @@ describe("wireMenus", () => {
     mount();
     wireMenus(fakeApp().app);
     expect($("mb-other-game").hidden).toBe(true);
+  });
+
+  it("the studio's item links to gumlark.com in a new tab, reports its pick, and leaves with Sponsor", () => {
+    wireMenus(fakeApp().app);
+    const link = $("mb-gumlark") as HTMLAnchorElement;
+    expect(link.hidden).toBe(false);
+    expect(link.textContent).toContain("Gumlark");
+    expect([link.href, link.target, link.rel]).toEqual([STUDIO_URL, "_blank", "noopener noreferrer"]);
+    $("mb-help").click();
+    link.addEventListener("click", (e) => e.preventDefault()); // no navigation in the test page
+    link.click();
+    expect(menus.pick).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ menu: "help", item: "gumlark" }));
+    sponsor.offered = false;
+    mount();
+    wireMenus(fakeApp().app);
+    expect($("mb-gumlark").hidden).toBe(true);
+    expect($("mb-gumlark").hasAttribute("href")).toBe(false);
   });
 
   it("Help > Privacy… opens the Privacy window from the menu", () => {
