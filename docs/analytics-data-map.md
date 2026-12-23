@@ -411,7 +411,10 @@ renames a file on the player's computer (owner, 2026-11-15).
 `app_action` `title_pick` counts a press on a title-screen button (owner,
 2026-11-16), on a phone or a computer alike. `detail` is the button:
 `continue`, `open` (Open Tower…), `new` (New Tower), `help` (How to Play),
-`mute` (the speaker corner button), `install`, `sponsor`, `other_game` (the
+`mute` (the speaker corner button), `install`, `update` (the Update button
+beside Install, shown while a newer version waits; it opens the update
+message), `release_notes` (the version number, a link to the release notes),
+`sponsor`, `other_game` (the
 news line's link to the window about our other game), `credit` (the credit
 line's "A Gumlark game" link) or `exit` (Exit, shown
 only in the desktop build when its shell offers it, `src/ui/desk/shellExit.ts`). Continue counts
@@ -419,7 +422,8 @@ however it was chosen: its button, Escape, or a click on the title
 screen's empty background (on the 1994 desk that is the title window's own
 empty face or poster; a click on the desk outside it does nothing). Each button's own event still follows (`files_open`
 `open_title`, `help_open`, `mute`, `install_offer` `splash`, `sponsor_click`
-`splash`, `other_game_open` `title`, `maker_click` `title`; New Tower's `new_game_started` once the tower is founded), so a
+`splash`, `other_game_open` `title`, `maker_click` `title`; New Tower's `new_game_started` once the tower is founded; the
+version link's `page_changelog` landing with `detail` `title`), so a
 command's total stays its own event and `title_pick` says what people did on
 the title screen. A menu item that presses a title button for the player (File
 > New… and Options > Sound on the title screen, or the desk's Start
@@ -471,10 +475,11 @@ always one fixed code, never a URL or a referrer. A link the game opens carries
 `?from=game&via=CODE` (`fromGameHref` in `src/ui/fromGame.ts`), the page reads
 it once and takes both marks out of the address bar, so a copied or shared
 link never carries them. The codes: `game_menu` (Help > Player's Manual, or
-the desk's Start menu), `title` (How to Play), `mode_badge` (the Tower
+the desk's Start menu), `title` (How to Play, or the version number on the
+title screen), `mode_badge` (the Tower
 panel's mode badge), `compare` (a link in the Classic vs Modern table),
 `welcome` (the version 4 welcome, through 4.22.0; the welcome is gone from the release after it, so a tab or installed app still on 4.22.0 or older that opens the manual from it reports `game`), `update_prompt` (All release notes),
-`about` (the privacy link, desktop build only since 2026-12-23), `inspector` and `stats` (a problem line's Help
+`about` (the version number in About this game, and, in the desktop build only since 2026-12-23, the privacy link), `inspector` and `stats` (a problem line's Help
 link on the room card or in Tower Statistics, #2036), `help_key` (F1 with
 no room card up), and `recordings_prompt` (the recordings question's Privacy
 link, desktop build only since 2026-12-23); `game` for a page the game opened without naming where (an older build,
@@ -682,7 +687,7 @@ The windows and cards that came with the menu bar report through `app_action`:
 | `desk_task` | `<window>_front`, `<window>_min` or `<window>_restore`, the window `title` on the title screen | A taskbar window button: it brought the window to the front, minimized the front window, or brought a minimized one back. The change itself is also a `desk_window` row, so `desk_task` says how many came from the taskbar |
 | `desk_start_open` | `title` or `tower` | The taskbar's Start button opened its menu, over the title screen or a tower |
 | `desk_start` | the menu item it ran (`btn-new`, `mb-import`, `desk-control-panel`, and in the desktop build `desk-shell-exit` when its shell offers Exit (`src/ui/desk/shellExit.ts`); up to 4.16 also `mb-close`, and before #2600 `btn-help`, `mb-screensaver`, `btn-settings`, `btn-about`) | A pick on the taskbar's Start menu, over a tower or the title screen (the same items on both from 4.17.0; up to 4.16 the title screen had only `btn-new` and `mb-import`). It is never also a `menu_pick`. Options > Control Panel… on the desk is a `menu_pick` with item `control_panel` |
-| `desk_tray` | `display` or `sound` | A tray button: the monitor (opens the Control Panel) or the speaker (sound on or off, which also sends `mute`). From 4.17.0 the title screen's tray has the monitor too |
+| `desk_tray` | `update`, `display` or `sound` | A tray button: Update (opens the update message; on a phone's pocket desk only, while a newer version waits), the monitor (opens the Control Panel) or the speaker (sound on or off, which also sends `mute`). From 4.17.0 the title screen's tray has the monitor too |
 | `desk_win_menu_open` | `taskbar` or `title_bar` | A window menu opened, from a taskbar button (right-click, Shift+F10 or the context menu key) or a window's title bar (right-click) |
 | `desk_win_menu` | `<window>_<command>`, commands `restore`, `minimize`, `maximize`, `close` | A window menu pick. Restore, Minimize and Maximize also send their `desk_window` row |
 | `desk_control` | `display`, `appearance`, `sounds` or `settings` | A Control Panel icon (the Screen Saver dialog, the Appearance dialog, sound on or off, or Settings), over a tower or, from 4.17.0, the title screen |

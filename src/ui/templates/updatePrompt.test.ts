@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { releaseNotesHref, updatePromptTemplate } from "./updatePrompt";
+import { releaseNotesHref, updatePromptTemplate, UPDATE_TEXT_IN_TOWER, UPDATE_TEXT_ON_TITLE } from "./updatePrompt";
 import { renderToFragment, click } from "../testing/litTestUtils";
 import type { UpdateInfo } from "../../pwa";
 
@@ -54,6 +54,18 @@ describe("updatePromptTemplate structure", () => {
     const update = frag.querySelector('[data-act="update"]')!;
     expect(update.textContent).toBe("Update now");
     expect(update.classList.contains("primary")).toBe(true);
+  });
+
+  it("says Update now saves the tower, over a tower", () => {
+    const text = renderToFragment(updatePromptTemplate(null, noop)).textContent ?? "";
+    for (const line of UPDATE_TEXT_IN_TOWER) expect(text).toContain(line);
+    for (const line of UPDATE_TEXT_ON_TITLE) expect(text).not.toContain(line);
+  });
+
+  it("says Update now comes back to the title screen, on the title screen", () => {
+    const text = renderToFragment(updatePromptTemplate(null, noop, { onTitle: true })).textContent ?? "";
+    for (const line of UPDATE_TEXT_ON_TITLE) expect(text).toContain(line);
+    expect(text).not.toContain("saves your tower");
   });
 
   it("omits the What's-new block and build-id line when there is no info", () => {

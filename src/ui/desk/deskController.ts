@@ -31,7 +31,7 @@ import {
 import { DeskTaskbar, type TaskbarOptions } from "@verticopolis/components/windows/desk/deskTaskbar";
 import { DeskTitle, DESK_TITLE_WINDOW } from "@verticopolis/components/windows/desk/deskTitle";
 import { buildFrame } from "@verticopolis/components/windows/desk/deskWindow";
-import { onMenuItem, runMenuItem, setMenuState, type MenuEntryState } from "../../game/menuBarHost";
+import { onMenuItem, runMenuItem, setMenuState } from "../../game/menuBarHost";
 import {
   trackDeskClose,
   trackDeskStartOpen,
@@ -52,7 +52,7 @@ import {
   TOWER_FILE_ATTR,
   towerTitleText,
 } from "./deskGlue";
-import { deskOptionStates, setDeskMenus, wireOptionsControlPanel } from "./deskMenus";
+import { deskOptionStates, setDeskMenus, syncDeskWindowChecks, wireOptionsControlPanel } from "./deskMenus";
 import { addDeskManual, removeDeskManual } from "./deskHelpWindow";
 import { wireDeskToasts } from "./deskToasts";
 
@@ -125,7 +125,7 @@ export class DeskController {
     // The title screen's class on <body> decides too.
     new MutationObserver(() => this.decide()).observe(this.doc.body, { attributes: true, attributeFilter: ["class"] });
     const sound = this.doc.getElementById(CONTROL_ITEM.sounds);
-    if (sound) new MutationObserver(() => this.syncSound()).observe(sound, { attributeFilter: ["aria-checked"] });
+    if (sound) new MutationObserver(() => this.syncTray()).observe(sound, { attributeFilter: ["aria-checked"] });
     this.wireMenuItems();
     this.decide();
   }
@@ -195,6 +195,8 @@ export class DeskController {
       shown: (id) => startItemShown(doc, id),
       start: (itemId) => runStartItem(doc, itemId, () => this.openControl()),
       sound: () => doc.getElementById(CONTROL_ITEM.sounds)?.click(),
+      // The tray's Update opens the update message as the Information bar's own does.
+      update: () => doc.getElementById("btn-update")?.click(),
       opened: () => trackDeskStartOpen(screen),
       tray: trackDeskTray,
     };
@@ -222,7 +224,7 @@ export class DeskController {
     }
     this.title.show(pocket);
     setMenuState(deskOptionStates(true), this.doc);
-    this.syncSound();
+    this.syncTray();
     trackAppActionOnce("desk_title_shown", pocket ? "pocket" : "desk");
   }
 
@@ -308,7 +310,7 @@ export class DeskController {
         this.setTowerTitle?.(towerTitleText(doc));
         this.taskbar?.render(entries);
         this.syncMenuChecks();
-        this.syncSound();
+        this.syncTray();
       },
       tasked: trackDeskTask,
       changed: (id, what) => {
@@ -444,20 +446,16 @@ export class DeskController {
   /** Check the Window menu's items for the windows that are open. */
   private syncMenuChecks(): void {
     const pocketMap = this.pocket ? this.doc.getElementById("overview-map") : null;
-    const checks: Record<string, MenuEntryState> = {};
-    for (const item of this.doc.querySelectorAll<HTMLElement>("[data-desk-win]")) {
-      const id = item.dataset.deskWin as DeskWindowId;
-      const open = pocketMap && id === "map" ? !pocketMap.hidden : !!this.manager?.get(id)?.spec.isOpen();
-      checks[item.id] = { checked: open };
-    }
-    setMenuState(checks, this.doc);
+    syncDeskWindowChecks(this.doc, (id) => !!this.manager?.get(id)?.spec.isOpen(), pocketMap);
   }
 
-  /** Mirror Options > Sound on the trays' speakers and the Sounds icon. */
-  private syncSound(): void {
+  /** Mirror Options > Sound on the trays' speakers and the Sounds icon, and
+   *  the Information bar's Update on the tower's tray (shown on phones only). */
+  private syncTray(): void {
     const on = this.doc.getElementById(CONTROL_ITEM.sounds)?.getAttribute("aria-checked") !== "false";
     this.taskbar?.setSound(on);
     this.title?.taskbar?.setSound(on);
+    this.taskbar?.setUpdate(this.doc.getElementById("btn-update")?.hidden === false);
     for (const panel of [this.control, this.title?.control]) panel?.setLabel("sounds", `Sounds: ${on ? "On" : "Off"}`);
   }
 
@@ -481,7 +479,9 @@ export class DeskController {
     });
     const attrs = { attributes: true, attributeOldValue: true };
     if (palette) watcher.observe(palette, { ...attrs, attributeFilter: ["class"] });
-    for (const el of [bulletin, pocketMap]) if (el) watcher.observe(el, { ...attrs, attributeFilter: ["hidden"] });
+    const update = this.doc.getElementById("btn-update"); // its Update shows on the tray too
+    for (const el of [bulletin, pocketMap, update])
+      if (el) watcher.observe(el, { ...attrs, attributeFilter: ["hidden"] });
     const name = this.doc.getElementById("sb-tower");
     if (name) watcher.observe(name, { childList: true, characterData: true, subtree: true });
     watcher.observe(this.doc.body, { attributes: true, attributeFilter: [TOWER_FILE_ATTR] });

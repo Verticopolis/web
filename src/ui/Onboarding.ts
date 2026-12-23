@@ -1,6 +1,6 @@
 import { html, nothing, render as litRender } from "lit-html";
 import type { EnginePort } from "@verticopolis/engine/port/enginePort";
-import { splashTemplate, type SplashHandlers } from "./splashTemplate";
+import { splashTemplate, withUpdate, type SplashHandlers, type SplashOptions } from "./splashTemplate";
 import { leaveForShell, shellExitAnswer } from "./desk/shellExit";
 import { trapSplashTab } from "./splashTabTrap";
 import { isDialogOpen, isEngineStopped } from "../game/interactionState";
@@ -188,30 +188,7 @@ export class OnboardingController {
 
   // ---- Splash -------------------------------------------------------------
 
-  showSplash(o: {
-    hasSave: boolean;
-    onContinue: () => void;
-    /** Open the load-only tower picker (SPEC-splash-load-tower). No dismiss
-     *  callback, unlike onNewTower: a tower ARRIVING (`GameApp.adoptSim` calls
-     *  `dismissSplash`) tears the title screen down, so Back, Esc, an OS-picker
-     *  cancel or a failed load never cost the player the title screen. */
-    onLoadTower: () => void;
-    onNewTower: (dismiss: () => void) => void;
-    /** Current persisted mute state, read at mount (SPEC-splash-mute CAP-2). */
-    muted?: () => boolean;
-    /** Toggle the ONE master mute (the same state the topbar toggle drives);
-     *  returns the new muted state so the splash button can mirror it. */
-    onToggleMute?: () => boolean;
-    /** Whether to render the splash install button, read once at mount
-     *  (SPEC-pwa-install CAP-5): true for a not-standalone browser session. */
-    installOffered?: () => boolean;
-    /** Tap the splash install button: routes through the shared activation
-     *  (native prompt, or an honest how-to). Absent when not offered. */
-    onInstall?: () => void;
-    /** Whether to show the 2.0 "Ground floor" badge (a player whose tower
-     *  predates 2.0). Read once at mount. */
-    founder?: () => boolean;
-  }): void {
+  showSplash(o: SplashOptions): void {
     this.opts.pauseForSplash(true);
     // The start screen has its own looping theme; the tower gets the calm bed.
     // A player who muted last session boots silent regardless: the audio boot
@@ -261,7 +238,8 @@ export class OnboardingController {
     // Offerability is read ONCE at mount, with a handler (CAP-5: no reveal race).
     const installOffered = (o.installOffered?.() ?? false) && !!o.onInstall;
     const founder = o.founder?.() ?? false;
-    const draw = () => litRender(splashTemplate(o.hasSave, premise, muted, installOffered, founder, handlers), el);
+    const draw = () =>
+      litRender(splashTemplate(o.hasSave, premise, muted, installOffered, founder, withUpdate(handlers, o)), el);
     draw();
     document.body.appendChild(el);
     // Marks the title screen as mounted for CSS: the toast rail lifts above it only while set.

@@ -6,6 +6,8 @@ import { foundingFromTitle } from "./keepOutgoing";
 import { TITLE_PICK_CONTINUE } from "./titlePicks";
 import { trackAppAction } from "../analyticsActions";
 import { isEngineStopped, isSplashUp } from "./interactionState";
+import { showUpdatePrompt } from "./updateFlow";
+import { openReleaseNotes, thisVersion } from "../ui/releaseNotesLink";
 
 /**
  * The title screen, raised at boot and again by File > Close.
@@ -61,6 +63,11 @@ export function showTitleScreen(app: GameApp, hasSave: boolean): void {
     // The 2.0 "Ground floor" badge (party 2026-07-23): a small, quiet mark by the
     // version, shown only when the loaded tower predates 2.0 (`founder()`).
     founder: () => app.enginePort.founder(),
+    // While a newer version waits the Update button opens the update message
+    // here; it never opens by itself over the title screen.
+    updateWaiting: () => app.pendingUpdate !== null,
+    onUpdate: () => showUpdatePrompt(app),
+    onReleaseNotes: (e) => openReleaseNotes(app.ui, thisVersion(), "title", e),
     onContinue: () => {
       // The button, Esc or a click on the title screen's empty background:
       // every way counts.

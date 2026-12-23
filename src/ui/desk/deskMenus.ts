@@ -1,3 +1,4 @@
+import type { DeskWindowId } from "@verticopolis/components/windows/desk/deskGeometry";
 import { onMenuItem, setMenuState, type MenuEntryState } from "../../game/menuBarHost";
 
 /** Tower's window items and their separator: the desk's Window menu brings those windows up (owner, 2026-11-21). */
@@ -50,4 +51,19 @@ export function wireOptionsControlPanel(doc: Document, open: () => void): void {
     },
     doc,
   );
+}
+
+/** Check each Window menu item whose window is open, `pocketMap` being the
+ *  pocket desk's Map (the game's own card), or null elsewhere. */
+export function syncDeskWindowChecks(
+  doc: Document,
+  isOpen: (id: DeskWindowId) => boolean,
+  pocketMap: HTMLElement | null,
+): void {
+  const checks: Record<string, MenuEntryState> = {};
+  for (const item of doc.querySelectorAll<HTMLElement>("[data-desk-win]")) {
+    const id = item.dataset.deskWin as DeskWindowId;
+    checks[item.id] = { checked: pocketMap && id === "map" ? !pocketMap.hidden : isOpen(id) };
+  }
+  setMenuState(checks, doc);
 }
