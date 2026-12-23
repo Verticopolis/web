@@ -44,8 +44,8 @@ export function appearanceTemplate(picked: SchemeId, h: AppearanceHandlers): Mod
     </fieldset>
     <p class="appearance-note">Changes the windows, menus and buttons only. Your tower, its rules and its saves stay the same.</p>
     <div class="modal-actions modal-footer">
-      <button class="btn primary" data-appearance="ok" @click=${h.onOk}>OK</button>
       <button class="btn" data-appearance="cancel" @click=${h.onCancel}>Cancel</button>
+      <button class="btn primary" data-appearance="ok" @click=${h.onOk}>OK</button>
     </div>
   `,
   };

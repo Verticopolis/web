@@ -21,6 +21,13 @@ describe("eventChoiceTemplate structure", () => {
     expect(frag.querySelectorAll(".modal-actions button")).toHaveLength(2);
   });
 
+  it("puts Decline first and Pay last, in the page's order, and still starts on Pay", () => {
+    const frag = renderToFragment(eventChoiceTemplate("A fire has broken out!", "$50,000", noop));
+    const row = [...frag.querySelectorAll(".modal-actions button")];
+    expect(row.map((b) => b.textContent)).toEqual(["Decline", "Pay $50,000"]);
+    expect(row.map((b) => b.hasAttribute("autofocus"))).toEqual([false, true]);
+  });
+
   it("Accept is the primary and reads 'Pay <cost>'; Decline is secondary", () => {
     const frag = renderToFragment(eventChoiceTemplate("Bomb threat!", "$100,000", noop));
     const accept = frag.querySelector('[data-act="accept"]')!;

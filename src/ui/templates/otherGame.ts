@@ -26,7 +26,7 @@ export function otherGameTemplate(storeUrl: string, trailerUrl: string): ModalVi
     <p>Make your own jobs at the Drafting Table and share them with a code. Play the ones friends send you, and put your wins on the online Boards.</p>
     <p>A paid game for PC (Windows and Linux) that includes the full Verticopolis game, coming soon to itch.io and Steam. Verticopolis here stays free, with nothing locked.</p>
     <p class="help-links-status" role="status"></p>
-    <div class="modal-actions modal-footer"><a class="btn primary" data-act="store" href=${storeUrl} target="_blank" rel="noopener noreferrer" style="text-decoration:none">See it on itch.io<span class="visually-hidden"> (opens in a new tab)</span></a><a class="btn" data-act="trailer" href=${trailerUrl} target="_blank" rel="noopener noreferrer" style="text-decoration:none">Watch the trailer<span class="visually-hidden"> (opens in a new tab)</span></a><button class="btn" data-act="close" autofocus>Close</button></div>
+    <div class="modal-actions modal-footer"><button class="btn" data-act="close" autofocus>Close</button><a class="btn" data-act="trailer" href=${trailerUrl} target="_blank" rel="noopener noreferrer" style="text-decoration:none">Watch the trailer<span class="visually-hidden"> (opens in a new tab)</span></a><a class="btn primary" data-act="store" href=${storeUrl} target="_blank" rel="noopener noreferrer" style="text-decoration:none">See it on itch.io<span class="visually-hidden"> (opens in a new tab)</span></a></div>
   `,
   };
 }

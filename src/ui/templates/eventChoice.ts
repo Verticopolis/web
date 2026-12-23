@@ -33,8 +33,8 @@ export function eventChoiceTemplate(message: string, costLabel: string, actions:
     body: html`
       <p>${messageWithIcons(message)}</p>
       <div class="modal-actions modal-footer">
-        <button class="btn primary" data-act="accept" @click=${actions.onAccept}>Pay ${costLabel}</button>
         <button class="btn" data-act="decline" @click=${actions.onDecline}>Decline</button>
+        <button class="btn primary" data-act="accept" autofocus @click=${actions.onAccept}>Pay ${costLabel}</button>
       </div>
     `,
   };
