@@ -21,7 +21,7 @@ import {
 /** The game's own elements, in their usual places; the game opened the Bulletin. */
 const PAGE = html`
   <div id="app">
-    <div id="topbar">Info</div>
+    <div id="topbar">Info<button id="btn-update" hidden>Update</button></div>
     <div id="menubar-host"></div>
     <div id="stage"><section id="overview-map" class="win" hidden><div class="win-title">Map<button class="btn xs overview-map-close">x</button></div></section></div>
     <div id="statusbar"><span id="sb-tower">Skyline · Classic</span></div>
@@ -123,6 +123,28 @@ describe("the pocket desk", () => {
     new DeskController(doc).start();
     doc.querySelector<HTMLElement>('.desk-task[data-win="tower"]')!.click();
     expect(doc.getElementById("desk-win-tower")!.classList.contains(DESK_MINIMIZED_CLASS)).toBe(false);
+  });
+
+  it("shows Update on the tray while the Information bar's shows, and opens the update message from it", async () => {
+    const update = vi.fn();
+    doc.getElementById("btn-update")!.addEventListener("click", update);
+    new DeskController(doc).start();
+    const tray = () => doc.querySelector<HTMLElement>(".desk-tray-update");
+    expect(tray()).toBeNull();
+    doc.getElementById("btn-update")!.hidden = false;
+    await Promise.resolve();
+    tray()!.click();
+    expect(update).toHaveBeenCalledOnce();
+    // A value jsdom reports back as the old value (it drops an empty one).
+    doc.getElementById("btn-update")!.setAttribute("hidden", "hidden");
+    await Promise.resolve();
+    expect(tray()).toBeNull();
+  });
+
+  it("shows Update on the tray at once when an update already waits as the desk comes up", () => {
+    doc.getElementById("btn-update")!.hidden = false;
+    new DeskController(doc).start();
+    expect(doc.querySelector(".desk-tray-update")).not.toBeNull();
   });
 
   it("keeps news the game posts later on the taskbar", async () => {
