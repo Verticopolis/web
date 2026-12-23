@@ -25,6 +25,28 @@ prompt already tells players it is an engine update and shows the new version.
 Entries below 1.51.1 were curated from the commit history after the fact, so they
 are documentation only: no build that a client fetches carries them.
 
+## 4.24.0
+
+- The title screen now says who makes Verticopolis: "A Gumlark game" under the title links to gumlark.com in a new tab.
+- The links to gumlark.com and to BlipIt Baseball Legends now say they came from Verticopolis, so those sites can count visits from the game. Nothing about you goes with them.
+- On a computer, the small labels over the top bar's numbers (Rating, Date, Time, Fund, Pop and Traffic) are a little bigger and easier to read.
+- On a touchscreen, window buttons are bigger and easier to tap, and a tap no longer leaves a button stuck in its hover color.
+- An info card you closed with ✕ now stays closed when the pointer passes over another room and comes back. Click or tap the room to open it again.
+- The lobby-distance problem line now counts floors: "Too many floors from any lobby".
+- Dragging an elevator's top or bottom now moves it as many floors as your finger or pointer moves, instead of one floor more.
+- Help > Privacy… and a link on the title screen open a Privacy window that says what we record and count. You can change your answer about recordings there, or choose Don't count me to send nothing at all.
+- The game now sends nothing when your browser asks not to be tracked (Global Privacy Control or Do Not Track).
+- Help > Gumlark opens the site of the studio that makes the game, in a new tab.
+- The file window's Delete question now says Cancel and Delete, and its Replace question says Cancel and Replace, so each button says what it does.
+- The "Your tower isn't being saved" notice's Dismiss button is now Later: it hides the notice until saving fails again.
+- Windows with two buttons now put the way out (Cancel, No, Decline) on the left and the go-ahead (OK, Open, Save, Pay) on the right, in every window.
+- The emergency offer now starts on Decline, so pressing Enter by accident never pays.
+- When a save would replace a tower, the window offers Keep Both, with the new name in its message, so its buttons stay short.
+- The title screen now shows an Update button beside Install when a new version is ready. Updating from there brings you back to the title screen.
+- On a phone, a waiting Update now sits in the taskbar beside the clock, so the toolbar stays one row.
+- The version number on the title screen and in About this game opens the release notes.
+- The Privacy links in About this game, the recordings question and the manual now open the Gumlark privacy policy, which covers Verticopolis and its help and docs sites. The manual's old Privacy page sends you there too.
+
 ## 4.23.0
 
 - The game now asks once whether it may record how you play, to help us see where players get stuck. Recordings happen only if you pick OK, leave out the tower and anything you type, and are deleted after 30 days. Change your answer any time under Options > Share Play Recordings.
