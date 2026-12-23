@@ -537,12 +537,15 @@ describe.skipIf(noEngine)("the inspector (✕-dismissal latch)", () => {
     expect(last(shown)).toBeNull();
   });
 
-  it("picking a DIFFERENT facility spends the latch", () => {
+  it("hovering a DIFFERENT facility opens it but keeps the dismissed one closed", () => {
     inspector.inspect(officePick);
     inspector.dismiss();
-    inspector.inspect(liftPick); // different facility opens…
+    inspector.inspect(liftPick); // a different facility still opens…
     expect(last(shown)).toContain(fac("elevatorStandard").name);
-    inspector.inspect(officePick); // …and re-arms the dismissed one
+    inspector.inspect(officePick); // …but crossing back leaves the dismissed one closed
+    expect(last(shown)).toBeNull();
+    inspector.resetLatch(); // a click or tap on it is fresh intent
+    inspector.inspect(officePick);
     expect(last(shown)).toContain(fac("office").name);
   });
 
