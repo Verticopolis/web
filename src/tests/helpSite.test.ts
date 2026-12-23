@@ -162,6 +162,18 @@ describe("the side menu", () => {
     expect(desktop).toHaveLength(flatten(sidebar).length - 1);
   });
 
+  it("links the policy from the pages through /help/privacy/, which the desktop build keeps and the web sends on", () => {
+    // The pages ship in the desktop build too, where the policy's own address
+    // would leave its offline Privacy page. The Privacy page itself is the
+    // pointer, and the desktop build puts its own notice in its place.
+    const pages = readdirSync(pagesDir, { recursive: true, encoding: "utf8" }).filter(
+      (f) => /\.mdx?$/.test(f) && f !== "privacy.md",
+    );
+    for (const page of pages)
+      expect(readFileSync(resolve(pagesDir, page), "utf8"), page).not.toContain(PRIVACY_POLICY_URL);
+    expect(readFileSync(resolve(pagesDir, "your-towers/settings.mdx"), "utf8")).toContain("](/help/privacy/)");
+  });
+
   it("keeps the desktop build's Privacy on the manual's own page, which that build carries on disk", () => {
     const desktop = flatten(sidebarFor(true));
     expect(desktop.some((e) => "slug" in e && e.slug === "privacy")).toBe(true);
