@@ -27,5 +27,10 @@ export function privacyHref(
   count: CountMode | null = tabCountChoice(),
 ): string {
   if (desktop) return fromGameHref(helpUrl("/help/privacy/"), via, undefined, count);
+  return studioPrivacyHref(count);
+}
+
+/** The studio policy, passing on this tab's `?count=` mark. */
+export function studioPrivacyHref(count: CountMode | null = tabCountChoice()): string {
   return count ? `${STUDIO_PRIVACY_URL}?count=${count}` : STUDIO_PRIVACY_URL;
 }

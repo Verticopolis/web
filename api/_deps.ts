@@ -1,4 +1,4 @@
-import { ipAddress, waitUntil } from "@vercel/functions";
+import { geolocation, ipAddress, waitUntil } from "@vercel/functions";
 // Explicit .js extension: Vercel compiles /api functions as ESM with nodenext
 // resolution (package.json "type": "module"), which requires it. `api/tsconfig.json`
 // uses nodenext too so `npm run typecheck` matches the Vercel build.
@@ -37,5 +37,8 @@ export function vercelIngestDeps(request: Request): IngestDeps {
     // the single "unknown" key, so one noisy client would 429 everyone. That is
     // theoretical on Vercel and real locally.
     clientIp: ipAddress(request) ?? "unknown",
+    // The country Vercel's edge works out from the address (`x-vercel-ip-country`),
+    // the one location fact the relay forwards; the address itself never is.
+    country: geolocation(request).country,
   };
 }

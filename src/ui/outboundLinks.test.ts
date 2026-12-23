@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { BASEBALL_GAME_URL, OTHER_GAME_TRAILER_URL, OTHER_GAME_URL } from "./otherGameLink";
-import { SPONSOR_URL, STUDIO_URL } from "./splashTemplate";
+import { BASEBALL_GAME_URL, OTHER_GAME_TRAILER_URL, OTHER_GAME_URL, STUDIO_URL } from "./otherGameLink";
+import { SPONSOR_URL } from "./splashTemplate";
 
 /** The query a link carries, as name and value pairs in order. */
 const query = (url: string): [string, string][] => [...new URL(url).searchParams.entries()];

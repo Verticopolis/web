@@ -21,7 +21,7 @@ import type {
   MenuItemModel,
   MenuSeparatorModel,
 } from "@verticopolis/components/windows/menuBar";
-import { BASEBALL_GAME_NAME, BASEBALL_GAME_URL, OTHER_GAME_NAME } from "../ui/otherGameLink";
+import { BASEBALL_GAME_NAME, BASEBALL_GAME_URL, OTHER_GAME_NAME, STUDIO_NAME, STUDIO_URL } from "../ui/otherGameLink";
 
 const sep = (id?: string, className?: string, hidden?: boolean): MenuSeparatorModel => ({
   kind: "separator",
@@ -52,13 +52,17 @@ export interface GameMenuOptions {
   /** GitHub Sponsors, or null where Sponsor is left out (the Android app). */
   readonly sponsorUrl: string | null;
   readonly onSponsor: () => void;
-  /** Whether the items for our other games show, the window about Blueprints
-   *  and the link to the baseball game: both are left out wherever Sponsor
-   *  is. */
+  /** Whether the items for our other games and the studio show (the window
+   *  about Blueprints and the links to the baseball game and gumlark.com):
+   *  all are left out wherever Sponsor is. */
   readonly otherGameOffered: boolean;
   /** Whether Options > Share Play Recordings shows (not in the desktop
-   *  build, on a host that sends nothing, or under Global Privacy Control). */
+   *  build, on a host that sends nothing, or for a visitor who asked not to
+   *  be counted). */
   readonly recordingsOffered: boolean;
+  /** Whether Help > Privacy… shows (not in the desktop build, which has its
+   *  own terms; About's privacy link stays there). */
+  readonly privacyOffered: boolean;
   /** The pick handler for item `id`: menuBarHost.ts runs the actions the
    *  game registered for it. */
   readonly pick: (id: string) => (event: MouseEvent) => void;
@@ -86,6 +90,7 @@ function gameMenus({
   onSponsor,
   otherGameOffered,
   recordingsOffered,
+  privacyOffered,
 }: Omit<GameMenuOptions, "pick">): MenuBarModel {
   return {
     id: "menubar",
@@ -234,6 +239,18 @@ function gameMenus({
             target: "_blank",
             rel: "noopener noreferrer",
           },
+          // The studio that makes the game, a plain link that opens
+          // gumlark.com in a new tab, wherever Sponsor shows (owner, 2026-12-23).
+          {
+            id: "mb-gumlark",
+            label: STUDIO_NAME,
+            ...(otherGameOffered ? { href: STUDIO_URL } : { hidden: true }),
+            target: "_blank",
+            rel: "noopener noreferrer",
+          },
+          // The studio's Privacy window: what is recorded and counted, the
+          // recording answer and Don't count me.
+          { id: "mb-privacy", label: "Privacy…", ...(privacyOffered ? {} : { hidden: true }) },
           // About opens About this game: the version, the diagnostics,
           // Report a problem and the privacy link.
           { id: "btn-about", label: "About Verticopolis…" },

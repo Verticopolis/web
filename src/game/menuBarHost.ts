@@ -23,6 +23,7 @@ import { gameMenuModel } from "./menuModel";
 import { SPONSOR_URL, sponsorOffered } from "../ui/splashTemplate";
 import { trackAppAction } from "../analytics";
 import { recordingsOffered } from "../analyticsConsent";
+import { privacyWindowOffered } from "../ui/privacyWindow";
 
 /** What an item does when it is picked. */
 export type MenuAction = (event: MouseEvent) => void;
@@ -79,6 +80,7 @@ export function drawMenuBar(doc: Document = document): MenuBar | null {
     onSponsor: () => trackAppAction("sponsor_click", "menu"),
     otherGameOffered: sponsorOffered(),
     recordingsOffered: recordingsOffered(),
+    privacyOffered: privacyWindowOffered(),
     pick: (id) => (event) => {
       for (const run of actions.get(id) ?? []) run(event);
     },

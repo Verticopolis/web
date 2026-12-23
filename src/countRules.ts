@@ -1,3 +1,4 @@
+import { mayCount } from "@verticopolis/components/consent/counting";
 import { DESKTOP_BUILD } from "./deployTarget";
 import { pageEnvironment, type PageEnvironment } from "./pageEnvironment";
 
@@ -14,8 +15,12 @@ import { pageEnvironment, type PageEnvironment } from "./pageEnvironment";
  *    page of the site; `?count=on` counts the tab again.
  * 4. `?count=test` counts this tab even in an automated browser or a
  *    preview, with the true `environment` and `is_test: true`, to check the
- *    counting itself. It turns on nothing that Global Privacy Control or the
- *    player's own answers turn off.
+ *    counting itself. It turns on nothing that the visitor's own choices
+ *    turn off.
+ * 5. A visitor who chose Don't count me on any Verticopolis site, or whose
+ *    browser sends Global Privacy Control or Do Not Track, sends nothing,
+ *    whatever `?count=` says. The desktop build other games bundle has its
+ *    own terms and setting, so this rule is for the web.
  */
 
 /** The tab's choice from `?count=`, kept in `sessionStorage` under this key. */
@@ -71,6 +76,8 @@ export interface CountPlace {
   readonly environment: PageEnvironment;
   readonly automated: boolean;
   readonly mode: CountMode | null;
+  /** The visitor asked not to be counted (rule 5). */
+  readonly refused: boolean;
 }
 
 /** What the rules decide: whether anything leaves the page, and whether it
@@ -84,7 +91,7 @@ export interface CountDecision {
 /** Apply the rules to a page. */
 export function countDecision(place: CountPlace): CountDecision {
   const { environment } = place;
-  if (place.mode === "off") return { send: false, test: false, environment };
+  if (place.refused || place.mode === "off") return { send: false, test: false, environment };
   if (place.mode === "test") return { send: true, test: true, environment };
   return { send: !place.automated && environment !== "preview", test: false, environment };
 }
@@ -105,6 +112,32 @@ export function tabCountChoice(): CountMode | null {
 
 let decided: { key: string; decision: CountDecision } | undefined;
 
+/** Rule 5 for this page, read once: the cookie and the browser's settings do
+ *  not change under a running page except through {@link stopCountingHere}. */
+let refusedHere: boolean | undefined;
+
+function visitorRefused(): boolean {
+  if (DESKTOP_BUILD) return false;
+  try {
+    refusedHere ??= !mayCount();
+  } catch {
+    refusedHere = false;
+  }
+  return refusedHere;
+}
+
+/** Don't count me was just chosen on this page: send nothing from now on. */
+export function stopCountingHere(): void {
+  refusedHere = true;
+  decided = undefined;
+}
+
+/** Forget the page's decision (tests only). */
+export function resetCountingForTest(): void {
+  refusedHere = undefined;
+  decided = undefined;
+}
+
 /**
  * This page's decision. The first call takes `?count=` into the tab; later
  * calls reuse the answer until the address or the browser changes, since
@@ -120,6 +153,7 @@ export function pageCounting(): CountDecision {
     environment: DESKTOP_BUILD ? "production" : pageEnvironment(hostname),
     automated: automatedBrowser(nav),
     mode: tabCountMode(search, tabStore()),
+    refused: visitorRefused(),
   });
   decided = { key, decision };
   return decision;

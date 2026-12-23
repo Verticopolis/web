@@ -8,7 +8,7 @@ import { versionLine } from "../engineHost/engineLabel";
 import { platformLabel } from "../analyticsEnrichment";
 import { trackAppAction } from "../analytics";
 import { DESKTOP_BUILD } from "../deployTarget";
-import { OTHER_GAME_NAME } from "./otherGameLink";
+import { OTHER_GAME_NAME, STUDIO_URL } from "./otherGameLink";
 import { shellExitOffered } from "./desk/shellExit";
 import { releaseNotesLinkHref } from "./releaseNotesLink";
 import { RELEASE_NOTES_TITLE } from "./templates/helpContent";
@@ -30,12 +30,9 @@ const APP_VERSION = typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "
  *  free and nothing in it is locked; this is a tip jar. */
 export const SPONSOR_URL = "https://github.com/sponsors/maniator";
 
-/** The studio that makes the game, which the title screen's credit line
- *  ("A Gumlark game") names and links to in a new tab (owner, 2026-12-22).
- *  Its one tag says the visit came from this game, and nothing else travels
- *  with it. */
+/** The title screen's credit line, which links to the studio
+ *  (`STUDIO_URL`) in a new tab (owner, 2026-12-22). */
 export const STUDIO_CREDIT = "A Gumlark game";
-export const STUDIO_URL = "https://gumlark.com/?utm_source=verticopolis";
 
 /** sessionStorage key that remembers this tab launched as the Android app, so
  *  a later title screen in the same tab (after Back to game from the help site,
@@ -98,6 +95,9 @@ export interface SplashHandlers {
   /** Open the window about our other game from the news line. The line shows
    *  only with it, and only where the Sponsor link does. */
   onOtherGame?: () => void;
+  /** Open the Privacy window from the link under the small print. The link
+   *  shows only with it, and the desktop build passes none. */
+  onPrivacy?: () => void;
   /** Close the game and go back to the desktop shell's own screen. The
    *  button shows only with it, and only when the shell offers Exit
    *  (`shellExit.ts`), so the web game never shows it. */
@@ -202,6 +202,7 @@ export function splashView(
     credit: sponsorOffered()
       ? { label: STUDIO_CREDIT, href: STUDIO_URL, title: "Gumlark makes Verticopolis.", onOpen: noteCreditClick }
       : undefined,
+    onPrivacy: h.onPrivacy,
     version: versionLine(APP_VERSION),
     versionLink: {
       href: releaseNotesLinkHref(APP_VERSION === "dev" ? undefined : APP_VERSION, "title"),

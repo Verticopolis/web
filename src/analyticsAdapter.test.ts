@@ -3,6 +3,7 @@ import { inject as injectWebAnalytics } from "@vercel/analytics";
 import { injectSpeedInsights } from "@vercel/speed-insights";
 import {
   analyticsAdapter,
+  dropUnlessCounting,
   relayAdapter,
   setAnalyticsAdapter,
   type AnalyticsAdapter,
@@ -11,6 +12,7 @@ import {
 import { sendToRelay } from "./analyticsRelay";
 import { gameplaySession } from "./analytics";
 import { injectPageTelemetry } from "./telemetry";
+import { pageCounting, resetCountingForTest, stopCountingHere } from "./countRules";
 
 // Keep the real transports inert so this file can assert that a swapped-in stub
 // takes over the whole surface: under the stub, none of these wire calls fires.
@@ -164,5 +166,25 @@ describe("analytics adapter seam", () => {
       vi.mocked(injectWebAnalytics).mock.invocationCallOrder[0],
     );
     expect(stub.events.some(([name]) => name === "star_reached")).toBe(false);
+    // Both Vercel reports ask the count rules before each send.
+    expect(injectSpeedInsights).toHaveBeenCalledWith({ beforeSend: dropUnlessCounting });
+    expect(injectWebAnalytics).toHaveBeenCalledWith({ beforeSend: dropUnlessCounting });
+  });
+});
+
+describe("dropUnlessCounting", () => {
+  afterEach(() => {
+    resetCountingForTest();
+    window.location.href = localhost;
+  });
+
+  it("lets a report through while the page counts, and drops it once the visitor stops counting", () => {
+    window.location.href = prod;
+    resetCountingForTest();
+    const report = { type: "pageview", url: prod };
+    expect(pageCounting().send).toBe(true);
+    expect(dropUnlessCounting(report)).toBe(report);
+    stopCountingHere();
+    expect(dropUnlessCounting(report)).toBeNull();
   });
 });

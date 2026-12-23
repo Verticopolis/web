@@ -49,6 +49,10 @@ vi.mock("../ui/Onboarding", () => ({
 // The relay adapter would fire a real beacon on a deployed host; stub it (and
 // the page-level Speed Insights inject it sits beside) so these tests stay offline.
 vi.mock("../analyticsRelay", () => ({ sendToRelay: vi.fn() }));
+const VISITOR = vi.hoisted(
+  () => ({ language: "en", browser: "firefox", system: "linux", device: "computer" }) as const,
+);
+vi.mock("../analyticsVisitor", () => ({ visitorProps: () => VISITOR }));
 vi.mock("@vercel/speed-insights", () => ({ injectSpeedInsights: vi.fn() }));
 
 const DAY = 86_400_000;
@@ -119,6 +123,7 @@ describe("runBootFlow analytics enrichment wiring (S4)", () => {
       first_week: EARLIER_WEEK,
       new_day: true,
       new_week: true,
+      ...VISITOR,
     });
     // The enrichment is set BEFORE the boot snapshot fires, so `boot` carries it.
     expect(setSpy.mock.invocationCallOrder[0]).toBeLessThan(bootSpy.mock.invocationCallOrder[0]);
@@ -162,6 +167,7 @@ describe("runBootFlow analytics enrichment wiring (S4)", () => {
       first_week: EARLIER_WEEK,
       new_day: true,
       new_week: true,
+      ...VISITOR,
     });
     setSpy.mockRestore();
   });

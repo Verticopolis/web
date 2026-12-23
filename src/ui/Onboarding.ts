@@ -135,6 +135,8 @@ export interface OnboardingOpts {
   showHelp: () => void;
   /** Open the window about our other game (the title screen's news line). */
   showOtherGame?: () => void;
+  /** Open the Privacy window (the title screen's small print). */
+  showPrivacy?: () => void;
   /** Pause/resume the engine while the splash is up. */
   pauseForSplash: (paused: boolean) => void;
   /** A small chime on step advance (optional flourish). */
@@ -219,11 +221,9 @@ export class OnboardingController {
       // a tower is what takes the title screen down, so every way OUT of the picker that isn't a loaded
       // tower leaves the player on the title screen with time still frozen.
       onLoadTower: () => o.onLoadTower(),
-      // The host dismisses only once the (possibly confirmed) new game starts, so a
-      // cancelled confirmation leaves the title screen up and time frozen.
+      // The host dismisses once the new game starts: a cancel leaves the title up and time frozen.
       onNewTower: () => o.onNewTower(() => this.teardownSplash()),
-      // Help stacks over the splash (its own modal); the splash stays behind it.
-      onHelp: () => this.opts.showHelp(),
+      onHelp: () => this.opts.showHelp(), // Help stacks over the splash (its own modal), which stays behind it
       onToggleMute: onToggleMute
         ? () => {
             muted = onToggleMute();
@@ -233,6 +233,7 @@ export class OnboardingController {
       // The native prompt or how-to stacks over the mounted, paused title screen (like Help).
       onInstall: o.onInstall,
       onOtherGame: this.opts.showOtherGame, // the other game's window stacks over the splash, like Help
+      onPrivacy: this.opts.showPrivacy, // so does the Privacy window
       onExit: () => void leaveForShell(),
     };
     // Offerability is read ONCE at mount, with a handler (CAP-5: no reveal race).

@@ -5,6 +5,8 @@ import {
   countDecision,
   countProperties,
   pageCounting,
+  resetCountingForTest,
+  stopCountingHere,
   tabCountMode,
   type TabStore,
 } from "./countRules";
@@ -115,7 +117,7 @@ describe("tabCountMode", () => {
 });
 
 describe("countDecision", () => {
-  const person = { automated: false, mode: null } as const;
+  const person = { automated: false, mode: null, refused: false } as const;
 
   it("counts a person on the live site and staging, and sends nothing from a preview", () => {
     expect(countDecision({ ...person, environment: "production" })).toEqual({
@@ -128,21 +130,30 @@ describe("countDecision", () => {
   });
 
   it("sends nothing from an automated browser", () => {
-    expect(countDecision({ environment: "production", automated: true, mode: null }).send).toBe(false);
+    expect(countDecision({ environment: "production", automated: true, mode: null, refused: false }).send).toBe(false);
   });
 
   it("sends nothing from a ?count=off tab anywhere", () => {
     for (const environment of ["production", "staging", "preview"] as const) {
-      expect(countDecision({ environment, automated: false, mode: "off" }).send).toBe(false);
+      expect(countDecision({ environment, automated: false, mode: "off", refused: false }).send).toBe(false);
     }
   });
 
   it("counts a ?count=test tab as a test, even automated or on a preview, with its true environment", () => {
-    expect(countDecision({ environment: "preview", automated: true, mode: "test" })).toEqual({
+    expect(countDecision({ environment: "preview", automated: true, mode: "test", refused: false })).toEqual({
       send: true,
       test: true,
       environment: "preview",
     });
+  });
+  it("sends nothing for a visitor who asked not to be counted, even on ?count=test", () => {
+    for (const mode of [null, "test"] as const) {
+      expect(countDecision({ ...person, environment: "production", mode, refused: true })).toEqual({
+        send: false,
+        test: false,
+        environment: "production",
+      });
+    }
   });
 });
 
@@ -161,6 +172,9 @@ describe("pageCounting on the live page", () => {
     window.location.href = "http://localhost:3000/";
     sessionStorage.clear();
     Object.defineProperty(navigator, "webdriver", { value: false, configurable: true });
+    Object.defineProperty(navigator, "doNotTrack", { value: null, configurable: true });
+    document.cookie = "vc-dont-count=; Max-Age=0; Path=/";
+    resetCountingForTest();
   });
 
   it("decides from the address and the browser", () => {
@@ -175,6 +189,23 @@ describe("pageCounting on the live page", () => {
     expect(pageCounting().send).toBe(false);
     expect(sessionStorage.getItem(COUNT_KEY)).toBe("off");
     window.location.href = "https://verticopolis.com/towers";
+    expect(pageCounting().send).toBe(false);
+  });
+
+  it("sends nothing after Don't count me on any of our sites, and from the moment it is chosen here", () => {
+    window.location.href = "https://verticopolis.com/";
+    document.cookie = "vc-dont-count=yes; Path=/";
+    expect(pageCounting().send).toBe(false);
+    document.cookie = "vc-dont-count=; Max-Age=0; Path=/";
+    resetCountingForTest();
+    expect(pageCounting().send).toBe(true);
+    stopCountingHere();
+    expect(pageCounting().send).toBe(false);
+  });
+
+  it("sends nothing from a browser that sends Do Not Track", () => {
+    window.location.href = "https://verticopolis.com/";
+    Object.defineProperty(navigator, "doNotTrack", { value: "1", configurable: true });
     expect(pageCounting().send).toBe(false);
   });
 

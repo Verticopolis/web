@@ -93,6 +93,10 @@ export interface IngestDeps {
   /** The client IP, resolved by the caller from Vercel's trusted source
    *  (`ipAddress`), used only as the rate-limit key. Never logged or forwarded. */
   clientIp: string;
+  /** The visitor's country as Vercel's edge worked it out from the address
+   *  (`x-vercel-ip-country`), or undefined where there is none. The address
+   *  itself is never forwarded. */
+  country?: string;
   /** The rate limiter. Defaults to {@link defaultRateLimiter}; tests inject a
    *  fresh one to avoid shared state. */
   rateLimiter?: RateLimiter;
@@ -246,22 +250,67 @@ export const INGEST_PLATFORM_LABELS: readonly string[] = ["web", "twa", "desktop
 /** The value a label outside {@link INGEST_PLATFORM_LABELS} is rewritten to. */
 export const INGEST_PLATFORM_FALLBACK = "unknown";
 
-/** The client dimensions held to {@link INGEST_PLATFORM_LABELS}. */
-const CLOSED_DIMENSIONS = ["platform", "distribution_channel"] as const;
+/**
+ * The visitor labels the route forwards (`browser`, `system`, `device`). They
+ * restate the lists in `analyticsVisitor.ts` for the same reason, and a test
+ * pins them together too.
+ */
+export const INGEST_BROWSER_LABELS: readonly string[] = [
+  "chrome",
+  "edge",
+  "firefox",
+  "safari",
+  "samsung",
+  "opera",
+  "other",
+];
+export const INGEST_SYSTEM_LABELS: readonly string[] = [
+  "windows",
+  "macos",
+  "ios",
+  "android",
+  "chromeos",
+  "linux",
+  "other",
+];
+export const INGEST_DEVICE_LABELS: readonly string[] = ["phone", "tablet", "computer"];
+
+/** Each closed client dimension, its labels, and what a value outside them becomes. */
+const CLOSED_DIMENSIONS: readonly (readonly [string, (value: string) => boolean, string])[] = [
+  ["platform", (v) => INGEST_PLATFORM_LABELS.includes(v), INGEST_PLATFORM_FALLBACK],
+  ["distribution_channel", (v) => INGEST_PLATFORM_LABELS.includes(v), INGEST_PLATFORM_FALLBACK],
+  ["browser", (v) => INGEST_BROWSER_LABELS.includes(v), "other"],
+  ["system", (v) => INGEST_SYSTEM_LABELS.includes(v), "other"],
+  ["device", (v) => INGEST_DEVICE_LABELS.includes(v), INGEST_PLATFORM_FALLBACK],
+  ["language", (v) => /^[a-z]{2,3}$/.test(v), "other"],
+];
 
 /**
- * Hold each closed dimension the client sent to the known labels. An absent
- * dimension stays absent; a present one outside the set (any string or a
- * non-string) becomes {@link INGEST_PLATFORM_FALLBACK}.
+ * Hold each closed dimension the client sent to its known labels. An absent
+ * dimension stays absent; a present one outside its set (any string or a
+ * non-string) becomes that dimension's fallback.
  */
 function closedDimensions(props: Record<string, unknown>): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const key of CLOSED_DIMENSIONS) {
+  for (const [key, known, fallback] of CLOSED_DIMENSIONS) {
     if (!Object.prototype.hasOwnProperty.call(props, key)) continue;
     const value = props[key];
-    out[key] = typeof value === "string" && INGEST_PLATFORM_LABELS.includes(value) ? value : INGEST_PLATFORM_FALLBACK;
+    out[key] = typeof value === "string" && known(value) ? value : fallback;
   }
   return out;
+}
+
+/** The platforms whose events carry a country: the web game and the Android
+ *  app. The desktop build other games bundle has its own terms. */
+const COUNTRY_PLATFORMS: readonly string[] = ["web", "twa"];
+
+/**
+ * A two-letter country code (ISO 3166-1 alpha-2, as Vercel sends it), or
+ * undefined for anything else, so a stray header value never becomes a
+ * country.
+ */
+export function countryCode(value: string | undefined): string | undefined {
+  return typeof value === "string" && /^[A-Z]{2}$/.test(value) ? value : undefined;
 }
 
 /**
@@ -295,28 +344,41 @@ export function eventEnvironment(origin: string | null, vercelEnv: string | unde
  * `api_key` is deliberately not added here; the handler adds it only at the
  * forward so the key never passes through this pure builder.
  *
+ * `country` is server-authored too: the two-letter code Vercel's edge worked
+ * out from the visitor's address (`IngestDeps.country`). The address is used
+ * for nothing else here and is never forwarded.
+ *
  * `$geoip_disable: true` is deliberate. We never forward the player's IP (raw IP
  * is a spec non-goal), so the only IP PostHog would see is the relay's own egress
  * (the Vercel function's region), which made every event geo-locate to one
  * datacenter. Disabling GeoIP drops that misleading, uniform location data and
  * keeps us IP-free, rather than forwarding the client IP to get real geography.
  */
-export function buildCaptureBody(body: IngestBody & { event: string }, environment: string | undefined): CaptureBody {
+export function buildCaptureBody(
+  body: IngestBody & { event: string },
+  environment: string | undefined,
+  country?: string,
+): CaptureBody {
   const session = typeof body.session === "string" && body.session.length > 0 ? body.session : "anon";
   const hasValidTs = typeof body.ts === "string" && Number.isFinite(Date.parse(body.ts));
-  const { is_test: isTest, ...props } = isPlainObject(body.properties) ? body.properties : {};
+  // `country` is the relay's alone: a client value is dropped, never forwarded.
+  const { is_test: isTest, country: _clientCountry, ...props } = isPlainObject(body.properties) ? body.properties : {};
+  const dims = closedDimensions(props);
   return {
     event: body.event,
     ...(hasValidTs ? { timestamp: body.ts as string } : {}),
     properties: {
       ...props,
-      ...closedDimensions(props),
+      ...dims,
       // A counting check (`?count=test`) is marked with exactly `true`; any
       // other value is dropped, so the "is not" filters stay clean.
       ...(isTest === true ? { is_test: true } : {}),
       distinct_id: session,
       $process_person_profile: false,
       $geoip_disable: true,
+      ...(countryCode(country) && COUNTRY_PLATFORMS.includes(dims.platform ?? "")
+        ? { country: countryCode(country) }
+        : {}),
       environment: environment ?? "unknown",
     },
   };
@@ -377,7 +439,7 @@ export async function handleIngest(request: Request, deps: IngestDeps): Promise<
   }
 
   const environment = eventEnvironment(request.headers.get("origin"), deps.environment);
-  const captureBody = buildCaptureBody({ ...body, event }, environment);
+  const captureBody = buildCaptureBody({ ...body, event }, environment, deps.country);
   // Non-blocking: return 204 now, let the forward settle in the background. The
   // key is added only here, server-side. The whole forward is wrapped so nothing
   // on it (a synchronous `fetch` throw on a malformed host, a `waitUntil` hiccup)

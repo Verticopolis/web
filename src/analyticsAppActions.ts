@@ -91,6 +91,10 @@ export type AppActionName =
   // The game panel's About…, which opens About this game (the version, the
   // engine diagnostics, the privacy link); help_open is the manual itself.
   | "about_open"
+  // The Privacy window (the studio's, 2026-12-23) opening; `detail` is where
+  // from: `menu` (Help > Privacy…), `title` (the title screen's small print),
+  // `recordings_prompt` (the question's Privacy link) or `address` (`#privacy`).
+  | "privacy_open"
   | "compare_open"
   | "stats_open"
   | "replay_onboarding"
