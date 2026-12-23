@@ -2,18 +2,27 @@ body:
   - type: markdown
     attributes:
       value: |
-        Show off your tower! A screenshot is great, and the `.vctower` file (**File > Save As…**) lets others open it too.
-  - type: textarea
-    id: tower
+        Show off your team, a wild game or your tower! A screenshot is great, and the file lets others open it too: **Export** in BlipIt, or **File > Save As…** in Verticopolis. If GitHub refuses the file, put it in a .zip first.
+  - type: dropdown
+    id: game
     attributes:
-      label: Your tower
+      label: Which game?
+      options:
+        - BlipIt Baseball Legends
+        - Verticopolis
+    validations:
+      required: true
+  - type: textarea
+    id: show
+    attributes:
+      label: What are you showing?
       description: Drop in a screenshot or two, and say anything about it you like.
     validations:
       required: true
   - type: dropdown
     id: mode
     attributes:
-      label: Mode
+      label: Mode (Verticopolis only)
       options:
         - Classic
         - Modern
