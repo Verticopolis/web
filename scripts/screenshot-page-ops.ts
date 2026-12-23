@@ -58,7 +58,9 @@ export function pgMaskVersion(): void {
     // them). It names the engine and its source hash for a tester and is
     // masked with the version, so the engine leg of the drift check compares
     // the game's pixels and an engine change does not churn them.
-    for (const n of el.parentElement?.childNodes ?? []) {
+    // About this game wraps the version span in its release notes link, so the
+    // label is a sibling of that link: look in the line's paragraph.
+    for (const n of (el.closest("p") ?? el.parentElement)?.childNodes ?? []) {
       if (n.nodeType === Node.TEXT_NODE && / · (Rust|TypeScript) engine/.test(n.textContent ?? ""))
         n.textContent = n.textContent!.replace(/ · (Rust|TypeScript) engine.*$/, "");
     }
