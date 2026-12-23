@@ -479,7 +479,7 @@ the desk's Start menu), `title` (How to Play, or the version number on the
 title screen), `mode_badge` (the Tower
 panel's mode badge), `compare` (a link in the Classic vs Modern table),
 `welcome` (the version 4 welcome, through 4.22.0; the welcome is gone from the release after it, so a tab or installed app still on 4.22.0 or older that opens the manual from it reports `game`), `update_prompt` (All release notes),
-`about` (the version number in About this game, and the privacy link, desktop build only since 2026-12-23), `inspector` and `stats` (a problem line's Help
+`about` (the version number in About this game, and, in the desktop build only since 2026-12-23, the privacy link), `inspector` and `stats` (a problem line's Help
 link on the room card or in Tower Statistics, #2036), `help_key` (F1 with
 no room card up), and `recordings_prompt` (the recordings question's Privacy
 link, desktop build only since 2026-12-23); `game` for a page the game opened without naming where (an older build,
