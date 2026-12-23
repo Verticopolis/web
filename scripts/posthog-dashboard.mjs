@@ -45,7 +45,8 @@
  *
  * All insights filter to environment=production (per the spec: preview traffic
  * lands in the same project tagged environment=preview but never blends into the
- * production numbers). The " (this game only)" twins also keep only this game's
+ * production numbers), and leave out test visits (`is_test: true`, owner,
+ * 2026-12-23; see NOT_A_TEST below). The " (this game only)" twins also keep only this game's
  * rows (THIS_GAME_SQL below): a host that bundles the game also sends rows that
  * are not this game's under some of the same event names, and the tiles the
  * twins copy count those rows too. GeoIP is disabled at the relay, so there are no geo tiles.
@@ -107,6 +108,16 @@ const THIS_GAME_GROUP = {
 };
 /** The name suffix that marks a filtered twin. */
 const THIS_GAME_SUFFIX = " (this game only)";
+
+/** Test visits out (owner, 2026-12-23). A tab opened with `?count=test` stamps
+ *  `is_test: true` on what it sends (src/countRules.ts), and every tile leaves
+ *  those rows out. "Is not" keeps a row without the property, so builds that
+ *  never send it still count. The form for the trends and funnel builders: */
+const NOT_A_TEST = { key: "is_test", operator: "is_not", type: "event", value: ["true"] };
+/** The HogQL form, for SQL tiles and the views. */
+const NOT_A_TEST_SQL = "coalesce(toString(properties.is_test), '') != 'true'";
+/** A SQL tile's production clause, which the test-visit clause follows. */
+const PRODUCTION_SQL = "properties.environment = 'production'";
 const LAST_30D = { date_from: "-30d" };
 
 /** A trends insight source (event counts / breakdowns / percentiles over time).
@@ -217,6 +228,7 @@ const SESSION_LENGTHS_SQL = [
   "    FROM events",
   "    WHERE event = 'session_end'",
   "      AND properties.environment = 'production'",
+  `      AND ${NOT_A_TEST_SQL}`,
   "      AND toFloat(properties.seconds) IS NOT NULL",
   "      -- Bounded so a tile refresh does not re-group all history. Comfortably",
   "      -- wider than the 30-day windows the tiles ask for.",
@@ -425,7 +437,45 @@ function buildInsights(ids) {
     if (!spec) throw new Error(`no tile named "${of}" to twin`);
     return thisGameTwin(spec, shortId);
   });
-  return [...specs, ...twins];
+  return [...specs, ...twins].map(withoutTestVisits);
+}
+
+/** `spec` with test visits left out, as every tile on the live dashboard reads
+ *  since 2026-12-23. A trends or funnel source gets NOT_A_TEST after its other
+ *  filters (in an AND group of its own when they are a group); a SQL source gets
+ *  NOT_A_TEST_SQL after each production clause, on a line of its own when the
+ *  clause has one. A SQL tile with no production clause reads a view that
+ *  carries both. A spec that already filters test visits is left as it is.
+ *  @param {InsightSpec} spec
+ *  @returns {InsightSpec} */
+function withoutTestVisits(spec) {
+  if (JSON.stringify(spec.query).includes("is_test")) return spec;
+  const query = structuredClone(/** @type {any} */ (spec.query));
+  const source = query?.source;
+  if (source?.kind === "HogQLQuery") {
+    if (source.query.includes(PRODUCTION_SQL)) {
+      source.query = source.query
+        .split("\n")
+        .flatMap((/** @type {string} */ line) =>
+          line.trim() === `AND ${PRODUCTION_SQL}`
+            ? [line, line.replace(PRODUCTION_SQL, NOT_A_TEST_SQL)]
+            : [line.split(PRODUCTION_SQL).join(`${PRODUCTION_SQL} AND ${NOT_A_TEST_SQL}`)],
+        )
+        .join("\n");
+    } else if (!/\bFROM session_lengths(_this_game)?\b/.test(source.query)) {
+      throw new Error(`"${spec.name}" has no production clause to put the test-visit clause after`);
+    }
+  } else if (Array.isArray(source?.properties)) {
+    source.properties = [...source.properties, NOT_A_TEST];
+  } else if (source?.properties?.type === "AND") {
+    source.properties = {
+      ...source.properties,
+      values: [...source.properties.values, { type: "AND", values: [NOT_A_TEST] }],
+    };
+  } else {
+    throw new Error(`"${spec.name}" has no source this script knows how to filter`);
+  }
+  return { ...spec, query };
 }
 
 /** Referring hosts read as AI assistants by the search tiles: a regex body matching a whole host. */
@@ -1668,7 +1718,7 @@ function baseInsights(ids) {
           "  FROM events",
           "  WHERE event = '$pageview'",
           "    AND properties.environment = 'production'",
-          "    AND coalesce(toString(properties.is_test), '') != 'true'",
+          `    AND ${NOT_A_TEST_SQL}`,
           `    AND ${THIS_GAME_SQL}`,
           "    AND properties.platform = 'web'",
           "    AND timestamp >= now() - INTERVAL 30 DAY",
@@ -1721,7 +1771,7 @@ function baseInsights(ids) {
           "  FROM events",
           "  WHERE event IN ('boot', 'engine_status', '$exception', 'crash')",
           "    AND properties.environment = 'production'",
-          "    AND coalesce(toString(properties.is_test), '') != 'true'",
+          `    AND ${NOT_A_TEST_SQL}`,
           `    AND ${THIS_GAME_SQL}`,
           "    AND properties.distribution_channel = 'web'",
           "    AND timestamp >= now() - INTERVAL 30 DAY",
@@ -1763,7 +1813,7 @@ function baseInsights(ids) {
           "    AND properties.replay = false",
           "    AND properties.at = 'lobby'",
           "    AND properties.environment = 'production'",
-          "    AND coalesce(toString(properties.is_test), '') != 'true'",
+          `    AND ${NOT_A_TEST_SQL}`,
           `    AND ${THIS_GAME_SQL}`,
           "    AND properties.platform = 'web'",
           "    AND timestamp >= now() - INTERVAL 30 DAY",
@@ -2175,6 +2225,7 @@ export {
   SESSION_LENGTHS_VIEW,
   THIS_GAME_SESSION_LENGTHS_VIEW,
   thisGameTwin,
+  withoutTestVisits,
   searchKindOf,
   SEARCH_KIND,
   FROM_SEARCH,
