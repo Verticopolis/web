@@ -212,12 +212,10 @@ export function showHelp(ui: UI, source: GameHelpSource): void {
 }
 
 /**
- * Open a Help site page and hold the tower's pause: on the desk in the
- * Player's Manual window until it closes, elsewhere in a new tab until the
- * player is back on the game tab. A Ctrl or Cmd click (`e`) opens a tab in
- * the background and the tower keeps running. `blocked` runs when the browser
- * refuses the new tab (a pop-up blocker), so the player is never left with
- * nothing. Returns whether the tab opened.
+ * Open a Help site page and hold the tower's pause: on the desk in the Player's Manual window until it
+ * closes, elsewhere in a new tab until the player is back on the game tab. A Ctrl or Cmd click (`e`) opens
+ * a tab in the background and the tower keeps running. `blocked` runs when the browser refuses the new tab
+ * (a pop-up blocker), so the player is never left with nothing. Returns whether the tab opened.
  */
 export function openPageInTab(
   ui: UI,
