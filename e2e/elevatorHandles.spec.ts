@@ -42,7 +42,8 @@ test("touch taps and drags resize an unselected elevator with the elevator tool 
   const targetY = await page.evaluate(() => {
     const e = window.game.engine;
     const r = document.getElementById("view")!.getBoundingClientRect();
-    return r.top + (e.worldToScreenY(6) + e.worldToScreenY(5)) / 2;
+    // The middle of floor 7's row: two floors above the box on floor 5, so the top moves from 4 to 6.
+    return r.top + (e.worldToScreenY(7) + e.worldToScreenY(6)) / 2;
   });
   const cdp = await page.context().newCDPSession(page);
   const point = (y: number) => [{ x: start.x, y, id: 1 }];
