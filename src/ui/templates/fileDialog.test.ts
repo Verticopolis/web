@@ -59,7 +59,7 @@ describe("the Open and Save As windows' text", () => {
     const asked = (ask: NonNullable<FileDialogView["ask"]>) =>
       [...draw(view({ ask })).querySelectorAll(".fd-ask .btn")].map((b) => b.textContent);
     expect(asked({ kind: "delete", name: "Sky" })).toEqual(["No", "Yes"]);
-    expect(asked({ kind: "replace", name: "Sky", alt: "Sky (2)" })).toEqual(["Cancel", 'Save as "Sky (2)"', "Replace"]);
+    expect(asked({ kind: "replace", name: "Sky", alt: "Sky (2)" })).toEqual(["Cancel", "Keep Both", "Replace"]);
   });
 
   it("gives sizes in KB under a megabyte and MB above", () => {

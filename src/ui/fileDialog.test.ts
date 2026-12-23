@@ -534,7 +534,7 @@ describe("the Save As window", () => {
     name.dispatchEvent(new Event("input"));
     key(name, "Enter");
     expect(q(".fd-ask").textContent).toContain(`"alpha" already exists.`);
-    expect(q(".fd-ask").textContent).toContain(`Save this tower as "alpha (2)", or replace it?`);
+    expect(q(".fd-ask").textContent).toContain(`Keep both by saving this tower as "alpha (2)", or replace it?`);
     expect(q("#fd-ask-title").textContent).toBe("Save As");
     expect(document.activeElement, "the numbered name has the focus").toBe(q('[data-fd-ask="alt"]'));
     expect(ctx.save).not.toHaveBeenCalled();
@@ -550,7 +550,7 @@ describe("the Save As window", () => {
     name.dispatchEvent(new Event("input"));
     key(name, "Enter");
     const alt = q('[data-fd-ask="alt"]');
-    expect(alt.textContent).toBe(`Save as "Alpha (3)"`);
+    expect(alt.textContent).toBe("Keep Both");
     expect(button("Cancel")).toBeTruthy();
     key(alt, "Tab");
     expect(document.activeElement, "Tab walks all three buttons").toBe(q('[data-fd-ask="yes"]'));
