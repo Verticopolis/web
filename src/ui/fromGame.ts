@@ -9,6 +9,7 @@
  */
 
 import { isInstalledStandalone } from "./standalone";
+import { tabCountChoice, type CountMode } from "../countRules";
 
 /** The query the game adds to a link it opens in a new tab. */
 export const FROM_GAME_PARAM = "from";
@@ -84,12 +85,19 @@ export function wornScheme(): string | null {
 
 /** `href` (a same-origin path or a manual address, with or without a
  *  `#fragment`) marked as opened by the running game from `source`, wearing
- *  `scheme` (by default the page's own, read now). */
-export function fromGameHref(href: string, source: GameHelpSource, scheme: string | null = wornScheme()): string {
+ *  `scheme` (by default the page's own, read now). A tab opened with
+ *  `?count=off` or `?count=test` passes it on, since the manual on its own
+ *  host keeps its own tab choice (`countRules.ts`). */
+export function fromGameHref(
+  href: string,
+  source: GameHelpSource,
+  scheme: string | null = wornScheme(),
+  count: CountMode | null = tabCountChoice(),
+): string {
   const hashAt = href.indexOf("#");
   const path = hashAt < 0 ? href : href.slice(0, hashAt);
   const hash = hashAt < 0 ? "" : href.slice(hashAt);
-  const marker = `${FROM_GAME_PARAM}=${FROM_GAME_VALUE}&${HELP_SOURCE_PARAM}=${source}${scheme ? `&${SCHEME_PARAM}=${scheme}` : ""}`;
+  const marker = `${FROM_GAME_PARAM}=${FROM_GAME_VALUE}&${HELP_SOURCE_PARAM}=${source}${scheme ? `&${SCHEME_PARAM}=${scheme}` : ""}${count ? `&count=${count}` : ""}`;
   return `${path}${path.includes("?") ? "&" : "?"}${marker}${hash}`;
 }
 

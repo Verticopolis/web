@@ -259,7 +259,8 @@ review skill. The BMAD agent rules live in `_bmad-output/project-context.md`.
   2026-12-22). In every new tab an agent opens on verticopolis.com,
   help.verticopolis.com or staging.verticopolis.com, add `?count=off` to the
   first address, so nothing it does is counted; the tab keeps it until it
-  closes. To check the counting itself, use `?count=test&utm_source=setup_`
+  closes, and help links the game opens carry it. A tab opened any other way
+  needs its own `?count=off`. To check the counting itself, use `?count=test&utm_source=setup_`
   plus a word, in as few visits as it takes. See
   [`docs/analytics-data-map.md`](./docs/analytics-data-map.md), "Who is
   counted".

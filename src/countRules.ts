@@ -97,6 +97,12 @@ function tabStore(): TabStore | undefined {
   }
 }
 
+/** This tab's `?count=` choice now, for a link that opens another of our
+ *  sites, whose own tab storage starts empty. */
+export function tabCountChoice(): CountMode | null {
+  return tabCountMode(globalThis.location?.search ?? "", tabStore());
+}
+
 let decided: { key: string; decision: CountDecision } | undefined;
 
 /**

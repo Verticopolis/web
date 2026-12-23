@@ -79,8 +79,12 @@ under this posture, is in
   with its true `environment` and `is_test: true`; add
   `&utm_source=setup_<word>`. It turns on nothing that Global Privacy Control
   or the player's own answers turn off, and recordings stay on the live site
-  for a person's browser only. Charts of real players leave out `staging`,
-  `preview` and `is_test` rows.
+  for a person's browser only. The governed tiles filter on
+  `environment = 'production'`, which leaves out staging and previews, but do
+  not leave out `is_test` yet, so a `?count=test` visit on the live site lands
+  in them: keep counting checks to as few visits as it takes. A tab the game
+  opens on the help site carries the tab's `count=` choice in its link, since
+  the help site's own tab storage starts empty.
 - **Bounded.** The relay caps bodies at 8 KiB and each IP at 100 posts a minute.
   Repeating client events are capped: `crash` and `$exception` per page life,
   `engine_status` per page life as its section below sets out, and
