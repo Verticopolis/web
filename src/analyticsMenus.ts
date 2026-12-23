@@ -64,6 +64,7 @@ export const MENU_ITEM_CODES = {
   "mb-sponsor": "sponsor",
   "mb-other-game": "other_game",
   "mb-baseball-game": "baseball_game",
+  "mb-privacy": "privacy",
   "btn-about": "about",
 } as const;
 

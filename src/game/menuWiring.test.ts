@@ -10,6 +10,8 @@ const files = vi.hoisted(() => ({ showOpenDialog: vi.fn(), showSaveAsDialog: vi.
 const store = vi.hoisted(() => new Map<string, string>());
 const movable = vi.hoisted(() => vi.fn());
 const sponsor = vi.hoisted(() => ({ offered: true, track: vi.fn() }));
+const privacy = vi.hoisted(() => ({ open: vi.fn() }));
+vi.mock("../ui/privacyWindow", () => ({ openPrivacyWindow: privacy.open, privacyWindowOffered: () => true }));
 const closer = vi.hoisted(() => ({ closeTower: vi.fn() }));
 const calls = vi.hoisted(() => ({ towerCalls: vi.fn(), exterminate: vi.fn(), fire: vi.fn() }));
 const installed = vi.hoisted(() => ({ isInstalledStandalone: vi.fn(() => false) }));
@@ -346,6 +348,15 @@ describe("wireMenus", () => {
     mount();
     wireMenus(fakeApp().app);
     expect($("mb-other-game").hidden).toBe(true);
+  });
+
+  it("Help > Privacy… opens the Privacy window from the menu", () => {
+    wireMenus(fakeApp().app);
+    const item = $("mb-privacy");
+    expect(item.hidden).toBe(false);
+    expect(item.textContent).toContain("Privacy…");
+    item.click();
+    expect(privacy.open).toHaveBeenCalledExactlyOnceWith("menu");
   });
 
   it("the baseball game's item links to it in a new tab, reports its pick, and leaves with Sponsor", () => {

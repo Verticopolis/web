@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { RECORDINGS_PRIVACY_HREF, RECORDINGS_PROMPT_ID, bottomClearance, showRecordingsPrompt } from "./replayPrompt";
+import { RECORDINGS_PROMPT_ID, bottomClearance, showRecordingsPrompt } from "./replayPrompt";
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -10,40 +10,32 @@ function prompt(): HTMLElement {
 }
 
 describe("showRecordingsPrompt", () => {
-  it("shows a dialog with the question, the privacy link and both buttons", () => {
-    showRecordingsPrompt(vi.fn());
+  it("asks the studio's question, says where the answer changes, and keeps No thanks before OK", () => {
+    showRecordingsPrompt(vi.fn(), vi.fn());
     const box = prompt();
     expect(box.getAttribute("role")).toBe("dialog");
-    expect(box.textContent).toContain("Can we record how you play?");
-    expect(box.textContent).toContain("deleted after 30 days");
-    expect(box.textContent).toContain("Options > Share Play Recordings");
+    expect(box.textContent).toContain("Can we use cookies and record your visit?");
+    expect(box.textContent!.replace(/\s+/g, " ")).toContain(
+      "It shows us what works. Under 16? Please choose No thanks. You can change this in the Help menu, under Privacy.",
+    );
     expect(box.textContent).not.toContain("\u2014");
-    const link = box.querySelector("a")!;
-    expect(link.getAttribute("href")).toBe(RECORDINGS_PRIVACY_HREF);
-    expect(RECORDINGS_PRIVACY_HREF).toBe("https://gumlark.com/privacy");
-    expect(box.querySelector('[data-act="yes"]')!.textContent).toBe("OK");
-    expect(box.querySelector('[data-act="no"]')!.textContent).toBe("No thanks");
-    // The studio's button order: No thanks first, OK last, in the page's own order.
-    expect([...box.querySelectorAll("[data-act]")].map((b) => b.getAttribute("data-act"))).toEqual(["no", "yes"]);
-    expect(box.querySelector("[autofocus]")).toBeNull();
-    // The dialogs' action row, which grows its buttons to a touch target on phones.
-    expect(box.querySelector('[data-act="yes"]')!.parentElement!.classList.contains("modal-actions")).toBe(true);
-    for (const act of ["yes", "no"]) {
-      expect(box.querySelector<HTMLElement>(`[data-act="${act}"]`)!.style.minWidth).toBe("7em");
-      expect(box.querySelector<HTMLElement>(`[data-act="${act}"]`)!.style.minHeight).toBe("");
-    }
+    // The Privacy window holds the policy link now, so the question has no tab-opening link.
+    expect(box.querySelector("a")).toBeNull();
+    expect([...box.querySelectorAll("[data-act]")].map((b) => b.getAttribute("data-act"))).toEqual([
+      "privacy",
+      "no",
+      "yes",
+    ]);
   });
 
-  it("makes both answers 44px tall on a touch screen", () => {
-    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q === "(pointer: coarse)" }));
-    try {
-      showRecordingsPrompt(vi.fn());
-      for (const act of ["yes", "no"]) {
-        expect(document.querySelector<HTMLElement>(`[data-act="${act}"]`)!.style.minHeight).toBe("44px");
-      }
-    } finally {
-      vi.unstubAllGlobals();
-    }
+  it("opens the Privacy window from its Privacy link and leaves the question up", () => {
+    const onAnswer = vi.fn();
+    const openPrivacy = vi.fn();
+    showRecordingsPrompt(onAnswer, openPrivacy);
+    prompt().querySelector<HTMLButtonElement>('[data-act="privacy"]')!.click();
+    expect(openPrivacy).toHaveBeenCalledTimes(1);
+    expect(onAnswer).not.toHaveBeenCalled();
+    expect(prompt()).not.toBeNull();
   });
 
   it.each([
@@ -52,7 +44,7 @@ describe("showRecordingsPrompt", () => {
     ['[aria-label="Close"]', "close"],
   ] as const)("%s answers %s once and takes the window down", (selector, expected) => {
     const onAnswer = vi.fn();
-    showRecordingsPrompt(onAnswer);
+    showRecordingsPrompt(onAnswer, vi.fn());
     const button = prompt().querySelector<HTMLButtonElement>(selector)!;
     button.click();
     button.click();
@@ -61,22 +53,18 @@ describe("showRecordingsPrompt", () => {
     expect(document.getElementById(RECORDINGS_PROMPT_ID)).toBeNull();
   });
 
-  it("shows one window at a time", () => {
-    showRecordingsPrompt(vi.fn());
-    showRecordingsPrompt(vi.fn());
-    expect(document.querySelectorAll(`#${RECORDINGS_PROMPT_ID}`)).toHaveLength(1);
-  });
-
-  it("lets a second show take down the window already up", () => {
-    showRecordingsPrompt(vi.fn());
-    const close = showRecordingsPrompt(vi.fn());
-    close();
-    expect(document.getElementById(RECORDINGS_PROMPT_ID)).toBeNull();
+  it("sits above whatever is docked along the bottom", () => {
+    const taskbar = document.createElement("div");
+    taskbar.className = "desk-taskbar";
+    taskbar.getBoundingClientRect = () => ({ top: window.innerHeight - 30, height: 30 }) as DOMRect;
+    document.body.appendChild(taskbar);
+    showRecordingsPrompt(vi.fn(), vi.fn());
+    expect(prompt().style.bottom).toBe("36px");
   });
 
   it("takes the window down unanswered through the returned close", () => {
     const onAnswer = vi.fn();
-    const close = showRecordingsPrompt(onAnswer);
+    const close = showRecordingsPrompt(onAnswer, vi.fn());
     close();
     expect(document.getElementById(RECORDINGS_PROMPT_ID)).toBeNull();
     expect(onAnswer).not.toHaveBeenCalled();

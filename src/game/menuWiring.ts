@@ -32,6 +32,7 @@ import { deskOptionStates } from "../ui/desk/deskMenus";
 import { DESK_TITLE_CLASS } from "@verticopolis/components/windows/desk/deskTitle";
 import { topBarView } from "../ui/topBar";
 import { recordingsChecked, toggleRecordings } from "./replayFlow";
+import { openPrivacyWindow } from "../ui/privacyWindow";
 
 /**
  * The menu bar's commands. The components' MenuBar draws the bar from
@@ -250,6 +251,7 @@ export function wireMenus(app: GameApp): MenuBar | null {
   // Help.
   on("mb-compare", () => ui.showCompare());
   on("mb-replay", () => ui.cb.onReplayOnboarding());
+  on("mb-privacy", () => openPrivacyWindow("menu"));
 
   // The title screen is a child of the body with a body class of its own
   // (ui/Onboarding.ts): the bar follows either one changing at once, not

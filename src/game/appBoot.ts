@@ -59,6 +59,8 @@ import { roomNamesOf, wirePlayerTextSources } from "./playerTextSources";
 import { createPersonCard } from "./personCardWiring";
 import { captureOutgoing, dropOutgoing, keepOutgoing, type SwapKind } from "./keepOutgoing";
 import { bootTowerDocument, crashCopyLoaded, crashCopyWritten } from "./towerDocument";
+import { wirePrivacyAddress } from "../ui/privacyWindow";
+import { visitorProps } from "../analyticsVisitor";
 export { APP_VERSION };
 
 /** Classify why this boot happened, for the analytics boot snapshot. Mirrors
@@ -313,6 +315,7 @@ export function runBootFlow(app: GameApp, savedAtBoot?: number): void {
   // A help page the game opened asks whether the game is still running before
   // its Back to game closes its window (src/ui/fromGame.ts).
   answerGamePresence();
+  wirePrivacyAddress(); // `#privacy` in the address opens the Privacy window (not in the desktop build)
   // First-run splash + onboarding (chrome only; the engine is untouched).
   app.onboarding = new OnboardingController({
     mq: app.mobileMq,
@@ -388,6 +391,7 @@ export function runBootFlow(app: GameApp, savedAtBoot?: number): void {
         scheme,
         now,
         session: sessionFacts(onboarded, savedAtBoot, now),
+        visitor: visitorProps(),
       }),
     );
   } catch {

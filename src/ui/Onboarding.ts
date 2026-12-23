@@ -219,11 +219,9 @@ export class OnboardingController {
       // a tower is what takes the title screen down, so every way OUT of the picker that isn't a loaded
       // tower leaves the player on the title screen with time still frozen.
       onLoadTower: () => o.onLoadTower(),
-      // The host dismisses only once the (possibly confirmed) new game starts, so a
-      // cancelled confirmation leaves the title screen up and time frozen.
+      // The host dismisses once the new game starts: a cancel leaves the title up and time frozen.
       onNewTower: () => o.onNewTower(() => this.teardownSplash()),
-      // Help stacks over the splash (its own modal); the splash stays behind it.
-      onHelp: () => this.opts.showHelp(),
+      onHelp: () => this.opts.showHelp(), // Help stacks over the splash (its own modal), which stays behind it
       onToggleMute: onToggleMute
         ? () => {
             muted = onToggleMute();

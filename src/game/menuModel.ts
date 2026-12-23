@@ -57,8 +57,12 @@ export interface GameMenuOptions {
    *  is. */
   readonly otherGameOffered: boolean;
   /** Whether Options > Share Play Recordings shows (not in the desktop
-   *  build, on a host that sends nothing, or under Global Privacy Control). */
+   *  build, on a host that sends nothing, or for a visitor who asked not to
+   *  be counted). */
   readonly recordingsOffered: boolean;
+  /** Whether Help > Privacy… shows (not in the desktop build, which has its
+   *  own terms; About's privacy link stays there). */
+  readonly privacyOffered: boolean;
   /** The pick handler for item `id`: menuBarHost.ts runs the actions the
    *  game registered for it. */
   readonly pick: (id: string) => (event: MouseEvent) => void;
@@ -86,6 +90,7 @@ function gameMenus({
   onSponsor,
   otherGameOffered,
   recordingsOffered,
+  privacyOffered,
 }: Omit<GameMenuOptions, "pick">): MenuBarModel {
   return {
     id: "menubar",
@@ -234,6 +239,9 @@ function gameMenus({
             target: "_blank",
             rel: "noopener noreferrer",
           },
+          // The studio's Privacy window: what is recorded and counted, the
+          // recording answer and Don't count me.
+          { id: "mb-privacy", label: "Privacy…", ...(privacyOffered ? {} : { hidden: true }) },
           // About opens About this game: the version, the diagnostics,
           // Report a problem and the privacy link.
           { id: "btn-about", label: "About Verticopolis…" },
