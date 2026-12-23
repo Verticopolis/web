@@ -4,6 +4,7 @@ import {
   SESSION_FACTS_KEY,
   NOTE_MONTHS,
   VISITS_KEY,
+  forgetVisitRecord,
   noteExpired,
   parseVisitRecord,
   sessionFacts,
@@ -142,6 +143,26 @@ describe("noteExpired", () => {
 
   it("keeps a record whose start day is ahead of a clock moved backward", () => {
     expect(noteExpired("2026-12-02", Date.UTC(2026, 10, 1))).toBe(false);
+  });
+});
+
+describe("forgetVisitRecord", () => {
+  it("removes the device's visit record and leaves other keys", () => {
+    const device = new Map<string, string>([
+      [VISITS_KEY, "{}"],
+      ["other", "kept"],
+    ]);
+    const store = {
+      getItem: (k: string) => device.get(k) ?? null,
+      setItem: (k: string, v: string) => void device.set(k, v),
+      removeItem: (k: string) => void device.delete(k),
+    };
+    forgetVisitRecord(store);
+    expect([...device.keys()]).toEqual(["other"]);
+  });
+
+  it("does nothing without storage", () => {
+    expect(() => forgetVisitRecord(undefined)).not.toThrow();
   });
 });
 

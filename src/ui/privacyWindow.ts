@@ -1,5 +1,6 @@
 import { privacyAsked, showPrivacyWindow } from "@verticopolis/components/consent/privacy";
 import { trackAppAction } from "../analyticsActions";
+import { forgetVisitRecord } from "../analyticsVisits";
 import { stopCountingHere } from "../countRules";
 import { DESKTOP_BUILD } from "../deployTarget";
 import { followPrivacyAnswer, stopRecordingsForPrivacy } from "../game/replayFlow";
@@ -49,6 +50,7 @@ export function openPrivacyWindow(via: PrivacyVia, doc: Document = document): vo
       onStop: () => {
         stopRecordingsForPrivacy();
         stopCountingHere();
+        forgetVisitRecord();
       },
       onClose: forgetAddress,
     },

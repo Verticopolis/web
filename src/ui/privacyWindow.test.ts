@@ -20,6 +20,7 @@ vi.mock("../countRules", async (real) => ({
     parts.stopCounting();
   },
 }));
+vi.mock("../analyticsVisits", () => ({ forgetVisitRecord: () => parts.order.push("visit record") }));
 vi.mock("../game/replayFlow", () => ({
   followPrivacyAnswer: parts.follow,
   stopRecordingsForPrivacy: () => {
@@ -56,10 +57,10 @@ describe("openPrivacyWindow", () => {
     expect(parts.follow).toHaveBeenCalledExactlyOnceWith("yes");
   });
 
-  it("Don't count me stops recordings first, then counting", () => {
+  it("Don't count me stops recordings first, then counting, then removes the visit record", () => {
     openPrivacyWindow("recordings_prompt");
     lastOpts().onStop();
-    expect(parts.order).toEqual(["recordings", "counting"]);
+    expect(parts.order).toEqual(["recordings", "counting", "visit record"]);
   });
 
   it("takes #privacy out of the address when the window closes, and leaves the rest", () => {

@@ -49,8 +49,9 @@ under this posture, is in
   (`platform`, `display`, `scheme`) it can narrow a small group of devices but
   never names one or links two visits for certain. A visitor who is not
   counted (Don't count me, Global Privacy Control or Do Not Track, below) is
-  taken as an objection: the game removes any note kept from before, unread,
-  and writes no new one.
+  taken as an objection: the game removes any note kept from before, unread
+  (at once when Don't count me is chosen, otherwise at the next boot), and
+  writes no new one.
 - **PostHog's own new and returning counts do not apply.** Because every tab is
   a new `distinct_id`, PostHog's "first seen", new users, lifecycle and
   retention read nearly every session as a new user (652 of 675 weekly "users"
@@ -79,7 +80,7 @@ under this posture, is in
   and is never asked the recording question (from the release after
   2026-12-23; the desktop build keeps its own terms). Choosing Don't count me
   mid-page stops the page at once: recordings stop, the recording answer and
-  posthog-js's ID and cookies are removed, and Vercel's reports drop at their
+  posthog-js's ID and cookies and the visit note are removed, and Vercel's reports drop at their
   `beforeSend`. An automated browser (`navigator.webdriver`, or a user agent naming
   a bot, crawler, spider, headless browser or Lighthouse) sends nothing. A
   preview build sends nothing; the live site and staging count an ordinary

@@ -187,6 +187,12 @@ function browserStore(kind: "localStorage" | "sessionStorage"): VisitStore | und
   }
 }
 
+/** Remove the device's visit record at once, for Don't count me chosen
+ *  mid-page; a later boot would also remove it unread. */
+export function forgetVisitRecord(device: VisitStore | undefined = browserStore("localStorage")): void {
+  safeRemove(device, VISITS_KEY);
+}
+
 /** Where {@link sessionFacts} reads and writes; the live browser by default. */
 export interface VisitDeps {
   device: VisitStore | undefined;
