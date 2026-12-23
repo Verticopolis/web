@@ -47,18 +47,18 @@ under this posture, is in
   relay gets no id: the first-play week is shared by every device that first
   played that week (hundreds a week today), and with the other coarse labels
   (`platform`, `display`, `scheme`) it can narrow a small group of devices but
-  never names one or links two visits for certain. A browser that sends
-  Global Privacy Control (`navigator.globalPrivacyControl`) is taken as an
-  objection: the game removes any note kept from before, unread, writes no new
-  one and sends none of the three fields. A tab that worked out its fields
-  before the signal was turned on drops them at its next boot. The session
-  still counts, with the game's other anonymous counts unchanged.
+  never names one or links two visits for certain. A visitor who is not
+  counted (Don't count me, Global Privacy Control or Do Not Track, below) is
+  taken as an objection: the game removes any note kept from before, unread,
+  and writes no new one.
 - **PostHog's own new and returning counts do not apply.** Because every tab is
   a new `distinct_id`, PostHog's "first seen", new users, lifecycle and
   retention read nearly every session as a new user (652 of 675 weekly "users"
   in the week of 2026-11-29). Read the `returning` field instead.
 - **No IP.** The relay uses the client IP only as its rate-limit key, never logs
-  or forwards it, and sets `$geoip_disable: true`.
+  or forwards it, and sets `$geoip_disable: true`. From the release after
+  2026-12-23 it adds the visitor's `country`, which Vercel's edge works out from
+  the address (`x-vercel-ip-country`); the address itself goes nowhere.
 - **Production is separate.** Every event, error and recording carries
   `environment`, read from the page's address (`src/pageEnvironment.ts`):
   `production` on verticopolis.com, www.verticopolis.com and
@@ -73,15 +73,22 @@ under this posture, is in
   host outside `telemetryHostAllowed` (`src/telemetry.ts`).
 - **Who is counted** (`src/countRules.ts`, decided before the first send).
   "Nothing" means no events, errors, recordings, Vercel Analytics or Speed
-  Insights. An automated browser (`navigator.webdriver`, or a user agent naming
+  Insights. A visitor who chose Don't count me in the Privacy window (the
+  `vc-dont-count` cookie, shared by the studio's sites), or whose browser sends
+  Global Privacy Control or Do Not Track, sends nothing whatever `?count=` says,
+  and is never asked the recording question (from the release after
+  2026-12-23; the desktop build keeps its own terms). Choosing Don't count me
+  mid-page stops the page at once: recordings stop, the recording answer and
+  posthog-js's ID and cookies are removed, and Vercel's reports drop at their
+  `beforeSend`. An automated browser (`navigator.webdriver`, or a user agent naming
   a bot, crawler, spider, headless browser or Lighthouse) sends nothing. A
   preview build sends nothing; the live site and staging count an ordinary
   visit. `?count=off` on any page sends nothing from that tab until it closes
   (kept in `sessionStorage` as `vc-count`), and `?count=on` counts it again.
   `?count=test` counts the tab even in an automated browser or on a preview,
   with its true `environment` and `is_test: true`; add
-  `&utm_source=setup_<word>`. It turns on nothing that Global Privacy Control
-  or the player's own answers turn off, and recordings stay on the live site
+  `&utm_source=setup_<word>`. It turns on nothing that Don't count me, Global
+  Privacy Control, Do Not Track or the player's own answers turn off, and recordings stay on the live site
   for a person's browser only. The governed tiles filter on
   `environment = 'production'`, which leaves out staging and previews, and
   since 2026-12-23 every tile on the Gameplay Overview and both session-length
@@ -121,10 +128,18 @@ under this posture, is in
 | `first_week` | a Monday as `YYYY-MM-DD` (UTC), or `earlier` | client | The week the device first played; `earlier` for a device that had played before the counter shipped (from the release after 4.17.8), or whose 13-month note expired and started over. Groups devices into cohorts |
 | `new_day`, `new_week` | boolean | client | Whether this session is the device's first of the UTC day, or of the week (weeks start Monday). Counting sessions with `new_week: true` gives weekly active devices |
 | `display` | `standalone`, `browser` | client | Installed app or browser tab |
+| `language` | a two- or three-letter main language (`en`, `pt`, `fil`), or `other` | client, checked by the relay | The browser's main language only, never its region (`src/analyticsVisitor.ts`) |
+| `browser` | `chrome`, `edge`, `firefox`, `safari`, `samsung`, `opera`, `other` | client, checked by the relay | Browser family, no version |
+| `system` | `windows`, `macos`, `ios`, `android`, `chromeos`, `linux`, `other` | client, checked by the relay | System family, no version. An iPad asking for the desktop site reads `ios` |
+| `device` | `phone`, `tablet`, `computer` | client, checked by the relay | Kind of device: an iOS or Android device under 600 CSS pixels on its shorter screen side is a phone, over is a tablet, anything else a computer |
+| `country` | a two-letter code (`US`, `DE`), or absent | relay, from Vercel's edge | Where visits come from. The web game and the Android app only; a client value is dropped |
 | `scheme` | `standard`, `skyline`, `high_contrast` | client | The appearance scheme the page wears (Options > Appearance…), read at boot and updated when the player changes it. Help site events carry it too: the manual wears the scheme the game's link named (`?scheme=`, left out for Standard) or the one it kept on its host |
 
-The last five arrive with the boot enrichment (`src/analyticsEnrichment.ts`);
-an event sent before boot carries `version` only.
+The client fields after `is_test` arrive with the boot enrichment
+(`src/analyticsEnrichment.ts`); an event sent before boot carries `version`
+only. `language`, `browser`, `system`, `device` and `country` are new in the
+release after 2026-12-23, so a readout reads them from the first build that
+sends them; the desktop build sends none of them.
 
 ## Events
 
@@ -522,17 +537,18 @@ by `detail`.
 
 ## Play recordings
 
-The game asks "Can we record how you play?" once, in a small window at the
-bottom right, 20 seconds after the game starts (owner, 2026-12-22,
-`src/game/replayFlow.ts`). Only an OK loads posthog-js, which keeps a
+The game asks "Can we use cookies and record your visit?" once, in a small
+window at the bottom right, 20 seconds after the game starts (owner, 2026-12-22;
+the studio's words since 2026-12-23, `src/game/replayFlow.ts`). Its Privacy
+link opens the Privacy window below. Only an OK loads posthog-js, which keeps a
 first-party cookie and records the page's DOM: the tower's canvas is blocked,
 inputs are masked, and player text is scrubbed from text and from every attribute but the ones that only shape the page (`src/analyticsReplay.ts`). Named rooms are a player-text source (`src/game/playerTextSources.ts`), and the mask's name list rebuilds as soon as the game notes a new name, otherwise at most once a second.
 Nothing else is captured by posthog-js (no autocapture, page views, errors,
 console or feature flags). The question is never shown, and nothing records, in the desktop build,
 anywhere but the live site (staging and previews included, for now), in an
 automated browser (`navigator.webdriver`, or a user agent naming a bot, crawler,
-spider, headless browser or Lighthouse), or when the browser sends Global Privacy
-Control (`recordingsOffered` in `src/analyticsConsent.ts`). Only the live site
+spider, headless browser or Lighthouse), or for a visitor who is not counted
+(`recordingsOffered` in `src/analyticsConsent.ts`). Only the live site
 offers it, to ordinary visits. The answer is kept in the
 `vc-consent` cookie (`yes` or `no`, a year, `Domain=verticopolis.com` on that
 site and its subdomains so one answer covers them all, host-only on previews)
@@ -550,6 +566,19 @@ cookie. `app_action` `recordings_switch` counts Options > Share Play
 Recordings: `detail` is `on` or `off`. That menu item is also a `menu_pick`
 with item `recordings`. Both are new in this change, so a readout reads them
 from the first build that sends them.
+
+## The Privacy window
+
+The studio's Privacy window (`src/ui/privacyWindow.ts`, drawn by the
+components package) says what is recorded and counted, holds the recording
+answer, and offers Don't count me and Count me again. It opens from Help >
+Privacy…, the recording question's Privacy link, and `#privacy` on the
+game's address. `app_action` `privacy_open` counts it opening, with `detail`
+`menu`, `recordings_prompt` or `address`; it is sent before the window can stop
+counting, and only while the page counts. An answer given there is a
+`recordings_switch` (`on` or `off`). Don't count me sends nothing, by design.
+The desktop build offers none of these ways in; About this game's privacy
+link stays there.
 
 ## The window about our other game
 
@@ -608,7 +637,7 @@ never the name).
 | `via` (open) | `click`, `keys`, `alt` | A click on a title, the keyboard on a focused title, or Alt with the underlined letter |
 | `via` (pick) | `pointer`, `keys` | A mouse, pen or finger, or the keyboard |
 | `screen` | `title`, `tower` | Over the title screen, or over a tower |
-| `item` | `new_tower`, `quick_save`, `close`, `import`, `export`, `install_app`, `undo`, `redo`, `tower_info`, `map`, `statistics`, `rename`, `fire_rescue`, `exterminator`, `rules`, `tools`, `bulletin`, `status_bar`, `full_screen`, `settings`, `sound`, `recordings`, `screen_saver`, `appearance`, `control_panel`, `manual`, `compare`, `replay`, `sponsor`, `other_game`, `baseball_game`, `about`, `window_tools`, `window_info`, `window_map`, `window_bulletin`, `window_tower_info`, `recent_1` to `recent_5`, `recent_none`, `other` | The item, by a code that does not change with its label (`MENU_ITEM_CODES`) |
+| `item` | `new_tower`, `quick_save`, `close`, `import`, `export`, `install_app`, `undo`, `redo`, `tower_info`, `map`, `statistics`, `rename`, `fire_rescue`, `exterminator`, `rules`, `tools`, `bulletin`, `status_bar`, `full_screen`, `settings`, `sound`, `recordings`, `screen_saver`, `appearance`, `control_panel`, `manual`, `compare`, `replay`, `sponsor`, `other_game`, `baseball_game`, `privacy`, `about`, `window_tools`, `window_info`, `window_map`, `window_bulletin`, `window_tower_info`, `recent_1` to `recent_5`, `recent_none`, `other` | The item, by a code that does not change with its label (`MENU_ITEM_CODES`) |
 | `browsed` | a count | Menus the trip showed, the last one included |
 | `after` | an `item` code or `none` | The page life's previous real pick, so a breakdown shows what follows what without a paths query. A grayed click never becomes the next pick's `after` |
 | `grayed` | `true`, `false` | The item was grayed out, so nothing happened |
@@ -701,6 +730,7 @@ or sessions that sent one, and say which.
 
 | `action` | `detail` | When | Reading |
 | --- | --- | --- | --- |
+| `privacy_open` | `menu`, `title`, `recordings_prompt` or `address` | The Privacy window opens (see The Privacy window) | How often players look at what is counted, and from where |
 | `about_open` | none | About this game opens (the version, the engine diagnostics and the privacy link) | How often players look for the version or the privacy link |
 | `compare_open` | none | Classic vs Modern opens: the Help menu's comparison, the mode badge, or the Tower menu's rules before the first status pass | How often players look up what the two modes change |
 | `stats_open` | none | The player opens the Statistics window. The exterminator's refresh, which reopens it, is not counted | How much the Statistics window gets used |
