@@ -323,7 +323,7 @@ function askBox(ask: FileAsk, h: FileDialogHandlers): TemplateResult {
         ${
           replacing && ask.alt
             ? html`${button("no", "Cancel")}${button("alt", "Keep Both")}${button("yes", "Replace")}`
-            : html`${button("no", "No")}${button("yes", "Yes")}`
+            : html`${button("no", "Cancel")}${button("yes", replacing ? "Replace" : "Delete")}`
         }
       </div>
     </div>

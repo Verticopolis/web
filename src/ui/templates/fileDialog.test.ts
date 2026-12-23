@@ -58,7 +58,8 @@ describe("the Open and Save As windows' text", () => {
   it("asks with the way out first and the go-ahead last", () => {
     const asked = (ask: NonNullable<FileDialogView["ask"]>) =>
       [...draw(view({ ask })).querySelectorAll(".fd-ask .btn")].map((b) => b.textContent);
-    expect(asked({ kind: "delete", name: "Sky" })).toEqual(["No", "Yes"]);
+    expect(asked({ kind: "delete", name: "Sky" })).toEqual(["Cancel", "Delete"]);
+    expect(asked({ kind: "replace", name: "Sky" })).toEqual(["Cancel", "Replace"]);
     expect(asked({ kind: "replace", name: "Sky", alt: "Sky (2)" })).toEqual(["Cancel", "Keep Both", "Replace"]);
   });
 

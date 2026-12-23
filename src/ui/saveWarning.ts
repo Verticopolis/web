@@ -12,7 +12,7 @@ function noticeTemplate(text: string, onExport: () => void, onDismiss: () => voi
   return html`<div id=${SAVE_WARNING_ID} class="toast bad toast--sticky save-warning" role="alert"
     ><strong class="save-warning-title">${SAVE_WARNING_TITLE}</strong><p class="save-warning-text">${text}</p
     ><div class="save-warning-actions"
-      ><button type="button" class="btn" data-act="dismiss" @click=${onDismiss}>Dismiss</button
+      ><button type="button" class="btn" data-act="dismiss" @click=${onDismiss}>Later</button
       ><button type="button" class="btn" data-act="export" @click=${onExport}>Save As…</button></div
     ></div
   >`;
@@ -21,7 +21,7 @@ function noticeTemplate(text: string, onExport: () => void, onDismiss: () => voi
 /**
  * Put up (or reword) the notice that stays on the toast rail while saving is
  * not working. It looks like a failure toast but does not fade: it holds the
- * likely causes, a Save As… button and Dismiss. The toast cap never prunes it
+ * likely causes, a Save As… button and Later. The toast cap never prunes it
  * (see `toast` in ./uiStatus). lit keeps `text` as text, so nothing in it is
  * read as markup.
  */
