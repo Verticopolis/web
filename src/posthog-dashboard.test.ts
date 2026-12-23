@@ -10,6 +10,7 @@ import {
   SESSION_LENGTHS_VIEW,
   THIS_GAME_SESSION_LENGTHS_VIEW,
   thisGameTwin,
+  withoutTestVisits,
   searchKindOf,
   AI_HOST_MATCH,
   SEARCH_HOST_MATCH,
@@ -169,6 +170,10 @@ const BORN_THIS_GAME = [
   "Getting Started checklist: where first-time players stop (this game only)",
 ];
 
+const PRODUCTION = { key: "environment", operator: "exact", type: "event", value: ["production"] };
+const NOT_A_TEST = { key: "is_test", operator: "is_not", type: "event", value: ["true"] };
+const NOT_A_TEST_SQL = "coalesce(toString(properties.is_test), '') != 'true'";
+
 type Source = { kind: string; properties?: unknown; query?: string };
 const sourceOf = (spec: { query: unknown }): Source => (spec.query as { source: Source }).source;
 
@@ -205,13 +210,12 @@ describe("posthog-dashboard this-game-only twins", () => {
       expect(theirs.query).toContain("FROM session_lengths\n");
       expect(ours.query).toBe(theirs.query!.replace("FROM session_lengths\n", "FROM session_lengths_this_game\n"));
     } else {
-      // The original keeps its flat, ANDed production filter.
-      expect(theirs.properties).toEqual([
-        { key: "environment", operator: "exact", type: "event", value: ["production"] },
-      ]);
+      // The original keeps its flat, ANDed production and test-visit filters; the
+      // twin was made from the production filter alone and got the test-visit one after.
+      expect(theirs.properties).toEqual([PRODUCTION, NOT_A_TEST]);
       expect(ours.properties).toEqual({
         type: "AND",
-        values: [{ type: "AND", values: theirs.properties }, THIS_GAME_GROUP],
+        values: [{ type: "AND", values: [PRODUCTION] }, THIS_GAME_GROUP, { type: "AND", values: [NOT_A_TEST] }],
       });
       // Everything but the filter matches the original.
       expect({ ...ours, properties: null }).toEqual({ ...theirs, properties: null });
@@ -260,6 +264,92 @@ describe("posthog-dashboard this-game-only twins", () => {
       `      AND properties.environment = 'production'\n${clause}`,
     );
     expect(THIS_GAME_SESSION_LENGTHS_VIEW.query.replace(clause, "")).toBe(SESSION_LENGTHS_VIEW.query);
+  });
+});
+
+describe("posthog-dashboard test visits", () => {
+  const specs = buildInsights({ newGame: 1 });
+  /** A production clause with no test-visit clause right after it. */
+  const unfiltered =
+    /properties\.environment = 'production'(?!\s+AND coalesce\(toString\(properties\.is_test\), ''\) != 'true')/;
+
+  it("leaves test visits out of every tile, after its production filter", () => {
+    for (const spec of specs) {
+      const source = sourceOf(spec);
+      if (source.kind === "HogQLQuery") {
+        const sql = source.query!;
+        // A tile that reads a session-length view gets the clause from the view.
+        if (/FROM session_lengths/.test(sql)) continue;
+        expect(sql, spec.name).toContain(NOT_A_TEST_SQL);
+        // A tile written with the clause already may leave a helper subquery
+        // unfiltered; every other tile has it after each production clause.
+        if (!BORN_THIS_GAME.includes(spec.name)) expect(sql, spec.name).not.toMatch(unfiltered);
+      } else if (Array.isArray(source.properties)) {
+        expect(source.properties[source.properties.length - 1], spec.name).toEqual(NOT_A_TEST);
+      } else {
+        const { values } = source.properties as { values: unknown[] };
+        expect(values[values.length - 1], spec.name).toEqual({
+          type: "AND",
+          values: [NOT_A_TEST],
+        });
+      }
+    }
+  });
+
+  it("puts the clause in both session-length views, so the tiles that read them need none", () => {
+    expect(SESSION_LENGTHS_VIEW.query).toContain(
+      `      AND properties.environment = 'production'\n      AND ${NOT_A_TEST_SQL}\n`,
+    );
+    expect(THIS_GAME_SESSION_LENGTHS_VIEW.query).toContain(
+      `      AND properties.environment = 'production'\n      AND ${THIS_GAME_SQL}\n      AND ${NOT_A_TEST_SQL}\n`,
+    );
+    const readsView = specs.filter((s) => /FROM session_lengths/.test(sourceOf(s).query ?? ""));
+    expect(readsView.length).toBeGreaterThan(0);
+    for (const spec of readsView) expect(sourceOf(spec).query, spec.name).not.toContain("is_test");
+  });
+
+  it("adds the clause after each production clause, on its own line when the clause has one", () => {
+    const sql = [
+      "SELECT count() FROM events",
+      "WHERE event = 'boot'",
+      "  AND properties.environment = 'production'",
+      "  AND distinct_id IN (SELECT distinct_id FROM events WHERE properties.environment = 'production')",
+    ].join("\n");
+    const spec = withoutTestVisits({ name: "SQL", query: { source: { kind: "HogQLQuery", query: sql } } });
+    expect(sourceOf(spec).query).toBe(
+      [
+        "SELECT count() FROM events",
+        "WHERE event = 'boot'",
+        "  AND properties.environment = 'production'",
+        `  AND ${NOT_A_TEST_SQL}`,
+        `  AND distinct_id IN (SELECT distinct_id FROM events WHERE properties.environment = 'production' AND ${NOT_A_TEST_SQL})`,
+      ].join("\n"),
+    );
+  });
+
+  it("adds the filter after a flat filter list or as its own group, without changing the spec it was given", () => {
+    const flat = { name: "Flat", query: { source: { kind: "TrendsQuery", properties: [PRODUCTION] } } };
+    expect(sourceOf(withoutTestVisits(flat)).properties).toEqual([PRODUCTION, NOT_A_TEST]);
+    expect(flat.query.source.properties).toEqual([PRODUCTION]);
+    const group = { type: "AND", values: [{ type: "AND", values: [PRODUCTION] }, THIS_GAME_GROUP] };
+    const grouped = { name: "Grouped", query: { source: { kind: "FunnelsQuery", properties: group } } };
+    expect(sourceOf(withoutTestVisits(grouped)).properties).toEqual({
+      type: "AND",
+      values: [...group.values, { type: "AND", values: [NOT_A_TEST] }],
+    });
+  });
+
+  it("leaves a tile that already filters test visits as it is", () => {
+    const sql = `SELECT 1 FROM events WHERE properties.environment = 'production' AND ${NOT_A_TEST_SQL}`;
+    const spec = { name: "Done", query: { source: { kind: "HogQLQuery", query: sql } } };
+    expect(withoutTestVisits(spec)).toBe(spec);
+  });
+
+  it("refuses a tile it cannot filter", () => {
+    expect(() =>
+      withoutTestVisits({ name: "Raw SQL", query: { source: { kind: "HogQLQuery", query: "SELECT 1 FROM events" } } }),
+    ).toThrow(/no production clause/);
+    expect(() => withoutTestVisits({ name: "No source", query: null })).toThrow(/no source/);
   });
 });
 

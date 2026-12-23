@@ -80,9 +80,12 @@ under this posture, is in
   `&utm_source=setup_<word>`. It turns on nothing that Global Privacy Control
   or the player's own answers turn off, and recordings stay on the live site
   for a person's browser only. The governed tiles filter on
-  `environment = 'production'`, which leaves out staging and previews, but do
-  not leave out `is_test` yet, so a `?count=test` visit on the live site lands
-  in them: keep counting checks to as few visits as it takes. A tab the game
+  `environment = 'production'`, which leaves out staging and previews, and
+  since 2026-12-23 every tile on the Gameplay Overview and both session-length
+  views also leave out rows with `is_test: true` (owner's OK; a row without the
+  property still counts). `scripts/posthog-dashboard.mjs` records the filter.
+  `scripts/posthog-report.mjs` does not filter on `is_test` yet, so keep
+  counting checks to as few visits as it takes. A tab the game
   opens on the help site carries the tab's `count=` choice in its link, since
   the help site's own tab storage starts empty.
 - **Bounded.** The relay caps bodies at 8 KiB and each IP at 100 posts a minute.
