@@ -600,7 +600,8 @@ app release also gets the deployed web build attached as
 `verticopolis-web-<version>.SHA256SUMS`, one checksum per file. Before a deploy passes, it checks
 every file production serves (source maps aside, which production does not
 serve publicly) against that list, so the live site is byte for byte the
-release's build; `sha256sum -c` against the list checks a download the same
+release's build (a page `vercel.json` redirects, such as the manual's Privacy
+page, is checked for its redirect instead); `sha256sum -c` against the list checks a download the same
 way. It
 needs the `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` secrets in
 the `production` environment and fails, naming the missing one, without them.
