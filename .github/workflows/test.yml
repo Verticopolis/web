@@ -85,7 +85,7 @@ jobs:
 
       - name: Use Node.js (from .nvmrc)
         if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version-file: ".nvmrc"
 
@@ -162,7 +162,7 @@ jobs:
 
       - name: Use Node.js (from .nvmrc)
         if: ${{ needs.changes.outputs.tests != 'false' }}
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version-file: ".nvmrc"
           cache: "npm"
@@ -264,7 +264,7 @@ jobs:
       # The image ships Node 20; install the repo's pinned Node over it (keeping
       # the image's browsers) so every job runs the same Node the tests expect.
       - name: Use Node.js (from .nvmrc)
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version-file: ".nvmrc"
           cache: "npm"
@@ -354,7 +354,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
 
       - name: Use Node.js (from .nvmrc)
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version-file: ".nvmrc"
           cache: "npm"
