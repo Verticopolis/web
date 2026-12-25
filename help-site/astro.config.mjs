@@ -20,6 +20,7 @@ import { execSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
+import sitemap from "@astrojs/sitemap";
 import starlight from "@astrojs/starlight";
 import { satteri } from "@astrojs/markdown-satteri";
 import { GITHUB } from "./site.mjs";
@@ -118,6 +119,10 @@ export default defineConfig({
     server: { fs: { allow: [repo] } },
   },
   integrations: [
+    // Starlight adds its own site map when the config has none. This one leaves
+    // out the Privacy page: the web sends its address on to the studio's policy
+    // (vercel.json), and a site map lists only pages that answer themselves.
+    sitemap({ filter: (page) => new URL(page).pathname !== `${HELP_BASE}/privacy/` }),
     starlight({
       title: "Verticopolis™ Help",
       description: "How to build, run and grow a tower in Verticopolis, the free tower building game in your browser.",
