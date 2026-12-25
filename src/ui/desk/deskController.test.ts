@@ -436,10 +436,11 @@ describe("DeskController", () => {
     expect(trackAppAction).toHaveBeenCalledWith("desk_window", "tower_max");
     max.click();
     expect(localStorage.getItem(DESK_KEY.max)).toBe("");
-    // The windows it stepped down went back up, and the desk kept their places.
-    expect(Object.keys(JSON.parse(localStorage.getItem(DESK_KEY.layout)!))).toEqual(
-      expect.arrayContaining(["map", "bulletin", "info"]),
-    );
+    // The windows it stepped down went back up to the desk's own places. The
+    // desk keeps a place only for a window that left its own, so it keeps none
+    // of them; one still stepped down would be kept.
+    const kept = Object.keys(JSON.parse(localStorage.getItem(DESK_KEY.layout)!));
+    for (const id of ["map", "bulletin", "info"]) expect(kept).not.toContain(id);
   });
 
   it("opens Help's page in the Player's Manual window, on the taskbar, and remembers only the tower's maximize", () => {

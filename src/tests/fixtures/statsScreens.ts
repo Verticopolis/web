@@ -29,6 +29,8 @@ const STATS: TowerStats = {
   soldCondos: 0,
   hotelRooms: 0,
   occupiedHotel: 0,
+  occupiedTwinRooms: 0,
+  occupiedSuites: 0,
   dirty: 0,
   shops: 0,
   restaurants: 0,

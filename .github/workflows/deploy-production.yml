@@ -310,7 +310,18 @@ jobs:
           # they describe is checked here already. The manual (dist/help/) is served
           # from its own host, help.verticopolis.com, at the root
           # (vercel.json), and verticopolis.com/help only redirects there,
-          # so its files are checked on that host.
+          # so its files are checked on that host. A page vercel.json sends
+          # to another address (the manual's Privacy page goes to the
+          # studio's policy) serves no file, so where it leads is checked
+          # instead, against the first route that answers.
+          redirect_of() {
+            jq -r --arg host "$1" --arg path "$2" '
+              first(.routes[]
+                | select(.status != null and .headers.Location != null)
+                | select(all(.has[]?; .type != "host" or .value == $host))
+                | select(.src as $src | $path | test($src))
+                | .headers.Location) // empty' vercel.json
+          }
           bad=0
           checked=0
           while read -r want path; do
@@ -320,12 +331,29 @@ jobs:
               *) url="$PRODUCTION_URL/$path" ;;
             esac
             checked=$((checked + 1))
+            host="${url#https://}"
+            host="${host%%/*}"
+            if ! sent_to="$(redirect_of "$host" "${url#"https://$host"}")"; then
+              echo "::error::vercel.json's routes did not read."
+              exit 1
+            fi
+            if [ -n "$sent_to" ]; then
+              got="$(curl -sS -o /dev/null -w '%{http_code} %header{location}' --max-time 30 "$url" || true)"
+              case "$got" in
+                "30"[1278]" $sent_to") ;;
+                *)
+                  echo "::error::$url answered '$got', not a redirect to $sent_to."
+                  bad=$((bad + 1))
+                  ;;
+              esac
+              continue
+            fi
             got="$(curl -fsS --compressed --max-time 30 "$url" | sha256sum | cut -d' ' -f1 || true)"
             if [ "$got" != "$want" ]; then echo "::error::$url does not match the build."; bad=$((bad + 1)); fi
           done < web-SHA256SUMS
           if [ "$checked" = 0 ]; then echo "::error::The build's checksum list names no file to check."; exit 1; fi
           if [ "$bad" != 0 ]; then echo "::error::$bad of $checked files differ from the build."; exit 1; fi
-          echo "All $checked files production serves match the build (source maps left out)."
+          echo "All $checked files production serves match the build or redirect as vercel.json says (source maps left out)."
 
   # Attaches the deployed web build to the app release as a zip with its
   # checksum, plus the per-file checksum list the deploy verified production
