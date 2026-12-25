@@ -29,7 +29,7 @@ are documentation only: no build that a client fetches carries them.
 
 - The Bulletin now tells you when an elevator doesn't connect to the lobby, so you know why nobody rides it.
 - In Modern, the Bulletin names a jammed elevator line once, when the jam starts, instead of every hour.
-- On a computer, a window you never moved or sized now takes the best place for your screen each time you play, and Arrange Windows forgets every place you gave a window.
+- On a computer, the game now remembers a window's place only when you move or size it. Arrange Windows forgets every place it remembers, so your windows fit your screen again.
 - Space now opens a link in the menus when you reach it with the keyboard.
 
 ### Contributors
